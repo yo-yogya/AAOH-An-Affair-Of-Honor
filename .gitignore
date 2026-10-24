@@ -72,3 +72,7 @@ __pycache__/
 .venv/
 venv/
 ENV/
+
+# IL2CPP native build cache
+.utmp/
+
