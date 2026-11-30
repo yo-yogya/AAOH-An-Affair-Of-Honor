@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 233751f4aab16be40b9a054748d7075e, type: 3}
+  m_Name: Spell_FIRE_CLOAK
+  m_EditorClassIdentifier: AAOH.Data::AAOH.Data.SpellSO
+  spellId: FIRE_CLOAK
+  displayName: Fire Cloak
+  description: Applies Fire Cloak (3t, 120 shield + Burn thorns).
+  category: 7
+  tier: 2
+  damageClass: 5
+  guildAffinity: 3
+  primaryElement: 0
+  hasSecondaryElement: 0
+  secondaryElement: 9
+  energyCost: 30
+  cooldownTurns: 3
+  baseDamage: 0
+  baseHeal: 0
+  baseShield: 120
+  lifestealRatio: 0
+  selfDamage: 0
+  missChanceModifier: 0
+  critChanceBonus: 0
+  speedPriorityBonus: 0
+  defenseIgnoreRatio: 0
+  lowHpTargetThreshold: 0
+  lowHpBonusDamageRatio: 0
+  blindedTargetBonusDamageRatio: 0
+  stripEnemyBuffCount: 0
+  cleanseSelfDebuffCount: 0
+  cleansesBurnOnCaster: 0
+  casterDefenseBuffRatio: 0
+  casterDefenseBuffTurns: 0
+  targetDefenseDebuffRatio: 0
+  targetDefenseDebuffTurns: 0
+  canCritical: 1
+  isFallbackSpell: 0
+  isUtilityOrDebuffForCostPerk: 1
+  isBluffEligible: 1
+  triggersMoveSkip: 0
+  triggersForceFallback: 0
+  triggersRandomBluffPool: 0
+  appliedStatusEffect: {fileID: 11400000, guid: 75439771dd2949e42aff3e4f468aa043, type: 2}
+  statusTarget: 1
+  statusApplyChance: 1
+  statusStacksToApply: 1
+  secondaryStatusEffect: {fileID: 0}
+  secondaryStatusTarget: 0
+  secondaryStatusApplyChance: 1
+  secondaryStatusStacksToApply: 1
+  icon: {fileID: 21300000, guid: 226feda0f1c5089429b9217f8b140eee, type: 3}
+  accentColor: {r: 1, g: 0.5803922, b: 0.2, a: 1}
+  vfxPrefab: {fileID: 0}
+  castSfx: {fileID: 0}
+  impactSfx: {fileID: 0}

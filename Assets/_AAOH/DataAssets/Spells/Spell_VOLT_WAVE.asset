@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 233751f4aab16be40b9a054748d7075e, type: 3}
+  m_Name: Spell_VOLT_WAVE
+  m_EditorClassIdentifier: AAOH.Data::AAOH.Data.SpellSO
+  spellId: VOLT_WAVE
+  displayName: Volt Wave
+  description: Guaranteed Shock (2t).
+  category: 0
+  tier: 2
+  damageClass: 1
+  guildAffinity: 4
+  primaryElement: 11
+  hasSecondaryElement: 1
+  secondaryElement: 4
+  energyCost: 30
+  cooldownTurns: 2
+  baseDamage: 130
+  baseHeal: 0
+  baseShield: 0
+  lifestealRatio: 0
+  selfDamage: 0
+  missChanceModifier: 0
+  critChanceBonus: 0
+  speedPriorityBonus: 0
+  defenseIgnoreRatio: 0
+  lowHpTargetThreshold: 0
+  lowHpBonusDamageRatio: 0
+  blindedTargetBonusDamageRatio: 0
+  stripEnemyBuffCount: 0
+  cleanseSelfDebuffCount: 0
+  cleansesBurnOnCaster: 0
+  casterDefenseBuffRatio: 0
+  casterDefenseBuffTurns: 0
+  targetDefenseDebuffRatio: 0
+  targetDefenseDebuffTurns: 0
+  canCritical: 1
+  isFallbackSpell: 0
+  isUtilityOrDebuffForCostPerk: 0
+  isBluffEligible: 1
+  triggersMoveSkip: 0
+  triggersForceFallback: 0
+  triggersRandomBluffPool: 0
+  appliedStatusEffect: {fileID: 11400000, guid: 85151e4d2ca60f84dad09ff78c1be3ee, type: 2}
+  statusTarget: 0
+  statusApplyChance: 1
+  statusStacksToApply: 1
+  secondaryStatusEffect: {fileID: 0}
+  secondaryStatusTarget: 0
+  secondaryStatusApplyChance: 1
+  secondaryStatusStacksToApply: 1
+  icon: {fileID: 21300000, guid: e0f90f89338808543b08ff3fd2560be5, type: 3}
+  accentColor: {r: 0.30980393, g: 0.8509804, b: 0.9490196, a: 1}
+  vfxPrefab: {fileID: 0}
+  castSfx: {fileID: 0}
+  impactSfx: {fileID: 0}

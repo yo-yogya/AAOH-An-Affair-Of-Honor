@@ -1,0 +1,21 @@
+{
+    "name": "AAOH.UI",
+    "rootNamespace": "AAOH.UI",
+    "references": [
+        "AAOH.Data",
+        "AAOH.Core",
+        "AAOH.AR",
+        "AAOH.Presentation",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

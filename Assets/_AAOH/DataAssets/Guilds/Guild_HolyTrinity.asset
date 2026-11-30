@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fc6e605566f4794eb44d35a11b92212, type: 3}
+  m_Name: Guild_HolyTrinity
+  m_EditorClassIdentifier: AAOH.Data::AAOH.Data.GuildSO
+  guildId: HOLY_TRINITY
+  guildType: 2
+  guildName: Holy Trinity
+  description: Luminous wardens uniting radiant healing, purification, and judgment.
+  themeColor: {r: 0.9490196, g: 0.81960785, b: 0.3019608, a: 1}
+  accentColor: {r: 0.6784314, g: 0.4509804, b: 0.9490196, a: 1}
+  icon: {fileID: 21300000, guid: bb6a904b104ea7c4da79ed48888dc2e0, type: 3}
+  passiveTraitName: Sanctified Grace
+  passiveTraitDescription: +20% Healing & Light spell potency; cleanses 1 random debuff every 3 turns.
+  affinityElements: 07000000i
+  affinityDamageBonus: 0.2
+  criticalChanceBonus: 0
+  criticalDamageMultiplier: 1.5
+  evasionBonus: 0
+  healMaxHpRatioOnAffinityCast: 0
+  utilityEnergyCostReduction: 0
+  healingPotencyBonus: 0.2
+  cleanseDebuffIntervalTurns: 3
+  burnTickDamageBonus: 0
+  speedPercentBonus: 0
+  electricCooldownReduction: 0
+  usesBluffFallback: 0
+  startingSpells:
+  - {fileID: 11400000, guid: 0954cfd48f2f1b544a4cb9d181c157d4, type: 2}
+  - {fileID: 11400000, guid: e8ae88aa3481cc643ab02c96731bc556, type: 2}
+  - {fileID: 11400000, guid: 7c5ee17b7c8f9994092f53c0d0c35614, type: 2}
+  - {fileID: 11400000, guid: 157470451d6e9c942b42540ca0ddd5f1, type: 2}
+  - {fileID: 11400000, guid: 83a6a30f8013fe541b80057d4fc7990d, type: 2}
+  fallbackSpell: {fileID: 11400000, guid: 1b5798e636566dd42a365b7e5791f92a, type: 2}

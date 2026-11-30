@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67c045c93164ab34ebd45e3c7a1d5941, type: 3}
+  m_Name: Status_CHILL
+  m_EditorClassIdentifier: AAOH.Data::AAOH.Data.StatusEffectSO
+  statusId: CHILL
+  displayName: Chill
+  description: -30% SPD; spell cooldowns +1 turn.
+  category: 6
+  isDebuff: 1
+  baseDurationTurns: 2
+  tickTiming: 0
+  realTimeTickIntervalSeconds: 1.5
+  stackRule: 0
+  maxStacks: 1
+  removalCondition: 0
+  damagePerTick: 0
+  healPerTick: 0
+  energyDeltaPerTick: 0
+  outgoingDamageMultiplier: 1
+  incomingDamageMultiplier: 1
+  healingReceivedMultiplier: 1
+  speedMultiplier: 0.7
+  defenseMultiplier: 1
+  cooldownDeltaTurns: 1
+  additiveMissChance: 0
+  accuracyDelta: 0
+  preventsAction: 0
+  forcesFallback: 0
+  breaksOnIncomingHit: 0
+  onBreakHitDamageMultiplier: 1
+  bonusTakenDamageElement: 9
+  bonusTakenElementDamageRatio: 0
+  fumbleChance: 0
+  fumbleEnergyLoss: 0
+  disablesEvasion: 0
+  shieldAmount: 0
+  reactiveThornsDamage: 0
+  dodgesNextAttack: 0
+  energyGainOnDodge: 0
+  instantCleanseDebuffCount: 0
+  icon: {fileID: 21300000, guid: 81b083f6dbf3bf24eada34070c6342db, type: 3}
+  badgeColor: {r: 0.49411765, g: 0.7607843, b: 0.9607843, a: 1}
+  vfxPrefab: {fileID: 0}

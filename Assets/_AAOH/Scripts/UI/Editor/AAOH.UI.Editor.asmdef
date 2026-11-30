@@ -1,0 +1,32 @@
+{
+    "name": "AAOH.UI.Editor",
+    "rootNamespace": "AAOH.UI.Editor",
+    "references": [
+        "AAOH.Data",
+        "AAOH.Data.Editor",
+        "AAOH.Core",
+        "AAOH.AR",
+        "AAOH.AR.Editor",
+        "AAOH.Presentation",
+        "AAOH.UI",
+        "Unity.XR.ARFoundation",
+        "Unity.XR.ARSubsystems",
+        "Unity.XR.CoreUtils",
+        "Unity.InputSystem",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

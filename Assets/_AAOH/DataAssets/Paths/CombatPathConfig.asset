@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 409e42dcc6b6beb48a1d24637bce7a57, type: 3}
+  m_Name: CombatPathConfig
+  m_EditorClassIdentifier: AAOH.Data::AAOH.Data.CombatPathConfigSO
+  selectionTimeoutSeconds: 15
+  defaultPath: {fileID: 11400000, guid: 02b1f941b9561474ebbbdd0fa21f2a34, type: 2}
+  paths:
+  - {fileID: 11400000, guid: e98589c60725d594a971fe3aa40d6b1f, type: 2}
+  - {fileID: 11400000, guid: 02b1f941b9561474ebbbdd0fa21f2a34, type: 2}
+  - {fileID: 11400000, guid: 8ecd98088a61d154dbe7ff75689d33e6, type: 2}

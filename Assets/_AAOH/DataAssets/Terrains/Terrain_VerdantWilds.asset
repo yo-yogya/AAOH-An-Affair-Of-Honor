@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 00731cb1c6442344aa4ada45aa602f65, type: 3}
+  m_Name: Terrain_VerdantWilds
+  m_EditorClassIdentifier: AAOH.Data::AAOH.Data.TerrainSO
+  terrainId: VERDANT_WILDS
+  terrainType: 8
+  displayName: Verdant Wilds
+  description: Both duelists heal 25 HP/turn.
+  favoredElement: 6
+  elementDamageBonus: 0.2
+  boostedGuilds: 02000000i
+  weakenedGuilds: 04000000i
+  boostedGuildDamageMultiplier: 1.2
+  weakenedGuildDamageMultiplier: 0.85
+  globalDefenseMultiplier: 1
+  globalSpeedMultiplier: 1
+  healingEffectivenessMultiplier: 1
+  globalCritChanceBonus: 0
+  electricShockBonusChance: 0
+  chillAndFreezeExtraDurationTurns: 0
+  maxFreezeDurationTurns: 1
+  blindAndSuffocateExtraDurationTurns: 0
+  endOfTurnHealAll: 25
+  burnExtraTickDamage: 0
+  globalAccuracyModifier: 0
+  endOfTurnDamageAll: 0
+  endOfTurnEnergyRegenBonus: 0
+  thumbnail: {fileID: 21300000, guid: 803d140274a2a6c41bf8b26172538b11, type: 3}
+  ambientColor: {r: 0.27058825, g: 0.7411765, b: 0.4, a: 1}
+  arenaVisualPrefab: {fileID: 0}
+  groundMaterial: {fileID: 2100000, guid: f16c2f2d172b7924f83b7472d280026b, type: 2}
+  skyboxMaterial: {fileID: 0}
+  ambientLoopSfx: {fileID: 0}

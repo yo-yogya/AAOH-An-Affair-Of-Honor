@@ -1,0 +1,446 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using AAOH.Core;
+using AAOH.Data;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace AAOH.UI
+{
+    /// <summary>
+    /// Mobile Pre-Battle Setup screen for selecting Player/Opponent Guild, Combat Path,
+    /// Arena Terrain, Combat Pacing Mode (Turn-Based / Real-Time), and previewing the Spell Loadout.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class PreBattleSetupUI : MonoBehaviour
+    {
+        [Header("Phase 1 Data Assets")]
+        [SerializeField] private CombatConfigSO combatConfig = null;
+        [SerializeField] private SpellDatabaseSO spellDatabase = null;
+        [SerializeField] private CombatPathConfigSO pathConfig = null;
+        [SerializeField] private List<GuildSO> guilds = new List<GuildSO>();
+        [SerializeField] private List<TerrainSO> terrains = new List<TerrainSO>();
+
+        [Header("Player Guild Picker")]
+        [SerializeField] private Button previousGuildButton = null;
+        [SerializeField] private Button nextGuildButton = null;
+        [SerializeField] private Image guildIconImage = null;
+        [SerializeField] private Image guildAccentImage = null;
+        [SerializeField] private TMP_Text guildNameText = null;
+        [SerializeField] private TMP_Text guildTraitText = null;
+
+        [Header("Combat Path Selector (Aggressive / Balanced / Defensive)")]
+        [SerializeField] private Button aggressivePathButton = null;
+        [SerializeField] private Button balancedPathButton = null;
+        [SerializeField] private Button defensivePathButton = null;
+        [SerializeField] private TMP_Text pathDescriptionText = null;
+
+        [Header("Terrain Selector")]
+        [SerializeField] private Button previousTerrainButton = null;
+        [SerializeField] private Button nextTerrainButton = null;
+        [SerializeField] private Image terrainThumbnailImage = null;
+        [SerializeField] private TMP_Text terrainNameText = null;
+        [SerializeField] private TMP_Text terrainModifiersText = null;
+
+        [Header("Opponent, Pacing Mode & Loadout Preview")]
+        [SerializeField] private Button cycleOpponentButton = null;
+        [SerializeField] private TMP_Text opponentSummaryText = null;
+        [SerializeField] private Button pacingModeButton = null;
+        [SerializeField] private TMP_Text pacingModeText = null;
+        [SerializeField] private SpellBarController loadoutPreviewBar = null;
+        [SerializeField] private Button startBattleButton = null;
+
+        private readonly List<SpellSO> _previewLoadoutBuffer = new List<SpellSO>(12);
+        private readonly StringBuilder _terrainSb = new StringBuilder(128);
+        private int _playerGuildIndex;
+        private int _opponentGuildIndex = 1;
+        private int _terrainIndex;
+        private CombatPathType _selectedPlayerPath = CombatPathType.Balanced;
+        private CombatPathType _selectedOpponentPath = CombatPathType.Balanced;
+        private CombatPacingMode _selectedPacingMode = CombatPacingMode.TurnBased;
+
+        public CombatPacingMode SelectedPacingMode => _selectedPacingMode;
+        public event Action<MatchSetup> OnMatchSetupConfirmed;
+
+        private void Awake()
+        {
+            WireButton(previousGuildButton, () => CycleGuild(-1));
+            WireButton(nextGuildButton, () => CycleGuild(1));
+            WireButton(aggressivePathButton, () => SelectPath(CombatPathType.Aggressive));
+            WireButton(balancedPathButton, () => SelectPath(CombatPathType.Balanced));
+            WireButton(defensivePathButton, () => SelectPath(CombatPathType.Defensive));
+            WireButton(previousTerrainButton, () => CycleTerrain(-1));
+            WireButton(nextTerrainButton, () => CycleTerrain(1));
+            WireButton(cycleOpponentButton, CycleOpponentGuild);
+            WireButton(pacingModeButton, TogglePacingMode);
+            WireButton(startBattleButton, ConfirmAndStartBattle);
+        }
+
+        private void OnEnable()
+        {
+            ClampIndices();
+            RefreshAllDisplays();
+        }
+
+        private void OnDestroy()
+        {
+            UnwireAllButtons();
+        }
+
+        public void CycleGuild(int delta)
+        {
+            if (guilds == null || guilds.Count == 0) return;
+            _playerGuildIndex = WrapIndex(_playerGuildIndex + delta, guilds.Count);
+            RefreshAllDisplays();
+        }
+
+        public void SelectPath(CombatPathType pathType)
+        {
+            _selectedPlayerPath = pathType;
+            RefreshPathDisplay();
+            RefreshLoadoutPreview();
+        }
+
+        public void CycleTerrain(int delta)
+        {
+            if (terrains == null || terrains.Count == 0) return;
+            _terrainIndex = WrapIndex(_terrainIndex + delta, terrains.Count);
+            RefreshTerrainDisplay();
+        }
+
+        public void CycleOpponentGuild()
+        {
+            if (guilds == null || guilds.Count == 0) return;
+            _opponentGuildIndex = WrapIndex(_opponentGuildIndex + 1, guilds.Count);
+            _selectedOpponentPath = (CombatPathType)(((int)_selectedOpponentPath + 1) % 3);
+            RefreshOpponentDisplay();
+        }
+
+        public void TogglePacingMode()
+        {
+            _selectedPacingMode = _selectedPacingMode == CombatPacingMode.TurnBased
+                ? CombatPacingMode.RealTime
+                : CombatPacingMode.TurnBased;
+            RefreshPacingModeDisplay();
+        }
+
+        public void SetPacingMode(CombatPacingMode mode)
+        {
+            _selectedPacingMode = mode;
+            RefreshPacingModeDisplay();
+        }
+
+        public MatchSetup BuildMatchSetup()
+        {
+            ClampIndices();
+
+            GuildSO pGuild = GetAt(guilds, _playerGuildIndex);
+            GuildSO oGuild = GetAt(guilds, _opponentGuildIndex) ?? pGuild;
+            TerrainSO activeTerrain = GetAt(terrains, _terrainIndex);
+            CombatPathSO pPath = ResolvePath(_selectedPlayerPath);
+            CombatPathSO oPath = ResolvePath(_selectedOpponentPath);
+
+            if (combatConfig == null || pGuild == null || pPath == null || oGuild == null || oPath == null)
+            {
+                Debug.LogError("[AAOH SetupUI] Cannot start battle: assign CombatConfig, CombatPathConfig, and at least one GuildSO.");
+                return null;
+            }
+
+            return new MatchSetup(
+                combatConfig,
+                activeTerrain,
+                spellDatabase,
+                pGuild,
+                pPath,
+                oGuild,
+                oPath,
+                startingCombatant: CombatantId.Player,
+                pacingMode: _selectedPacingMode);
+        }
+
+        public void ConfirmAndStartBattle()
+        {
+            MatchSetup setup = BuildMatchSetup();
+            if (setup != null)
+            {
+                OnMatchSetupConfirmed?.Invoke(setup);
+            }
+        }
+
+        private void RefreshAllDisplays()
+        {
+            RefreshGuildDisplay();
+            RefreshPathDisplay();
+            RefreshTerrainDisplay();
+            RefreshOpponentDisplay();
+            RefreshPacingModeDisplay();
+            RefreshLoadoutPreview();
+        }
+
+        private void RefreshGuildDisplay()
+        {
+            GuildSO guild = GetAt(guilds, _playerGuildIndex);
+            if (guild == null) return;
+
+            if (guildNameText != null)
+            {
+                guildNameText.text = guild.GuildName;
+            }
+
+            if (guildTraitText != null)
+            {
+                guildTraitText.text = $"{guild.PassiveTraitName}: {guild.PassiveTraitDescription}";
+            }
+
+            if (guildAccentImage != null)
+            {
+                guildAccentImage.color = guild.ThemeColor;
+            }
+
+            if (guildIconImage != null)
+            {
+                guildIconImage.sprite = guild.Icon;
+                guildIconImage.preserveAspect = true;
+                guildIconImage.color = guild.Icon != null ? Color.white : guild.ThemeColor;
+                guildIconImage.enabled = guild.Icon != null;
+            }
+        }
+
+        private void RefreshPathDisplay()
+        {
+            CombatPathSO path = ResolvePath(_selectedPlayerPath);
+            if (path != null && pathDescriptionText != null)
+            {
+                pathDescriptionText.text = $"{path.DisplayName}: {path.Description}";
+            }
+
+            UpdatePathButtonHighlight(aggressivePathButton, _selectedPlayerPath == CombatPathType.Aggressive);
+            UpdatePathButtonHighlight(balancedPathButton, _selectedPlayerPath == CombatPathType.Balanced);
+            UpdatePathButtonHighlight(defensivePathButton, _selectedPlayerPath == CombatPathType.Defensive);
+        }
+
+        private void RefreshTerrainDisplay()
+        {
+            TerrainSO t = GetAt(terrains, _terrainIndex);
+            if (t == null)
+            {
+                if (terrainNameText != null) terrainNameText.text = "Neutral Arena";
+                if (terrainModifiersText != null) terrainModifiersText.text = "No elemental terrain modifiers.";
+                if (terrainThumbnailImage != null) terrainThumbnailImage.enabled = false;
+                return;
+            }
+
+            if (terrainNameText != null)
+            {
+                terrainNameText.text = t.DisplayName;
+            }
+
+            if (terrainModifiersText != null)
+            {
+                _terrainSb.Clear();
+                if (t.BoostedGuilds != null && t.BoostedGuilds.Count > 0)
+                {
+                    _terrainSb.Append("+20%: ");
+                    for (int i = 0; i < t.BoostedGuilds.Count; i++)
+                    {
+                        if (i > 0) _terrainSb.Append(", ");
+                        _terrainSb.Append(t.BoostedGuilds[i]);
+                    }
+                }
+                else
+                {
+                    _terrainSb.Append("Neutral Guilds");
+                }
+
+                if (t.WeakenedGuilds != null && t.WeakenedGuilds.Count > 0)
+                {
+                    _terrainSb.Append(" | -15%: ");
+                    for (int i = 0; i < t.WeakenedGuilds.Count; i++)
+                    {
+                        if (i > 0) _terrainSb.Append(", ");
+                        _terrainSb.Append(t.WeakenedGuilds[i]);
+                    }
+                }
+
+                if (!string.IsNullOrWhiteSpace(t.Description))
+                {
+                    _terrainSb.Append(" • ").Append(t.Description);
+                }
+
+                terrainModifiersText.text = _terrainSb.ToString();
+            }
+
+            if (terrainThumbnailImage != null)
+            {
+                terrainThumbnailImage.enabled = true;
+                terrainThumbnailImage.sprite = t.Thumbnail;
+                terrainThumbnailImage.preserveAspect = true;
+                terrainThumbnailImage.color = t.Thumbnail != null ? Color.white : t.AmbientColor;
+            }
+        }
+
+        private void RefreshOpponentDisplay()
+        {
+            GuildSO oGuild = GetAt(guilds, _opponentGuildIndex) ?? GetAt(guilds, _playerGuildIndex);
+            CombatPathSO oPath = ResolvePath(_selectedOpponentPath);
+
+            if (opponentSummaryText != null && oGuild != null)
+            {
+                string pathLabel = oPath != null ? oPath.DisplayName : _selectedOpponentPath.ToString();
+                opponentSummaryText.text = $"Opponent: {oGuild.GuildName} ({pathLabel})";
+            }
+        }
+
+        private void RefreshPacingModeDisplay()
+        {
+            if (pacingModeText != null)
+            {
+                pacingModeText.text = _selectedPacingMode == CombatPacingMode.RealTime
+                    ? "Mode: Real-Time (+12 EN/s)"
+                    : "Mode: Turn-Based (+25 EN/t)";
+            }
+
+            if (pacingModeButton != null && pacingModeButton.targetGraphic is Image img)
+            {
+                img.color = _selectedPacingMode == CombatPacingMode.RealTime
+                    ? new Color(0.74f, 0.42f, 0.14f, 1f)
+                    : new Color(0.18f, 0.34f, 0.48f, 1f);
+            }
+        }
+
+        private void RefreshLoadoutPreview()
+        {
+            if (loadoutPreviewBar == null)
+            {
+                return;
+            }
+
+            GuildSO guild = GetAt(guilds, _playerGuildIndex);
+            _previewLoadoutBuffer.Clear();
+            if (guild != null)
+            {
+                for (int i = 0; i < guild.StartingSpells.Count; i++)
+                {
+                    if (guild.StartingSpells[i] != null)
+                    {
+                        _previewLoadoutBuffer.Add(guild.StartingSpells[i]);
+                    }
+                }
+
+                if (guild.FallbackSpell != null && !_previewLoadoutBuffer.Contains(guild.FallbackSpell))
+                {
+                    _previewLoadoutBuffer.Add(guild.FallbackSpell);
+                }
+            }
+
+            loadoutPreviewBar.Initialize(_previewLoadoutBuffer, null);
+            for (int i = 0; i < loadoutPreviewBar.Slots.Count; i++)
+            {
+                SpellButtonUI slot = loadoutPreviewBar.Slots[i];
+                SpellSO spell = slot.BoundSpell;
+                if (spell != null)
+                {
+                    int effCost = ComputePreviewEnergyCost(guild, spell);
+                    int effCd = ComputePreviewCooldown(guild, spell);
+                    slot.RefreshState(
+                        canCast: true,
+                        remainingCooldownTurns: 0,
+                        remainingCooldownSeconds: 0f,
+                        effectiveEnergyCost: effCost,
+                        effectiveMaxCooldownTurns: effCd,
+                        effectiveMaxCooldownSeconds: effCd * 1.5f,
+                        currentActorEnergy: int.MaxValue,
+                        pacingMode: _selectedPacingMode);
+                }
+            }
+        }
+
+        private static int ComputePreviewEnergyCost(GuildSO guild, SpellSO spell)
+        {
+            int cost = Math.Max(0, spell.EnergyCost);
+            if (guild != null && cost > 0 && guild.UtilityEnergyCostReduction > 0 && spell.IsUtilityOrDebuffForCostPerk)
+            {
+                cost = Math.Max(0, cost - guild.UtilityEnergyCostReduction);
+            }
+            return cost;
+        }
+
+        private static int ComputePreviewCooldown(GuildSO guild, SpellSO spell)
+        {
+            int cd = Math.Max(0, spell.CooldownTurns);
+            if (guild != null && cd > 0 && guild.ElectricCooldownReduction > 0 && spell.HasElement(CombatElement.Electric))
+            {
+                cd = Math.Max(1, cd - guild.ElectricCooldownReduction);
+            }
+            return cd;
+        }
+
+        private CombatPathSO ResolvePath(CombatPathType type)
+        {
+            return pathConfig != null ? pathConfig.GetPath(type) : null;
+        }
+
+        private void ClampIndices()
+        {
+            if (guilds != null && guilds.Count > 0)
+            {
+                _playerGuildIndex = WrapIndex(_playerGuildIndex, guilds.Count);
+                _opponentGuildIndex = WrapIndex(_opponentGuildIndex, guilds.Count);
+            }
+
+            if (terrains != null && terrains.Count > 0)
+            {
+                _terrainIndex = WrapIndex(_terrainIndex, terrains.Count);
+            }
+        }
+
+        private static void UpdatePathButtonHighlight(Button button, bool selected)
+        {
+            if (button == null) return;
+            var img = button.targetGraphic as Image;
+            if (img != null)
+            {
+                img.color = selected
+                    ? new Color(0.24f, 0.62f, 0.95f, 1f)
+                    : new Color(0.18f, 0.22f, 0.29f, 0.9f);
+            }
+        }
+
+        private static int WrapIndex(int index, int count)
+        {
+            if (count <= 0) return 0;
+            int r = index % count;
+            return r < 0 ? r + count : r;
+        }
+
+        private static T GetAt<T>(List<T> list, int index) where T : class
+        {
+            if (list == null || index < 0 || index >= list.Count) return null;
+            return list[index];
+        }
+
+        private static void WireButton(Button button, UnityEngine.Events.UnityAction action)
+        {
+            if (button != null)
+            {
+                button.onClick.AddListener(action);
+            }
+        }
+
+        private void UnwireAllButtons()
+        {
+            previousGuildButton?.onClick.RemoveAllListeners();
+            nextGuildButton?.onClick.RemoveAllListeners();
+            aggressivePathButton?.onClick.RemoveAllListeners();
+            balancedPathButton?.onClick.RemoveAllListeners();
+            defensivePathButton?.onClick.RemoveAllListeners();
+            previousTerrainButton?.onClick.RemoveAllListeners();
+            nextTerrainButton?.onClick.RemoveAllListeners();
+            cycleOpponentButton?.onClick.RemoveAllListeners();
+            pacingModeButton?.onClick.RemoveAllListeners();
+            startBattleButton?.onClick.RemoveAllListeners();
+        }
+    }
+}

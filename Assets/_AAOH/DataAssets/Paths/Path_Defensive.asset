@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c28f0d23a3c2a32419b4cdb75bb927e4, type: 3}
+  m_Name: Path_Defensive
+  m_EditorClassIdentifier: AAOH.Data::AAOH.Data.CombatPathSO
+  pathId: DEFENSIVE
+  pathType: 2
+  displayName: Defensive
+  description: +20% Max HP, +25% DEF, -10% ATK, +15% Healing & Shield effectiveness
+  themeColor: {r: 0.21960784, g: 0.5803922, b: 0.9490196, a: 1}
+  icon: {fileID: 0}
+  maxHealthPercentModifier: 0.2
+  attackPowerPercentModifier: -0.1
+  defensePercentModifier: 0.25
+  critChanceBonus: 0
+  energyRegenModifier: 0
+  healingAndShieldMultiplier: 1.15
+  maxHealthModifier: 200
+  maxEnergyModifier: 0
+  outgoingDamageMultiplier: 0.9
+  incomingDamageMultiplier: 0.8
+  healingMultiplier: 1.15
+  accuracyModifier: 0
+  aiDamageWeight: 0.8
+  aiDefenseAndHealWeight: 1.4
+  aiStatusAndControlWeight: 1.2
+  aiPreferredEnergyReserve: 15
+  arenaAnchorDepthOffset: -0.25

@@ -1,0 +1,387 @@
+using System.Collections.Generic;
+using AAOH.AR.Targeting;
+using AAOH.Core;
+using AAOH.Data;
+using UnityEngine;
+
+namespace AAOH.AR
+{
+    /// <summary>
+    /// Spawns the selected TerrainSO visual inside the AR/Tabletop arena and plays
+    /// pooled spell VFX projectiles between Player and Opponent anchors on Phase 2 combat events.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class ArenaVisualController : MonoBehaviour
+    {
+        private static readonly int BaseColorShaderId = Shader.PropertyToID("_BaseColor");
+        private static readonly int LegacyColorShaderId = Shader.PropertyToID("_Color");
+
+        [Header("Arena Anchors")]
+        [SerializeField] private Transform terrainMountPoint = null;
+        [SerializeField] private Transform playerAnchor = null;
+        [SerializeField] private Transform opponentAnchor = null;
+        [SerializeField] private OpponentHitbox opponentHitbox = null;
+
+        [Header("Fallback Graybox Surface (Used When Terrain Prefab Is Null)")]
+        [SerializeField] private Renderer fallbackSurfaceRenderer = null;
+
+        [Header("Spell VFX Flight & Pooling")]
+        [SerializeField] private GameObject defaultFallbackProjectilePrefab = null;
+        [Min(0.1f)] [SerializeField] private float projectileTravelSeconds = 0.45f;
+        [Min(0.2f)] [SerializeField] private float impactLingerSeconds = 0.65f;
+        [Min(0f)] [SerializeField] private float anchorArcHeightMeters = 0.35f;
+
+        private readonly Dictionary<GameObject, Queue<GameObject>> _vfxPool = new Dictionary<GameObject, Queue<GameObject>>();
+        private readonly List<ActiveProjectileVfx> _activeVfx = new List<ActiveProjectileVfx>(8);
+
+        private MaterialPropertyBlock _surfacePropBlock;
+        private Material _defaultSurfaceMaterial;
+        private CombatManager _combatManager;
+        private TerrainSO _currentTerrain;
+        private GameObject _spawnedTerrainInstance;
+        private Vector3 _basePlayerAnchorLocalPos;
+        private Vector3 _baseOpponentAnchorLocalPos;
+        private bool _capturedBaseAnchors;
+
+        private struct ActiveProjectileVfx
+        {
+            public GameObject PrefabKey;
+            public GameObject Instance;
+            public Vector3 StartWorldPos;
+            public Vector3 EndWorldPos;
+            public float Elapsed;
+            public float TravelDuration;
+            public float TotalLifetime;
+            public bool TriggeredImpact;
+            public CombatantId TargetId;
+        }
+
+        public TerrainSO CurrentTerrain => _currentTerrain;
+        public Transform PlayerAnchor => playerAnchor;
+        public Transform OpponentAnchor => opponentAnchor;
+
+        private void Awake()
+        {
+            CaptureBaseAnchorPositions();
+            _surfacePropBlock = new MaterialPropertyBlock();
+        }
+
+        private void OnDestroy()
+        {
+            UnbindCombatManager();
+            ClearSpawnedTerrain();
+        }
+
+        private void Update()
+        {
+            if (_activeVfx.Count == 0)
+            {
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            for (int i = _activeVfx.Count - 1; i >= 0; i--)
+            {
+                ActiveProjectileVfx item = _activeVfx[i];
+                item.Elapsed += dt;
+
+                if (item.Instance != null)
+                {
+                    float travelT = Mathf.Clamp01(item.Elapsed / Mathf.Max(0.05f, item.TravelDuration));
+                    Vector3 pos = Vector3.Lerp(item.StartWorldPos, item.EndWorldPos, travelT);
+                    pos.y += Mathf.Sin(travelT * Mathf.PI) * anchorArcHeightMeters;
+                    item.Instance.transform.position = pos;
+
+                    if (!item.TriggeredImpact && travelT >= 1f)
+                    {
+                        item.TriggeredImpact = true;
+                        if (item.TargetId == CombatantId.Opponent && opponentHitbox != null)
+                        {
+                            opponentHitbox.NotifyHit(item.EndWorldPos, Vector3.back, "ARENA_VFX");
+                        }
+                    }
+                }
+
+                if (item.Elapsed >= item.TotalLifetime)
+                {
+                    ReturnVfxToPool(item.PrefabKey, item.Instance);
+                    _activeVfx.RemoveAt(i);
+                }
+                else
+                {
+                    _activeVfx[i] = item;
+                }
+            }
+        }
+
+        public void BindCombatManager(CombatManager combatManager)
+        {
+            UnbindCombatManager();
+            _combatManager = combatManager;
+
+            if (_combatManager != null)
+            {
+                _combatManager.OnBattleStarted += HandleBattleStarted;
+                _combatManager.OnSpellCast += HandleSpellCast;
+            }
+        }
+
+        public void UnbindCombatManager()
+        {
+            if (_combatManager == null)
+            {
+                return;
+            }
+
+            _combatManager.OnBattleStarted -= HandleBattleStarted;
+            _combatManager.OnSpellCast -= HandleSpellCast;
+            _combatManager = null;
+        }
+
+        public void ApplyTerrain(TerrainSO terrain)
+        {
+            if (_currentTerrain == terrain && (_spawnedTerrainInstance != null || terrain == null))
+            {
+                return;
+            }
+
+            _currentTerrain = terrain;
+            ClearSpawnedTerrain();
+
+            if (terrain == null)
+            {
+                if (fallbackSurfaceRenderer != null)
+                {
+                    fallbackSurfaceRenderer.enabled = true;
+                    if (_defaultSurfaceMaterial != null)
+                    {
+                        fallbackSurfaceRenderer.sharedMaterial = _defaultSurfaceMaterial;
+                    }
+                }
+                TintFallbackSurface(Color.gray);
+                return;
+            }
+
+            if (terrain.ArenaVisualPrefab != null)
+            {
+                Transform mount = terrainMountPoint != null ? terrainMountPoint : transform;
+                _spawnedTerrainInstance = Instantiate(terrain.ArenaVisualPrefab, mount, false);
+                if (fallbackSurfaceRenderer != null)
+                {
+                    fallbackSurfaceRenderer.enabled = false;
+                }
+            }
+            else
+            {
+                if (fallbackSurfaceRenderer != null)
+                {
+                    fallbackSurfaceRenderer.enabled = true;
+                    if (_defaultSurfaceMaterial == null)
+                    {
+                        _defaultSurfaceMaterial = fallbackSurfaceRenderer.sharedMaterial;
+                    }
+
+                    if (terrain.GroundMaterial != null)
+                    {
+                        fallbackSurfaceRenderer.sharedMaterial = terrain.GroundMaterial;
+                    }
+                    else if (_defaultSurfaceMaterial != null)
+                    {
+                        fallbackSurfaceRenderer.sharedMaterial = _defaultSurfaceMaterial;
+                    }
+                }
+
+                TintFallbackSurface(terrain.GroundMaterial != null ? Color.white : terrain.AmbientColor);
+            }
+        }
+
+        public void ApplyPathOffsets(CombatPathSO playerPath, CombatPathSO opponentPath)
+        {
+            CaptureBaseAnchorPositions();
+
+            if (playerAnchor != null && playerPath != null)
+            {
+                Vector3 pos = _basePlayerAnchorLocalPos;
+                pos.z += playerPath.ArenaAnchorDepthOffset;
+                playerAnchor.localPosition = pos;
+            }
+
+            if (opponentAnchor != null && opponentPath != null)
+            {
+                Vector3 pos = _baseOpponentAnchorLocalPos;
+                pos.z -= opponentPath.ArenaAnchorDepthOffset;
+                opponentAnchor.localPosition = pos;
+            }
+
+            if (opponentHitbox != null && opponentAnchor != null)
+            {
+                opponentHitbox.transform.position = opponentAnchor.position;
+            }
+        }
+
+        public void PlaySpellVisual(CombatantId caster, CombatantId target, SpellSO spell)
+        {
+            GameObject prefab = (spell != null && spell.VfxPrefab != null)
+                ? spell.VfxPrefab
+                : defaultFallbackProjectilePrefab;
+
+            if (prefab == null)
+            {
+                return;
+            }
+
+            Vector3 startPos = ResolveAnchorPosition(caster);
+            Vector3 endPos = ResolveAnchorPosition(target);
+
+            GameObject instance = RentVfx(prefab, startPos);
+            if (instance == null)
+            {
+                return;
+            }
+
+            _activeVfx.Add(new ActiveProjectileVfx
+            {
+                PrefabKey = prefab,
+                Instance = instance,
+                StartWorldPos = startPos,
+                EndWorldPos = endPos,
+                Elapsed = 0f,
+                TravelDuration = projectileTravelSeconds,
+                TotalLifetime = projectileTravelSeconds + impactLingerSeconds,
+                TriggeredImpact = false,
+                TargetId = target
+            });
+        }
+
+        private void HandleBattleStarted(BattleStartedEvent evt)
+        {
+            ApplyTerrain(evt.Terrain);
+            ApplyPathOffsets(evt.PlayerPath, evt.OpponentPath);
+        }
+
+        private void HandleSpellCast(SpellCastEvent evt)
+        {
+            PlaySpellVisual(evt.Caster, evt.Target, evt.ResolvedSpell);
+        }
+
+        private Vector3 ResolveAnchorPosition(CombatantId id)
+        {
+            if (id == CombatantId.Opponent)
+            {
+                if (opponentHitbox != null)
+                {
+                    return opponentHitbox.GetWorldBounds().center;
+                }
+
+                if (opponentAnchor != null)
+                {
+                    return opponentAnchor.position + Vector3.up * 0.85f;
+                }
+
+                return transform.position + transform.forward * 1.2f + Vector3.up * 0.85f;
+            }
+
+            if (playerAnchor != null)
+            {
+                return playerAnchor.position + Vector3.up * 0.85f;
+            }
+
+            return transform.position - transform.forward * 1.2f + Vector3.up * 0.85f;
+        }
+
+        private GameObject RentVfx(GameObject prefab, Vector3 worldPos)
+        {
+            if (!_vfxPool.TryGetValue(prefab, out Queue<GameObject> queue))
+            {
+                queue = new Queue<GameObject>(4);
+                _vfxPool[prefab] = queue;
+            }
+
+            GameObject instance = null;
+            while (queue.Count > 0 && instance == null)
+            {
+                instance = queue.Dequeue();
+            }
+
+            if (instance == null)
+            {
+                instance = Instantiate(prefab, worldPos, Quaternion.identity, transform);
+            }
+            else
+            {
+                instance.transform.position = worldPos;
+                instance.SetActive(true);
+            }
+
+            return instance;
+        }
+
+        private void ReturnVfxToPool(GameObject prefabKey, GameObject instance)
+        {
+            if (instance == null)
+            {
+                return;
+            }
+
+            instance.SetActive(false);
+            if (prefabKey != null && _vfxPool.TryGetValue(prefabKey, out Queue<GameObject> queue))
+            {
+                queue.Enqueue(instance);
+            }
+        }
+
+        private void CaptureBaseAnchorPositions()
+        {
+            if (_capturedBaseAnchors || (playerAnchor == null && opponentAnchor == null))
+            {
+                return;
+            }
+
+            if (playerAnchor != null)
+            {
+                _basePlayerAnchorLocalPos = playerAnchor.localPosition;
+            }
+
+            if (opponentAnchor != null)
+            {
+                _baseOpponentAnchorLocalPos = opponentAnchor.localPosition;
+            }
+
+            _capturedBaseAnchors = true;
+        }
+
+        private void ClearSpawnedTerrain()
+        {
+            if (_spawnedTerrainInstance != null)
+            {
+                if (Application.isPlaying)
+                {
+                    Destroy(_spawnedTerrainInstance);
+                }
+                else
+                {
+                    DestroyImmediate(_spawnedTerrainInstance);
+                }
+                _spawnedTerrainInstance = null;
+            }
+        }
+
+        private void TintFallbackSurface(Color color)
+        {
+            if (fallbackSurfaceRenderer == null)
+            {
+                return;
+            }
+
+            if (_surfacePropBlock == null)
+            {
+                _surfacePropBlock = new MaterialPropertyBlock();
+            }
+
+            fallbackSurfaceRenderer.GetPropertyBlock(_surfacePropBlock);
+            _surfacePropBlock.SetColor(BaseColorShaderId, color);
+            _surfacePropBlock.SetColor(LegacyColorShaderId, color);
+            fallbackSurfaceRenderer.SetPropertyBlock(_surfacePropBlock);
+        }
+    }
+}
