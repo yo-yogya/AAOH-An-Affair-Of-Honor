@@ -61,6 +61,8 @@ namespace AAOH.UI.Editor
             Sprite wizardHitboxPrefabSprite = TempOpponentSpritePostprocessor.EnsureWizardSpriteImported();
             _ = wizardHitboxPrefabSprite;
 
+            AAOHUISpriteAtlasConfigurator.ConfigureAndPackUIAtlas();
+
             TMP_FontAsset font = ResolveDefaultTmpFont();
 
             CreateOrUpdateSpellSlotPrefab(cardSprite, circleSprite, font);
@@ -226,11 +228,12 @@ namespace AAOH.UI.Editor
             SetPrivateField(vfxMgr, "healVfxPrefab", projectileVfxPrefab);
             SetPrivateField(vfxMgr, "defaultStatusVfxPrefab", projectileVfxPrefab);
 
-            // 4. Mobile-Responsive Canvas & Safe Area
+            // 4. Mobile-Responsive Canvas & Safe Area + Nested Sub-Canvases
             var canvasGo = new GameObject("AAOH_Canvas",
                 typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(MobileCanvasScalerAdapter));
             var canvas = canvasGo.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.pixelPerfect = false;
             canvas.sortingOrder = 10;
 
             var safeGo = new GameObject("SafeAreaRoot", typeof(RectTransform), typeof(SafeAreaFitter));
@@ -238,15 +241,20 @@ namespace AAOH.UI.Editor
             safeRt.SetParent(canvasGo.transform, false);
             StretchFull(safeRt);
 
-            // Compact AR / Tabletop Top Strip
-            BuildArenaControlsStrip(safeRt, cardSprite, font, hudBridge);
+            // Static/Modal Sub-Canvas (Arena Controls, Pre-Battle Setup, Result Modal)
+            RectTransform staticModalRt = CreateUiPanel("StaticModalCanvas", safeRt, new Color(0f, 0f, 0f, 0f), null);
+            StretchFull(staticModalRt);
+            AttachSubCanvas(staticModalRt.gameObject, interactive: true, overrideSorting: true, sortingOrder: 25);
 
-            // 5. Battle HUD (Player & Opponent Health/Energy + Turn Timer + Move List with Cooldowns)
+            // Compact AR / Tabletop Top Strip
+            BuildArenaControlsStrip(staticModalRt, cardSprite, font, hudBridge);
+
+            // 5. Battle HUD (Static Backgrounds, Dynamic Vitals/Timer, Move List, Floating Combat Text)
             BattleHUDController battleHud = BuildBattleHudPanel(
-                safeRt, rectSprite, cardSprite, font, spellSlotPrefab, badgePrefab, floatingTextPrefab);
+                safeRt, staticModalRt, rectSprite, cardSprite, font, spellSlotPrefab, badgePrefab, floatingTextPrefab);
 
             // 6. Pre-Battle Setup Screen (Guild, Path, Terrain, Mode & Move Preview)
-            PreBattleSetupUI setupUi = BuildPreBattleSetupPanel(safeRt, rectSprite, cardSprite, font, spellSlotPrefab);
+            PreBattleSetupUI setupUi = BuildPreBattleSetupPanel(staticModalRt, rectSprite, cardSprite, font, spellSlotPrefab);
 
             // 7. Wire Session & Arena Bridge
             SetPrivateField(sessionCtrl, "setupUI", setupUi);
@@ -322,6 +330,7 @@ namespace AAOH.UI.Editor
 
         private static BattleHUDController BuildBattleHudPanel(
             RectTransform safeRoot,
+            RectTransform staticModalRoot,
             Sprite rectSprite,
             Sprite cardSprite,
             TMP_FontAsset font,
@@ -333,8 +342,28 @@ namespace AAOH.UI.Editor
             StretchFull(hudRt);
             var hud = hudRt.gameObject.AddComponent<BattleHUDController>();
 
-            // 1. Top Vitals Row (Player Health/Energy on Left, Opponent Health/Energy on Right)
-            RectTransform topRow = CreateUiPanel("TopVitalsBar", hudRt, new Color(0f, 0f, 0f, 0f), null);
+            // 0. Static HUD Backgrounds Sub-Canvas (non-interactive backdrop cards isolated from dynamic bars & timers)
+            RectTransform staticBgRt = CreateUiPanel("StaticHudBackgroundCanvas", hudRt, new Color(0f, 0f, 0f, 0f), null);
+            StretchFull(staticBgRt);
+            AttachSubCanvas(staticBgRt.gameObject, interactive: false, overrideSorting: true, sortingOrder: 11);
+
+            RectTransform topBackdropRow = CreateUiPanel("TopVitalsBackdropBar", staticBgRt, new Color(0f, 0f, 0f, 0f), null);
+            topBackdropRow.anchorMin = new Vector2(0.02f, 0.74f);
+            topBackdropRow.anchorMax = new Vector2(0.98f, 0.94f);
+            topBackdropRow.offsetMin = Vector2.zero;
+            topBackdropRow.offsetMax = Vector2.zero;
+
+            CreateStaticCardBackdrop("PlayerVitalsBackdrop", topBackdropRow, new Vector2(0f, 0f), new Vector2(0.49f, 1f), new Color(0.09f, 0.12f, 0.18f, 0.90f), cardSprite);
+            CreateStaticCardBackdrop("OpponentVitalsBackdrop", topBackdropRow, new Vector2(0.51f, 0f), new Vector2(1f, 1f), new Color(0.09f, 0.12f, 0.18f, 0.90f), cardSprite);
+            CreateStaticCardBackdrop("TurnAndTerrainBackdrop", staticBgRt, new Vector2(0.04f, 0.665f), new Vector2(0.96f, 0.73f), new Color(0.08f, 0.10f, 0.16f, 0.88f), cardSprite);
+            CreateStaticCardBackdrop("BottomMoveListBackdrop", staticBgRt, new Vector2(0.02f, 0.015f), new Vector2(0.98f, 0.265f), new Color(0.07f, 0.09f, 0.14f, 0.94f), cardSprite);
+
+            // 1. Dynamic Vitals & Timer Sub-Canvas (HP/EN bars, turn timer, status badge bars, pacing toggle)
+            RectTransform dynamicVitalsRt = CreateUiPanel("DynamicVitalsCanvas", hudRt, new Color(0f, 0f, 0f, 0f), null);
+            StretchFull(dynamicVitalsRt);
+            AttachSubCanvas(dynamicVitalsRt.gameObject, interactive: true, overrideSorting: true, sortingOrder: 12);
+
+            RectTransform topRow = CreateUiPanel("TopVitalsBar", dynamicVitalsRt, new Color(0f, 0f, 0f, 0f), null);
             topRow.anchorMin = new Vector2(0.02f, 0.74f);
             topRow.anchorMax = new Vector2(0.98f, 0.94f);
             topRow.offsetMin = Vector2.zero;
@@ -354,8 +383,8 @@ namespace AAOH.UI.Editor
                 new Color(0.96f, 0.68f, 0.18f, 1f),
                 "OPPONENT");
 
-            // 2. Center Turn & Terrain Banner
-            RectTransform banner = CreateUiPanel("TurnAndTerrainBanner", hudRt, new Color(0.08f, 0.10f, 0.16f, 0.88f), cardSprite);
+            // 2. Center Turn & Terrain Banner (inside DynamicVitalsCanvas)
+            RectTransform banner = CreateUiPanel("TurnAndTerrainBanner", dynamicVitalsRt, new Color(0f, 0f, 0f, 0f), null);
             banner.anchorMin = new Vector2(0.04f, 0.665f);
             banner.anchorMax = new Vector2(0.96f, 0.73f);
             banner.offsetMin = Vector2.zero;
@@ -417,15 +446,16 @@ namespace AAOH.UI.Editor
             pacingRt.offsetMin = Vector2.zero;
             pacingRt.offsetMax = Vector2.zero;
 
-            // 3. Floating Combat Text Layer
+            // 3. Floating Combat Text Sub-Canvas (no GraphicRaycaster)
             FloatingCombatTextPool popupPool = BuildFloatingTextLayer(hudRt, floatingTextPrefab);
 
-            // 4. Bottom Move List Panel with Cooldowns & Hold-to-Inspect Tooltip
+            // 4. Move List Sub-Canvas (BottomMoveListPanel + vertical ScrollRect) & Isolated Tooltip Sub-Canvas
             SpellTooltipPanel tooltipPanel = BuildTooltipPanel(hudRt, cardSprite, rectSprite, font);
+            AttachSubCanvas(tooltipPanel.gameObject, interactive: false, overrideSorting: true, sortingOrder: 18);
             SpellBarController spellBar = BuildBottomMoveListPanel(hudRt, cardSprite, rectSprite, font, spellSlotPrefab, tooltipPanel);
 
-            // 5. End-of-Match Modal
-            BattleResultModalUI resultModal = BuildResultModal(hudRt, cardSprite, font);
+            // 5. End-of-Match Modal on StaticModalCanvas
+            BattleResultModalUI resultModal = BuildResultModal(staticModalRoot, cardSprite, font);
 
             // Wire BattleHUDController serialized references
             SetPrivateField(hud, "playerHeaderText", playerCard.HeaderText);
@@ -483,7 +513,7 @@ namespace AAOH.UI.Editor
             Color enFillColor,
             string fallbackTag)
         {
-            RectTransform card = CreateUiPanel(name, parent, new Color(0.09f, 0.12f, 0.18f, 0.90f), cardSprite);
+            RectTransform card = CreateUiPanel(name, parent, new Color(0f, 0f, 0f, 0f), null);
             card.anchorMin = anchorMin;
             card.anchorMax = anchorMax;
             card.offsetMin = Vector2.zero;
@@ -555,11 +585,12 @@ namespace AAOH.UI.Editor
             SpellButtonUI spellSlotPrefab,
             SpellTooltipPanel tooltipPanel)
         {
-            RectTransform panel = CreateUiPanel("BottomMoveListPanel", parent, new Color(0.07f, 0.09f, 0.14f, 0.94f), cardSprite);
+            RectTransform panel = CreateUiPanel("BottomMoveListPanel", parent, new Color(0f, 0f, 0f, 0f), null);
             panel.anchorMin = new Vector2(0.02f, 0.015f);
             panel.anchorMax = new Vector2(0.98f, 0.265f);
             panel.offsetMin = Vector2.zero;
             panel.offsetMax = Vector2.zero;
+            AttachSubCanvas(panel.gameObject, interactive: true, overrideSorting: true, sortingOrder: 14);
 
             // Header bar with pagination
             TMP_Text headerTitle = CreateTmpLabel("MoveListHeader", panel, "MOVE LIST (Tap Cast • Hold Inspect)", 22, font, TextAlignmentOptions.Left, new Color(0.84f, 0.90f, 0.98f, 1f));
@@ -710,6 +741,7 @@ namespace AAOH.UI.Editor
         {
             RectTransform layer = CreateUiPanel("FloatingCombatTextLayer", hudRoot, new Color(0f, 0f, 0f, 0f), null);
             StretchFull(layer);
+            AttachSubCanvas(layer.gameObject, interactive: false, overrideSorting: true, sortingOrder: 22);
 
             RectTransform pAnchor = CreateUiPanel("PlayerPopupAnchor", layer, new Color(0f, 0f, 0f, 0f), null);
             pAnchor.anchorMin = new Vector2(0.25f, 0.54f);
@@ -1076,7 +1108,7 @@ namespace AAOH.UI.Editor
             cdTxt.fontStyle = FontStyles.Bold;
             cdTxt.raycastTarget = false;
             StretchFull(cdTxt.rectTransform);
-            cdTxt.gameObject.SetActive(false);
+            cdTxt.enabled = false;
 
             var spellBtn = root.AddComponent<SpellButtonUI>();
             SetPrivateField(spellBtn, "backgroundImage", bg);
@@ -1304,6 +1336,46 @@ namespace AAOH.UI.Editor
             rt.anchorMax = Vector2.one;
             rt.offsetMin = Vector2.zero;
             rt.offsetMax = Vector2.zero;
+        }
+
+        private static Canvas AttachSubCanvas(GameObject go, bool interactive, bool overrideSorting = false, int sortingOrder = 10)
+        {
+            if (!go.TryGetComponent(out Canvas subCanvas))
+            {
+                subCanvas = go.AddComponent<Canvas>();
+            }
+            subCanvas.pixelPerfect = false;
+            if (overrideSorting)
+            {
+                subCanvas.overrideSorting = true;
+                subCanvas.sortingOrder = sortingOrder;
+            }
+
+            if (interactive && !go.TryGetComponent(out GraphicRaycaster _))
+            {
+                go.AddComponent<GraphicRaycaster>();
+            }
+
+            return subCanvas;
+        }
+
+        private static void CreateStaticCardBackdrop(
+            string name,
+            RectTransform parent,
+            Vector2 anchorMin,
+            Vector2 anchorMax,
+            Color color,
+            Sprite cardSprite)
+        {
+            RectTransform rt = CreateUiPanel(name, parent, color, cardSprite);
+            rt.anchorMin = anchorMin;
+            rt.anchorMax = anchorMax;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            if (rt.TryGetComponent(out Image img))
+            {
+                img.raycastTarget = false;
+            }
         }
 
         private static Sprite EnsureSolidUiSprite(string assetPath, int size, bool rounded, bool circle)

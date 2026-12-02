@@ -21,6 +21,7 @@ namespace AAOH.UI
         private Rect _lastSafeArea = Rect.zero;
         private Vector2Int _lastScreenSize = Vector2Int.zero;
         private ScreenOrientation _lastOrientation = ScreenOrientation.AutoRotation;
+        private bool _isApplying;
 
         private void Awake()
         {
@@ -39,16 +40,26 @@ namespace AAOH.UI
             {
                 _rectTransform = GetComponent<RectTransform>();
             }
+            ApplySafeArea(force: false);
         }
 
-        private void Update()
+        private void OnRectTransformDimensionsChange()
         {
+            if (!isActiveAndEnabled)
+            {
+                return;
+            }
+
+            if (_rectTransform == null)
+            {
+                _rectTransform = GetComponent<RectTransform>();
+            }
             ApplySafeArea(force: false);
         }
 
         public void ApplySafeArea(bool force = false)
         {
-            if (_rectTransform == null || Screen.width <= 0 || Screen.height <= 0)
+            if (_isApplying || _rectTransform == null || Screen.width <= 0 || Screen.height <= 0)
             {
                 return;
             }
@@ -69,23 +80,31 @@ namespace AAOH.UI
             _lastScreenSize = screenSize;
             _lastOrientation = orientation;
 
-            Vector2 anchorMin = safeArea.position;
-            Vector2 anchorMax = safeArea.position + safeArea.size;
+            _isApplying = true;
+            try
+            {
+                Vector2 anchorMin = safeArea.position;
+                Vector2 anchorMax = safeArea.position + safeArea.size;
 
-            anchorMin.x = conformLeft ? anchorMin.x / screenSize.x : 0f;
-            anchorMin.y = conformBottom ? anchorMin.y / screenSize.y : 0f;
-            anchorMax.x = conformRight ? anchorMax.x / screenSize.x : 1f;
-            anchorMax.y = conformTop ? anchorMax.y / screenSize.y : 1f;
+                anchorMin.x = conformLeft ? anchorMin.x / screenSize.x : 0f;
+                anchorMin.y = conformBottom ? anchorMin.y / screenSize.y : 0f;
+                anchorMax.x = conformRight ? anchorMax.x / screenSize.x : 1f;
+                anchorMax.y = conformTop ? anchorMax.y / screenSize.y : 1f;
 
-            anchorMin.x = Mathf.Clamp01(anchorMin.x);
-            anchorMin.y = Mathf.Clamp01(anchorMin.y);
-            anchorMax.x = Mathf.Clamp01(anchorMax.x);
-            anchorMax.y = Mathf.Clamp01(anchorMax.y);
+                anchorMin.x = Mathf.Clamp01(anchorMin.x);
+                anchorMin.y = Mathf.Clamp01(anchorMin.y);
+                anchorMax.x = Mathf.Clamp01(anchorMax.x);
+                anchorMax.y = Mathf.Clamp01(anchorMax.y);
 
-            _rectTransform.anchorMin = anchorMin;
-            _rectTransform.anchorMax = anchorMax;
-            _rectTransform.offsetMin = Vector2.zero;
-            _rectTransform.offsetMax = Vector2.zero;
+                _rectTransform.anchorMin = anchorMin;
+                _rectTransform.anchorMax = anchorMax;
+                _rectTransform.offsetMin = Vector2.zero;
+                _rectTransform.offsetMax = Vector2.zero;
+            }
+            finally
+            {
+                _isApplying = false;
+            }
         }
     }
 }

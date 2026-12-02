@@ -19,6 +19,7 @@ namespace AAOH.UI
         [SerializeField] private Transform buttonContainer = null;
         [SerializeField] private SpellButtonUI spellButtonPrefab = null;
         [SerializeField] private SpellTooltipPanel tooltipPanel = null;
+        [Min(1)] [SerializeField] private int prewarmCount = 8;
 
         [Header("Pagination / Scroll (Optional)")]
         [SerializeField] private ScrollRect scrollRect = null;
@@ -37,6 +38,7 @@ namespace AAOH.UI
         private void Awake()
         {
             CacheExistingChildSlots();
+            PrewarmSlots();
 
             if (previousPageButton != null)
             {
@@ -199,6 +201,18 @@ namespace AAOH.UI
                 {
                     WireSlot(existing);
                     _slots.Add(existing);
+                }
+            }
+        }
+
+        private void PrewarmSlots()
+        {
+            EnsureSlotCount(prewarmCount);
+            for (int i = 0; i < _slots.Count; i++)
+            {
+                if (_slots[i].BoundSpell == null)
+                {
+                    _slots[i].Bind(null);
                 }
             }
         }

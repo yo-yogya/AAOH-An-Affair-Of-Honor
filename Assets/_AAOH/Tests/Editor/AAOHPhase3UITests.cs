@@ -5,7 +5,12 @@ using AAOH.Data;
 using AAOH.UI;
 using NUnit.Framework;
 using TMPro;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEditor.U2D;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.U2D;
 using UnityEngine.UI;
 
 namespace AAOH.Tests.Editor
@@ -354,6 +359,233 @@ namespace AAOH.Tests.Editor
             hud.TogglePacingMode();
             Assert.AreEqual(CombatPacingMode.TurnBased, mgr.PacingMode);
             Assert.AreEqual("TB", hudPacingTxt.text);
+        }
+
+        [Test]
+        public void SubCanvases_CooldownEnabledToggle_AndSpellBarPrewarm_OptimizeRuntimeUI()
+        {
+            // 1. SpellButtonUI uses enabled instead of SetActive for CooldownCounterText & SetText for cost/CD
+            var slotGo = Track(new GameObject("OptSlot", typeof(RectTransform), typeof(LayoutElement), typeof(Image), typeof(CanvasGroup)));
+            var cdGo = Track(new GameObject("CdTxt", typeof(RectTransform), typeof(TextMeshProUGUI)));
+            cdGo.transform.SetParent(slotGo.transform, false);
+            var cdTxt = cdGo.GetComponent<TextMeshProUGUI>();
+
+            var costGo = Track(new GameObject("CostTxt", typeof(RectTransform), typeof(TextMeshProUGUI)));
+            costGo.transform.SetParent(slotGo.transform, false);
+            var costTxt = costGo.GetComponent<TextMeshProUGUI>();
+
+            var btn = slotGo.AddComponent<SpellButtonUI>();
+            SetPrivateField(btn, "cooldownCounterText", cdTxt);
+            SetPrivateField(btn, "energyCostText", costTxt);
+
+            SpellSO fireball = Track(SpellSO.CreateTransient(
+                "FIREBALL", "Fireball", GuildType.Magma, CombatElement.Fire,
+                energyCost: 25, cooldownTurns: 2, baseDamage: 125));
+            btn.Bind(fireball);
+            Assert.IsTrue(cdGo.activeSelf);
+            Assert.IsFalse(cdTxt.enabled);
+            Assert.AreEqual("25 EN • 2t CD", costTxt.text);
+
+            btn.RefreshState(false, 2, 1f, 20, 3, 4.5f, 100, CombatPacingMode.RealTime);
+            Assert.IsTrue(cdGo.activeSelf);
+            Assert.IsTrue(cdTxt.enabled);
+            Assert.AreEqual("1.0s", cdTxt.text);
+            Assert.AreEqual("20 EN • 3t CD", costTxt.text);
+
+            btn.RefreshState(true, 0, 0f, 20, 3, 4.5f, 100, CombatPacingMode.RealTime);
+            Assert.IsTrue(cdGo.activeSelf);
+            Assert.IsFalse(cdTxt.enabled);
+
+            // 2. SpellBarController pre-warms 8 slots cleanly
+            var barGo = Track(new GameObject("PrewarmBar", typeof(RectTransform), typeof(SpellBarController)));
+            var bar = barGo.GetComponent<SpellBarController>();
+            SetPrivateField(bar, "buttonContainer", barGo.transform);
+            SetPrivateField(bar, "spellButtonPrefab", btn);
+            typeof(SpellBarController).GetMethod("PrewarmSlots", BindingFlags.Instance | BindingFlags.NonPublic)?.Invoke(bar, null);
+            Assert.AreEqual(8, bar.Slots.Count);
+            for (int i = 0; i < bar.Slots.Count; i++)
+            {
+                Track(bar.Slots[i].gameObject);
+                Assert.IsFalse(bar.Slots[i].gameObject.activeSelf);
+            }
+
+            // 3. AAOH_Battle scene splits AAOH_Canvas into dedicated nested sub-Canvases
+            Scene battleScene = EditorSceneManager.OpenScene("Assets/_AAOH/Scenes/AAOH_Battle.unity", OpenSceneMode.Additive);
+            try
+            {
+                GameObject FindInBattleScene(string goName)
+                {
+                    GameObject[] roots = battleScene.GetRootGameObjects();
+                    for (int i = 0; i < roots.Length; i++)
+                    {
+                        Transform[] children = roots[i].GetComponentsInChildren<Transform>(includeInactive: true);
+                        for (int j = 0; j < children.Length; j++)
+                        {
+                            if (children[j].name == goName)
+                            {
+                                return children[j].gameObject;
+                            }
+                        }
+                    }
+                    return null;
+                }
+
+                GameObject staticModal = FindInBattleScene("StaticModalCanvas");
+                GameObject staticHudBg = FindInBattleScene("StaticHudBackgroundCanvas");
+                GameObject dynamicVitals = FindInBattleScene("DynamicVitalsCanvas");
+                GameObject moveList = FindInBattleScene("BottomMoveListPanel");
+                GameObject floatingText = FindInBattleScene("FloatingCombatTextLayer");
+
+                Assert.IsNotNull(staticModal?.GetComponent<Canvas>());
+                Assert.IsNotNull(staticModal?.GetComponent<GraphicRaycaster>());
+                Assert.IsNotNull(staticModal.transform.Find("PreBattleSetupPanel"));
+                Assert.IsNotNull(staticModal.transform.Find("BattleResultModal"));
+
+                Assert.IsNotNull(staticHudBg?.GetComponent<Canvas>());
+                Assert.IsNull(staticHudBg.GetComponent<GraphicRaycaster>());
+
+                Assert.IsNotNull(dynamicVitals?.GetComponent<Canvas>());
+                Assert.IsNotNull(dynamicVitals?.GetComponent<GraphicRaycaster>());
+
+                Assert.IsNotNull(moveList?.GetComponent<Canvas>());
+                Assert.IsNotNull(moveList?.GetComponent<GraphicRaycaster>());
+
+                Assert.IsNotNull(floatingText?.GetComponent<Canvas>());
+                Assert.IsNull(floatingText.GetComponent<GraphicRaycaster>(), "FloatingCombatTextLayer must NOT have a GraphicRaycaster.");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(battleScene, removeScene: true);
+            }
+        }
+
+        [Test]
+        public void SpriteAtlas_PacksUiIconsAndSprites_WithV2Enabled_AndAll55IconsBindInUI()
+        {
+            Assert.AreEqual(
+                SpritePackerMode.SpriteAtlasV2,
+                EditorSettings.spritePackerMode,
+                "EditorSettings.spritePackerMode must be enabled (SpriteAtlasV2).");
+
+            const string atlasPath = "Assets/_AAOH/UI/AAOH_UI_Atlas.spriteatlasv2";
+            SpriteAtlas atlas = AssetDatabase.LoadAssetAtPath<SpriteAtlas>(atlasPath);
+            Assert.IsNotNull(atlas, $"Expected SpriteAtlas asset at '{atlasPath}'.");
+
+            SpriteAtlasImporter importer = AssetImporter.GetAtPath(atlasPath) as SpriteAtlasImporter;
+            Assert.IsNotNull(importer, $"Expected SpriteAtlasImporter at '{atlasPath}'.");
+            Assert.IsTrue(importer.includeInBuild, "UI SpriteAtlas must be included in builds.");
+            Assert.IsFalse(importer.packingSettings.enableTightPacking, "Tight packing must be disabled for 9-sliced UI_Card borders.");
+
+            Assert.GreaterOrEqual(atlas.spriteCount, 48, "Expected >= 48 packed sprites (30 Spells + 10 Status + 5 Guilds + 3 UI Sprites).");
+
+            // Verify 3 UI sprites in atlas
+            string[] uiSpritePaths =
+            {
+                "Assets/_AAOH/UI/Sprites/UI_Card.png",
+                "Assets/_AAOH/UI/Sprites/UI_Circle.png",
+                "Assets/_AAOH/UI/Sprites/UI_Rect.png"
+            };
+            foreach (string uiPath in uiSpritePaths)
+            {
+                Sprite s = AssetDatabase.LoadAssetAtPath<Sprite>(uiPath);
+                Assert.IsNotNull(s, $"Missing UI sprite at '{uiPath}'.");
+                Assert.IsTrue(atlas.CanBindTo(s), $"Sprite '{uiPath}' failed atlas CanBindTo.");
+            }
+
+            // Load all canonical Guilds (5), Terrains (10), Spells (30), StatusEffects (10) => 55 art assets
+            var guilds = new List<GuildSO>();
+            foreach (string guid in AssetDatabase.FindAssets("t:GuildSO", new[] { "Assets/_AAOH/DataAssets/Guilds" }))
+            {
+                guilds.Add(AssetDatabase.LoadAssetAtPath<GuildSO>(AssetDatabase.GUIDToAssetPath(guid)));
+            }
+
+            var terrains = new List<TerrainSO>();
+            foreach (string guid in AssetDatabase.FindAssets("t:TerrainSO", new[] { "Assets/_AAOH/DataAssets/Terrains" }))
+            {
+                terrains.Add(AssetDatabase.LoadAssetAtPath<TerrainSO>(AssetDatabase.GUIDToAssetPath(guid)));
+            }
+
+            var spells = new List<SpellSO>();
+            foreach (string guid in AssetDatabase.FindAssets("t:SpellSO", new[] { "Assets/_AAOH/DataAssets/Spells" }))
+            {
+                spells.Add(AssetDatabase.LoadAssetAtPath<SpellSO>(AssetDatabase.GUIDToAssetPath(guid)));
+            }
+
+            var statuses = new List<StatusEffectSO>();
+            foreach (string guid in AssetDatabase.FindAssets("t:StatusEffectSO", new[] { "Assets/_AAOH/DataAssets/StatusEffects" }))
+            {
+                statuses.Add(AssetDatabase.LoadAssetAtPath<StatusEffectSO>(AssetDatabase.GUIDToAssetPath(guid)));
+            }
+
+            Assert.AreEqual(5, guilds.Count);
+            Assert.AreEqual(10, terrains.Count);
+            Assert.AreEqual(30, spells.Count);
+            Assert.AreEqual(10, statuses.Count);
+
+            // 1. PreBattleSetupUI binds all 5 Guild icons (in atlas) + 10 Terrain banners
+            var setupGo = Track(new GameObject("SetupIconCheck", typeof(RectTransform), typeof(PreBattleSetupUI)));
+            var setupUi = setupGo.GetComponent<PreBattleSetupUI>();
+            var guildImg = Track(new GameObject("GuildImg", typeof(RectTransform), typeof(Image))).GetComponent<Image>();
+            var terrainImg = Track(new GameObject("TerrainImg", typeof(RectTransform), typeof(Image))).GetComponent<Image>();
+            SetPrivateField(setupUi, "guilds", guilds);
+            SetPrivateField(setupUi, "terrains", terrains);
+            SetPrivateField(setupUi, "guildIconImage", guildImg);
+            SetPrivateField(setupUi, "terrainThumbnailImage", terrainImg);
+
+            for (int i = 0; i < guilds.Count; i++)
+            {
+                Assert.IsNotNull(guilds[i].Icon, $"Guild '{guilds[i].GuildId}' icon is null.");
+                Assert.IsTrue(atlas.CanBindTo(guilds[i].Icon), $"Guild '{guilds[i].GuildId}' icon not packed in atlas.");
+                setupUi.CycleGuild(1);
+                Assert.IsNotNull(guildImg.sprite);
+            }
+
+            for (int i = 0; i < terrains.Count; i++)
+            {
+                Assert.IsNotNull(terrains[i].Thumbnail, $"Terrain '{terrains[i].TerrainId}' thumbnail is null.");
+                setupUi.CycleTerrain(1);
+                Assert.IsNotNull(terrainImg.sprite);
+            }
+
+            // 2. SpellButtonUI binds all 30 Spell icons (all packed in atlas)
+            var slotPrefab = AssetDatabase.LoadAssetAtPath<SpellButtonUI>("Assets/_AAOH/Prefabs/UI/SpellButton_Slot.prefab");
+            Assert.IsNotNull(slotPrefab);
+            SpellButtonUI slotInstance = Track(Object.Instantiate(slotPrefab));
+            var slotIconImg = slotInstance.transform.Find("SpellIcon")?.GetComponent<Image>();
+            Assert.IsNotNull(slotIconImg);
+            for (int i = 0; i < spells.Count; i++)
+            {
+                Assert.IsNotNull(spells[i].Icon, $"Spell '{spells[i].SpellId}' icon is null.");
+                Assert.IsTrue(atlas.CanBindTo(spells[i].Icon), $"Spell '{spells[i].SpellId}' icon not packed in atlas.");
+                slotInstance.Bind(spells[i]);
+                Assert.AreEqual(spells[i].Icon, slotIconImg.sprite);
+            }
+
+            // 3. StatusBadgeBarUI binds all 10 Status Effect icons (all packed in atlas)
+            var badgePrefab = AssetDatabase.LoadAssetAtPath<StatusBadgeItemUI>("Assets/_AAOH/Prefabs/UI/StatusBadge_Item.prefab");
+            Assert.IsNotNull(badgePrefab);
+            var badgeBarGo = Track(new GameObject("StatusBarCheck", typeof(RectTransform), typeof(StatusBadgeBarUI)));
+            var badgeBar = badgeBarGo.GetComponent<StatusBadgeBarUI>();
+            SetPrivateField(badgeBar, "badgeContainer", badgeBarGo.transform);
+            SetPrivateField(badgeBar, "badgePrefab", badgePrefab);
+
+            var instances = new List<ActiveStatusInstance>(statuses.Count);
+            for (int i = 0; i < statuses.Count; i++)
+            {
+                Assert.IsNotNull(statuses[i].Icon, $"Status '{statuses[i].StatusId}' icon is null.");
+                Assert.IsTrue(atlas.CanBindTo(statuses[i].Icon), $"Status '{statuses[i].StatusId}' icon not packed in atlas.");
+                instances.Add(new ActiveStatusInstance(statuses[i], CombatantId.Player, durationTurnsOverride: 2));
+            }
+
+            badgeBar.Refresh(instances);
+            StatusBadgeItemUI[] renderedBadges = badgeBarGo.GetComponentsInChildren<StatusBadgeItemUI>(includeInactive: false);
+            Assert.AreEqual(10, renderedBadges.Length);
+            for (int i = 0; i < renderedBadges.Length; i++)
+            {
+                Track(renderedBadges[i].gameObject);
+                var badgeIcon = renderedBadges[i].transform.Find("StatusIcon")?.GetComponent<Image>();
+                Assert.IsNotNull(badgeIcon?.sprite, "StatusBadgeItemUI icon sprite should be populated.");
+            }
         }
     }
 }

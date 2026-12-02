@@ -57,6 +57,8 @@ namespace AAOH.UI
         private CombatManager _combatManager;
         private Func<SpellSO, bool> _castDispatcher;
         private int _lastDisplayedTimerSecond = -1;
+        private int _lastDisplayedRound = -1;
+        private CombatPacingMode _lastPacingMode = (CombatPacingMode)(-1);
         private float _activeTurnTotalDuration = 20f;
         private float _realTimeUiSyncTimer;
 
@@ -77,24 +79,31 @@ namespace AAOH.UI
 
             if (_combatManager.PacingMode == CombatPacingMode.RealTime)
             {
+                int roundNumber = _combatManager.State.RoundNumber;
+                if (roundNumber != _lastDisplayedRound || _lastPacingMode != CombatPacingMode.RealTime)
+                {
+                    _lastDisplayedRound = roundNumber;
+                    _lastPacingMode = CombatPacingMode.RealTime;
+
+                    if (turnBannerText != null)
+                    {
+                        turnBannerText.SetText("R{0} • REAL-TIME", roundNumber);
+                    }
+
+                    if (turnTimerFillImage != null)
+                    {
+                        turnTimerFillImage.fillAmount = 1f;
+                    }
+                }
+
                 float elapsed = Mathf.Max(0f, _combatManager.State.RealTimeElapsedSeconds);
-                if (turnBannerText != null)
-                {
-                    turnBannerText.text = $"R{_combatManager.State.RoundNumber} • REAL-TIME";
-                }
-
-                if (turnTimerFillImage != null)
-                {
-                    turnTimerFillImage.fillAmount = 1f;
-                }
-
                 int wholeElapsed = Mathf.FloorToInt(elapsed);
                 if (wholeElapsed != _lastDisplayedTimerSecond)
                 {
                     _lastDisplayedTimerSecond = wholeElapsed;
                     if (turnTimerText != null)
                     {
-                        turnTimerText.text = $"{wholeElapsed}s";
+                        turnTimerText.SetText("{0}s", wholeElapsed);
                     }
                 }
 
@@ -109,6 +118,7 @@ namespace AAOH.UI
                 return;
             }
 
+            _lastPacingMode = CombatPacingMode.TurnBased;
             float remaining = Mathf.Max(0f, _combatManager.State.RemainingTurnSeconds);
             if (turnTimerFillImage != null && _activeTurnTotalDuration > 0.01f)
             {
@@ -121,7 +131,7 @@ namespace AAOH.UI
                 _lastDisplayedTimerSecond = wholeSeconds;
                 if (turnTimerText != null)
                 {
-                    turnTimerText.text = $"{wholeSeconds}s";
+                    turnTimerText.SetText("{0}s", wholeSeconds);
                 }
             }
         }
@@ -138,6 +148,11 @@ namespace AAOH.UI
 
         public void SetHudVisible(bool visible)
         {
+            if (!visible)
+            {
+                resultModal?.Hide();
+            }
+
             gameObject.SetActive(visible);
         }
 
@@ -214,6 +229,8 @@ namespace AAOH.UI
         private void HandleBattleStarted(BattleStartedEvent evt)
         {
             _lastDisplayedTimerSecond = -1;
+            _lastDisplayedRound = -1;
+            _lastPacingMode = (CombatPacingMode)(-1);
             _realTimeUiSyncTimer = 0f;
             resultModal?.Hide();
             floatingTextPool?.ReturnAll();
@@ -255,10 +272,13 @@ namespace AAOH.UI
         {
             _activeTurnTotalDuration = Mathf.Max(1f, evt.TurnDurationSeconds);
             _lastDisplayedTimerSecond = Mathf.CeilToInt(evt.TurnDurationSeconds);
+            CombatPacingMode mode = _combatManager != null ? _combatManager.PacingMode : CombatPacingMode.TurnBased;
+            _lastDisplayedRound = evt.RoundNumber;
+            _lastPacingMode = mode;
 
             if (turnBannerText != null)
             {
-                string actorLabel = _combatManager != null && _combatManager.PacingMode == CombatPacingMode.RealTime
+                string actorLabel = mode == CombatPacingMode.RealTime
                     ? "REAL-TIME"
                     : (evt.ActiveCombatant == CombatantId.Player ? "YOUR TURN" : "OPPONENT TURN");
                 turnBannerText.text = $"R{evt.RoundNumber} • {actorLabel}";
@@ -266,7 +286,7 @@ namespace AAOH.UI
 
             if (turnTimerText != null)
             {
-                turnTimerText.text = $"{_lastDisplayedTimerSecond}s";
+                turnTimerText.SetText("{0}s", _lastDisplayedTimerSecond);
             }
 
             RefreshSpellBar();
@@ -275,13 +295,23 @@ namespace AAOH.UI
         private void HandlePacingModeChanged(PacingModeChangedEvent evt)
         {
             _lastDisplayedTimerSecond = -1;
+            _lastPacingMode = evt.PacingMode;
             RefreshPacingToggleVisual(evt.PacingMode);
-            if (turnBannerText != null && _combatManager?.State != null)
+            if (_combatManager?.State != null)
             {
-                string label = evt.PacingMode == CombatPacingMode.RealTime
-                    ? "REAL-TIME"
-                    : (_combatManager.State.ActiveCombatantId == CombatantId.Player ? "YOUR TURN" : "OPPONENT TURN");
-                turnBannerText.text = $"R{_combatManager.State.RoundNumber} • {label}";
+                _lastDisplayedRound = _combatManager.State.RoundNumber;
+                if (turnBannerText != null)
+                {
+                    string label = evt.PacingMode == CombatPacingMode.RealTime
+                        ? "REAL-TIME"
+                        : (_combatManager.State.ActiveCombatantId == CombatantId.Player ? "YOUR TURN" : "OPPONENT TURN");
+                    turnBannerText.text = $"R{_combatManager.State.RoundNumber} • {label}";
+                }
+            }
+
+            if (evt.PacingMode == CombatPacingMode.RealTime && turnTimerFillImage != null)
+            {
+                turnTimerFillImage.fillAmount = 1f;
             }
             RefreshSpellBar();
         }
@@ -446,16 +476,20 @@ namespace AAOH.UI
 
             if (hpText != null)
             {
-                hpText.text = $"{hp}/{maxHp}";
+                hpText.SetText("{0}/{1}", (float)hp, (float)maxHp);
             }
 
             if (shieldText != null)
             {
                 bool hasShield = shield > 0;
-                shieldText.gameObject.SetActive(hasShield);
+                if (shieldText.gameObject.activeSelf != hasShield)
+                {
+                    shieldText.gameObject.SetActive(hasShield);
+                }
+
                 if (hasShield)
                 {
-                    shieldText.text = $"SHD {shield}";
+                    shieldText.SetText("SHD {0}", shield);
                 }
             }
 
@@ -467,7 +501,7 @@ namespace AAOH.UI
 
             if (enText != null)
             {
-                enText.text = $"{energy}/{maxEnergy}";
+                enText.SetText("{0}/{1}", (float)energy, (float)maxEnergy);
             }
         }
     }

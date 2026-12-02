@@ -27,6 +27,11 @@ namespace AAOH.UI
             UpdateScaler(force: true);
         }
 
+        private void Start()
+        {
+            UpdateScaler(force: true);
+        }
+
         private void OnEnable()
         {
             if (_scaler == null)
@@ -45,8 +50,17 @@ namespace AAOH.UI
             UpdateScaler(force: true);
         }
 
-        private void Update()
+        private void OnRectTransformDimensionsChange()
         {
+            if (!isActiveAndEnabled)
+            {
+                return;
+            }
+
+            if (_scaler == null)
+            {
+                _scaler = GetComponent<CanvasScaler>();
+            }
             UpdateScaler(force: false);
         }
 

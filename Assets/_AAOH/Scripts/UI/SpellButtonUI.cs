@@ -53,6 +53,14 @@ namespace AAOH.UI
         private int _currentEnergy;
         private bool _isInteractable;
 
+        private int _lastCost = -1;
+        private int _lastMaxCd = -1;
+        private int _lastCooldownTenths = -1;
+        private int _lastCanCast = -1;
+        private bool _hasCooldownCache;
+        private bool _lastOnCooldown;
+        private CombatPacingMode _lastPacingMode = (CombatPacingMode)(-1);
+
         private bool _isPointerHeld;
         private bool _didTriggerInspect;
         private bool _pointerCanceledByDrag;
@@ -106,6 +114,7 @@ namespace AAOH.UI
         public void Bind(SpellSO spell)
         {
             _boundSpell = spell;
+            ResetVisualCaches();
             EnforceMinimumTouchTarget();
             ConfigureRadialOverlay();
 
@@ -113,6 +122,17 @@ namespace AAOH.UI
             {
                 _effectiveEnergyCost = 0;
                 _effectiveMaxCooldownTurns = 0;
+                if (radialCooldownOverlay != null)
+                {
+                    radialCooldownOverlay.fillAmount = 0f;
+                    radialCooldownOverlay.enabled = false;
+                }
+
+                if (cooldownCounterText != null)
+                {
+                    cooldownCounterText.enabled = false;
+                }
+
                 gameObject.SetActive(false);
                 return;
             }
@@ -120,6 +140,15 @@ namespace AAOH.UI
             _effectiveEnergyCost = spell.EnergyCost;
             _effectiveMaxCooldownTurns = spell.CooldownTurns;
             gameObject.SetActive(true);
+
+            if (cooldownCounterText != null)
+            {
+                if (!cooldownCounterText.gameObject.activeSelf)
+                {
+                    cooldownCounterText.gameObject.SetActive(true);
+                }
+                cooldownCounterText.enabled = false;
+            }
 
             if (spellNameText != null)
             {
@@ -167,49 +196,109 @@ namespace AAOH.UI
             _effectiveMaxCooldownTurns = Mathf.Max(0, effectiveMaxCooldownTurns);
             _currentEnergy = currentActorEnergy;
 
-            UpdateCostAndCooldownLabel(_effectiveEnergyCost, _effectiveMaxCooldownTurns);
+            bool costOrCdChanged = _effectiveEnergyCost != _lastCost || _effectiveMaxCooldownTurns != _lastMaxCd;
+            if (costOrCdChanged)
+            {
+                UpdateCostAndCooldownLabel(_effectiveEnergyCost, _effectiveMaxCooldownTurns);
+            }
 
             bool onCooldown = pacingMode == CombatPacingMode.RealTime
                 ? remainingCooldownSeconds > 0.01f
                 : _remainingCooldownTurns > 0;
+            int cooldownTenths = !onCooldown
+                ? 0
+                : (pacingMode == CombatPacingMode.RealTime
+                    ? Mathf.Max(1, Mathf.RoundToInt(remainingCooldownSeconds * 10f))
+                    : _remainingCooldownTurns);
 
-            if (radialCooldownOverlay != null)
+            bool cooldownChanged = !_hasCooldownCache ||
+                                   _lastOnCooldown != onCooldown ||
+                                   _lastCooldownTenths != cooldownTenths ||
+                                   _lastPacingMode != pacingMode ||
+                                   costOrCdChanged;
+
+            if (cooldownChanged)
             {
-                if (onCooldown && _boundSpell != null)
+                _hasCooldownCache = true;
+                _lastOnCooldown = onCooldown;
+                _lastCooldownTenths = cooldownTenths;
+                _lastPacingMode = pacingMode;
+
+                if (radialCooldownOverlay != null)
                 {
-                    float fill = pacingMode == CombatPacingMode.RealTime
-                        ? Mathf.Clamp01(remainingCooldownSeconds / Mathf.Max(0.1f, effectiveMaxCooldownSeconds))
-                        : Mathf.Clamp01((float)_remainingCooldownTurns / Mathf.Max(1, _effectiveMaxCooldownTurns));
-                    radialCooldownOverlay.enabled = true;
-                    radialCooldownOverlay.fillAmount = fill;
+                    if (onCooldown && _boundSpell != null)
+                    {
+                        float fill = pacingMode == CombatPacingMode.RealTime
+                            ? Mathf.Clamp01(remainingCooldownSeconds / Mathf.Max(0.1f, effectiveMaxCooldownSeconds))
+                            : Mathf.Clamp01((float)_remainingCooldownTurns / Mathf.Max(1, _effectiveMaxCooldownTurns));
+                        if (!radialCooldownOverlay.enabled)
+                        {
+                            radialCooldownOverlay.enabled = true;
+                        }
+                        radialCooldownOverlay.fillAmount = fill;
+                    }
+                    else
+                    {
+                        radialCooldownOverlay.fillAmount = 0f;
+                        if (radialCooldownOverlay.enabled)
+                        {
+                            radialCooldownOverlay.enabled = false;
+                        }
+                    }
                 }
-                else
+
+                if (cooldownCounterText != null)
                 {
-                    radialCooldownOverlay.fillAmount = 0f;
-                    radialCooldownOverlay.enabled = false;
+                    if (!cooldownCounterText.gameObject.activeSelf)
+                    {
+                        cooldownCounterText.gameObject.SetActive(true);
+                    }
+
+                    if (cooldownCounterText.enabled != onCooldown)
+                    {
+                        cooldownCounterText.enabled = onCooldown;
+                    }
+
+                    if (onCooldown)
+                    {
+                        if (pacingMode == CombatPacingMode.RealTime)
+                        {
+                            cooldownCounterText.SetText("{0:0.0}s", cooldownTenths * 0.1f);
+                        }
+                        else
+                        {
+                            cooldownCounterText.SetText("{0}", _remainingCooldownTurns);
+                        }
+                    }
                 }
             }
 
-            if (cooldownCounterText != null)
+            int canCastFlag = canCast ? 1 : 0;
+            if (_lastCanCast != canCastFlag)
             {
-                cooldownCounterText.gameObject.SetActive(onCooldown);
-                if (onCooldown)
+                _lastCanCast = canCastFlag;
+
+                if (backgroundImage != null)
                 {
-                    cooldownCounterText.text = pacingMode == CombatPacingMode.RealTime
-                        ? $"{remainingCooldownSeconds:0.0}s"
-                        : _remainingCooldownTurns.ToString();
+                    backgroundImage.color = canCast ? affordableColor : unavailableColor;
+                }
+
+                if (buttonCanvasGroup != null)
+                {
+                    buttonCanvasGroup.alpha = canCast ? 1f : 0.6f;
                 }
             }
+        }
 
-            if (backgroundImage != null)
-            {
-                backgroundImage.color = canCast ? affordableColor : unavailableColor;
-            }
-
-            if (buttonCanvasGroup != null)
-            {
-                buttonCanvasGroup.alpha = canCast ? 1f : 0.6f;
-            }
+        private void ResetVisualCaches()
+        {
+            _lastCost = -1;
+            _lastMaxCd = -1;
+            _lastCooldownTenths = -1;
+            _lastCanCast = -1;
+            _hasCooldownCache = false;
+            _lastOnCooldown = false;
+            _lastPacingMode = (CombatPacingMode)(-1);
         }
 
         private void UpdateCostAndCooldownLabel(int cost, int maxCdTurns)
@@ -219,8 +308,25 @@ namespace AAOH.UI
                 return;
             }
 
-            string costText = cost > 0 ? $"{cost} EN" : "FREE";
-            energyCostText.text = maxCdTurns > 0 ? $"{costText} • {maxCdTurns}t CD" : costText;
+            _lastCost = cost;
+            _lastMaxCd = maxCdTurns;
+
+            if (cost > 0 && maxCdTurns > 0)
+            {
+                energyCostText.SetText("{0} EN • {1}t CD", (float)cost, (float)maxCdTurns);
+            }
+            else if (cost > 0)
+            {
+                energyCostText.SetText("{0} EN", cost);
+            }
+            else if (maxCdTurns > 0)
+            {
+                energyCostText.SetText("FREE • {0}t CD", maxCdTurns);
+            }
+            else
+            {
+                energyCostText.text = "FREE";
+            }
 
             if (cost < _boundSpell.EnergyCost)
             {
