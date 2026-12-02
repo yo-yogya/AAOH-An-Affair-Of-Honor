@@ -37,7 +37,7 @@ MonoBehaviour:
   endOfTurnEnergyRegenBonus: 0
   thumbnail: {fileID: 21300000, guid: 0923c2f47b7199947bfd3b174971f9b3, type: 3}
   ambientColor: {r: 0.52156866, g: 0.87058824, b: 1, a: 1}
-  arenaVisualPrefab: {fileID: 0}
+  arenaVisualPrefab: {fileID: 6583154729477157994, guid: 394bde3f2aa9dc14cae1601eb6349c96, type: 3}
   groundMaterial: {fileID: 2100000, guid: 200c3e73d87273e4a968999761d630cc, type: 2}
   skyboxMaterial: {fileID: 0}
-  ambientLoopSfx: {fileID: 0}
+  ambientLoopSfx: {fileID: 8300000, guid: 2c0665fcb8f64da4fa6a0b391ecfff0b, type: 3}

@@ -1,4 +1,5 @@
 using AAOH.AR;
+using AAOH.AR.Targeting;
 using AAOH.Presentation;
 using TMPro;
 using UnityEngine;
@@ -19,14 +20,22 @@ namespace AAOH.UI
         [SerializeField] private ArenaModeController arenaModeController = null;
         [SerializeField] private ArenaVisualController arenaVisualController = null;
         [SerializeField] private VFXPoolManager vfxPoolManager = null;
+        [SerializeField] private ARPersonTrackingController personTrackingController = null;
 
         [Header("Optional Placement Controls")]
+        [SerializeField] private GameObject expandedControlsGroup = null;
         [SerializeField] private Button lockArenaButton = null;
         [SerializeField] private TMP_Text lockArenaButtonText = null;
         [SerializeField] private Button resetArenaButton = null;
         [SerializeField] private Button toggleModeButton = null;
         [SerializeField] private TMP_Text modeIndicatorText = null;
+        [SerializeField] private Button togglePersonTrackingButton = null;
+        [SerializeField] private TMP_Text togglePersonTrackingText = null;
         [SerializeField] private TMP_Text placementHintText = null;
+
+        [Header("Collapsible Corner Pill Styling")]
+        [SerializeField] private Color unlockedPillColor = new Color(0.20f, 0.30f, 0.24f, 0.92f);
+        [SerializeField] private Color lockedPillColor = new Color(0.14f, 0.20f, 0.28f, 0.78f);
 
         private void Awake()
         {
@@ -54,6 +63,11 @@ namespace AAOH.UI
             {
                 toggleModeButton.onClick.AddListener(HandleToggleModeClicked);
             }
+
+            if (togglePersonTrackingButton != null)
+            {
+                togglePersonTrackingButton.onClick.AddListener(HandleTogglePersonTrackingClicked);
+            }
         }
 
         private void OnEnable()
@@ -70,6 +84,13 @@ namespace AAOH.UI
                 arenaModeController.OnActiveModeChanged += HandleModeChanged;
                 HandleModeChanged(arenaModeController.ActiveMode);
             }
+
+            if (personTrackingController != null)
+            {
+                personTrackingController.OnLiveTrackingStateChanged += HandlePersonTrackingStateChanged;
+            }
+
+            RefreshPersonTrackingLabel();
         }
 
         private void OnDisable()
@@ -83,6 +104,11 @@ namespace AAOH.UI
             if (arenaModeController != null)
             {
                 arenaModeController.OnActiveModeChanged -= HandleModeChanged;
+            }
+
+            if (personTrackingController != null)
+            {
+                personTrackingController.OnLiveTrackingStateChanged -= HandlePersonTrackingStateChanged;
             }
         }
 
@@ -101,6 +127,11 @@ namespace AAOH.UI
             if (toggleModeButton != null)
             {
                 toggleModeButton.onClick.RemoveListener(HandleToggleModeClicked);
+            }
+
+            if (togglePersonTrackingButton != null)
+            {
+                togglePersonTrackingButton.onClick.RemoveListener(HandleTogglePersonTrackingClicked);
             }
 
             if (arenaVisualController != null)
@@ -124,12 +155,20 @@ namespace AAOH.UI
             arenaModeController?.ToggleNonARMode();
         }
 
+        private void HandleTogglePersonTrackingClicked()
+        {
+            personTrackingController?.ToggleLiveTracking();
+            RefreshPersonTrackingLabel();
+        }
+
+        private void HandlePersonTrackingStateChanged(bool _)
+        {
+            RefreshPersonTrackingLabel();
+        }
+
         private void HandleLockChanged(bool locked)
         {
-            if (lockArenaButtonText != null)
-            {
-                lockArenaButtonText.text = locked ? "Unlock Arena" : "Lock Arena";
-            }
+            ApplyLockedCollapseState(locked);
         }
 
         private void HandleModeChanged(ArenaPlayMode mode)
@@ -138,19 +177,43 @@ namespace AAOH.UI
             {
                 modeIndicatorText.text = mode == ArenaPlayMode.NonARTabletop ? "TABLETOP" : "AR MODE";
             }
+
+            RefreshPersonTrackingLabel();
+        }
+
+        private void RefreshPersonTrackingLabel()
+        {
+            if (togglePersonTrackingText == null && togglePersonTrackingButton == null)
+            {
+                return;
+            }
+
+            bool isTabletop = arenaModeController != null && arenaModeController.IsNonARMode;
+            bool isLive = !isTabletop && personTrackingController != null && personTrackingController.IsLiveTrackingEnabled;
+
+            if (togglePersonTrackingButton != null)
+            {
+                togglePersonTrackingButton.interactable = !isTabletop && personTrackingController != null;
+            }
+
+            if (togglePersonTrackingText != null)
+            {
+                togglePersonTrackingText.text = isTabletop
+                    ? "Track: Stand-In"
+                    : (isLive ? "Track: Live AR" : "Track: Stand-In");
+            }
         }
 
         private void HandlePlacementStateChanged(ArenaPlacementState state)
         {
+            bool isLocked = state == ArenaPlacementState.Locked;
+
             if (lockArenaButton != null)
             {
-                lockArenaButton.interactable = state == ArenaPlacementState.PlacedAdjustable || state == ArenaPlacementState.Locked;
+                lockArenaButton.interactable = state == ArenaPlacementState.PlacedAdjustable || isLocked;
             }
 
-            if (lockArenaButtonText != null)
-            {
-                lockArenaButtonText.text = state == ArenaPlacementState.Locked ? "Unlock Arena" : "Lock Arena";
-            }
+            ApplyLockedCollapseState(isLocked);
 
             if (placementHintText != null)
             {
@@ -169,6 +232,50 @@ namespace AAOH.UI
                         placementHintText.text = "Arena Locked";
                         break;
                 }
+            }
+        }
+
+        private void ApplyLockedCollapseState(bool locked)
+        {
+            bool showExpanded = !locked;
+            if (expandedControlsGroup != null)
+            {
+                if (expandedControlsGroup.activeSelf != showExpanded)
+                {
+                    expandedControlsGroup.SetActive(showExpanded);
+                }
+            }
+            else
+            {
+                if (placementHintText != null && placementHintText.gameObject.activeSelf != showExpanded)
+                {
+                    placementHintText.gameObject.SetActive(showExpanded);
+                }
+
+                if (resetArenaButton != null && resetArenaButton.gameObject.activeSelf != showExpanded)
+                {
+                    resetArenaButton.gameObject.SetActive(showExpanded);
+                }
+
+                if (toggleModeButton != null && toggleModeButton.gameObject.activeSelf != showExpanded)
+                {
+                    toggleModeButton.gameObject.SetActive(showExpanded);
+                }
+
+                if (togglePersonTrackingButton != null && togglePersonTrackingButton.gameObject.activeSelf != showExpanded)
+                {
+                    togglePersonTrackingButton.gameObject.SetActive(showExpanded);
+                }
+            }
+
+            if (lockArenaButtonText != null)
+            {
+                lockArenaButtonText.text = locked ? "Unlock Arena" : "Lock Arena";
+            }
+
+            if (lockArenaButton != null && lockArenaButton.targetGraphic is Image pillImage)
+            {
+                pillImage.color = locked ? lockedPillColor : unlockedPillColor;
             }
         }
     }

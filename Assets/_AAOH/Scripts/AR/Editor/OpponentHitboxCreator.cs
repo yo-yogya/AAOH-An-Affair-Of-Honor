@@ -69,6 +69,14 @@ namespace AAOH.AR.Editor
             so.FindProperty("showRuntimeWireframe").boolValue = true;
             so.ApplyModifiedPropertiesWithoutUndo();
 
+            var trackingCtrl = root.AddComponent<ARPersonTrackingController>();
+            var ctrlSo = new SerializedObject(trackingCtrl);
+            ctrlSo.FindProperty("opponentHitbox").objectReferenceValue = hitbox;
+            ctrlSo.FindProperty("spriteStandInSource").objectReferenceValue = spriteSource;
+            ctrlSo.FindProperty("realTimeBridge").objectReferenceValue = realTimeBridge;
+            ctrlSo.FindProperty("liveTrackingEnabled").boolValue = false;
+            ctrlSo.ApplyModifiedPropertiesWithoutUndo();
+
             return root;
         }
 

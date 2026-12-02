@@ -27,12 +27,14 @@ namespace AAOH.UI
 
         [Header("Visual Components")]
         [SerializeField] private Image backgroundImage = null;
+        [SerializeField] private Image accentBarImage = null;
         [SerializeField] private Image spellIconImage = null;
         [SerializeField] private Image radialCooldownOverlay = null;
         [SerializeField] private CanvasGroup buttonCanvasGroup = null;
         [SerializeField] private TMP_Text spellNameText = null;
         [SerializeField] private TMP_Text energyCostText = null;
         [SerializeField] private TMP_Text cooldownCounterText = null;
+        [SerializeField] private TMP_Text stateBadgeText = null;
 
         [Header("Touch Ergonomics")]
         [Min(120f)] [SerializeField] private float targetWidthPx = 140f;
@@ -43,6 +45,8 @@ namespace AAOH.UI
         [Header("State Colors")]
         [SerializeField] private Color affordableColor = new Color(0.16f, 0.20f, 0.28f, 0.95f);
         [SerializeField] private Color unavailableColor = new Color(0.12f, 0.12f, 0.15f, 0.72f);
+        [SerializeField] private Color onCooldownCueColor = new Color(1f, 0.78f, 0.28f, 1f);
+        [SerializeField] private Color lowEnergyCueColor = new Color(1f, 0.44f, 0.44f, 1f);
 
         private RectTransform _rectTransform;
         private LayoutElement _layoutElement;
@@ -57,6 +61,8 @@ namespace AAOH.UI
         private int _lastMaxCd = -1;
         private int _lastCooldownTenths = -1;
         private int _lastCanCast = -1;
+        private int _lastStateCue = -1;
+        private int _lastLowEnergy = -1;
         private bool _hasCooldownCache;
         private bool _lastOnCooldown;
         private CombatPacingMode _lastPacingMode = (CombatPacingMode)(-1);
@@ -133,12 +139,18 @@ namespace AAOH.UI
                     cooldownCounterText.enabled = false;
                 }
 
+                if (stateBadgeText != null)
+                {
+                    stateBadgeText.enabled = false;
+                }
+
                 gameObject.SetActive(false);
                 return;
             }
 
             _effectiveEnergyCost = spell.EnergyCost;
             _effectiveMaxCooldownTurns = spell.CooldownTurns;
+            _currentEnergy = int.MaxValue;
             gameObject.SetActive(true);
 
             if (cooldownCounterText != null)
@@ -150,12 +162,22 @@ namespace AAOH.UI
                 cooldownCounterText.enabled = false;
             }
 
+            if (stateBadgeText != null)
+            {
+                stateBadgeText.enabled = false;
+            }
+
+            if (accentBarImage != null)
+            {
+                accentBarImage.color = spell.AccentColor;
+            }
+
             if (spellNameText != null)
             {
                 spellNameText.text = spell.DisplayName;
             }
 
-            UpdateCostAndCooldownLabel(spell.EnergyCost, spell.CooldownTurns);
+            UpdateCostAndCooldownLabel(spell.EnergyCost, spell.CooldownTurns, lowEnergy: false);
 
             if (spellIconImage != null)
             {
@@ -196,11 +218,18 @@ namespace AAOH.UI
             _effectiveMaxCooldownTurns = Mathf.Max(0, effectiveMaxCooldownTurns);
             _currentEnergy = currentActorEnergy;
 
+            bool lowEnergy = _currentEnergy < _effectiveEnergyCost;
+            int lowEnergyFlag = lowEnergy ? 1 : 0;
             bool costOrCdChanged = _effectiveEnergyCost != _lastCost || _effectiveMaxCooldownTurns != _lastMaxCd;
             if (costOrCdChanged)
             {
-                UpdateCostAndCooldownLabel(_effectiveEnergyCost, _effectiveMaxCooldownTurns);
+                UpdateCostAndCooldownLabel(_effectiveEnergyCost, _effectiveMaxCooldownTurns, lowEnergy);
             }
+            else if (_lastLowEnergy != lowEnergyFlag)
+            {
+                UpdateCostAndCooldownColor(_effectiveEnergyCost, _effectiveMaxCooldownTurns, lowEnergy);
+            }
+            _lastLowEnergy = lowEnergyFlag;
 
             bool onCooldown = pacingMode == CombatPacingMode.RealTime
                 ? remainingCooldownSeconds > 0.01f
@@ -273,6 +302,22 @@ namespace AAOH.UI
                 }
             }
 
+            int stateCue = canCast ? 0 : (onCooldown ? 1 : (lowEnergy ? 2 : 0));
+            if (stateBadgeText != null && _lastStateCue != stateCue)
+            {
+                _lastStateCue = stateCue;
+                if (stateCue == 0)
+                {
+                    stateBadgeText.enabled = false;
+                }
+                else
+                {
+                    stateBadgeText.enabled = true;
+                    stateBadgeText.text = stateCue == 1 ? "ON CD" : "LOW EN";
+                    stateBadgeText.color = stateCue == 1 ? onCooldownCueColor : lowEnergyCueColor;
+                }
+            }
+
             int canCastFlag = canCast ? 1 : 0;
             if (_lastCanCast != canCastFlag)
             {
@@ -296,12 +341,14 @@ namespace AAOH.UI
             _lastMaxCd = -1;
             _lastCooldownTenths = -1;
             _lastCanCast = -1;
+            _lastStateCue = -1;
+            _lastLowEnergy = -1;
             _hasCooldownCache = false;
             _lastOnCooldown = false;
             _lastPacingMode = (CombatPacingMode)(-1);
         }
 
-        private void UpdateCostAndCooldownLabel(int cost, int maxCdTurns)
+        private void UpdateCostAndCooldownLabel(int cost, int maxCdTurns, bool lowEnergy)
         {
             if (energyCostText == null || _boundSpell == null)
             {
@@ -310,6 +357,7 @@ namespace AAOH.UI
 
             _lastCost = cost;
             _lastMaxCd = maxCdTurns;
+            _lastLowEnergy = lowEnergy ? 1 : 0;
 
             if (cost > 0 && maxCdTurns > 0)
             {
@@ -328,7 +376,21 @@ namespace AAOH.UI
                 energyCostText.text = "FREE";
             }
 
-            if (cost < _boundSpell.EnergyCost)
+            UpdateCostAndCooldownColor(cost, maxCdTurns, lowEnergy);
+        }
+
+        private void UpdateCostAndCooldownColor(int cost, int maxCdTurns, bool lowEnergy)
+        {
+            if (energyCostText == null || _boundSpell == null)
+            {
+                return;
+            }
+
+            if (lowEnergy)
+            {
+                energyCostText.color = lowEnergyCueColor;
+            }
+            else if (cost < _boundSpell.EnergyCost)
             {
                 energyCostText.color = new Color(0.45f, 0.96f, 0.58f, 1f);
             }

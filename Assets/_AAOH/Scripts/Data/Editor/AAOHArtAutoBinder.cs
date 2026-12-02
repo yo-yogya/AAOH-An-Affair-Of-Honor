@@ -25,9 +25,14 @@ namespace AAOH.Data.Editor
         private const string PlaceholderSpellsFolder = PlaceholdersRoot + "/Spells";
         private const string PlaceholderStatusFolder = PlaceholdersRoot + "/StatusEffects";
         private const string PlaceholderMaterialsFolder = PlaceholdersRoot + "/Materials";
+        private const string GeneratedTerrainPrefabsFolder = "Assets/_AAOH/Prefabs/Terrains";
+        private const string GeneratedVfxPrefabsFolder = "Assets/_AAOH/Prefabs/VFX";
+        private const string GeneratedSpellAudioFolder = "Assets/_AAOH/Audio/Spells";
+        private const string GeneratedAmbienceAudioFolder = "Assets/_AAOH/Audio/Ambience";
 
         private const string DataAssetsRoot = "Assets/_AAOH/DataAssets";
         private static readonly string[] ImageExtensions = { ".png", ".jpg", ".jpeg", ".tga" };
+        private static readonly string[] AudioExtensions = { ".wav", ".ogg", ".mp3" };
 
         [MenuItem("AAOH/Phase 1/2. Auto-Bind User Art Assets & Placeholders", priority = 2)]
         public static void BindAllArtAssets()
@@ -114,10 +119,13 @@ namespace AAOH.Data.Editor
                     placeholderBound++;
                 }
 
-                // Optional user terrain prefab / material / ground texture
-                GameObject userPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{TerrainsArtFolder}/Prefab_Terrain_{terrain.TerrainId}.prefab");
+                // Optional user terrain prefab / material / ground texture / ambience clip
+                GameObject userPrefab = AssetDatabase.LoadAssetAtPath<GameObject>($"{TerrainsArtFolder}/Prefab_Terrain_{terrain.TerrainId}.prefab")
+                    ?? AssetDatabase.LoadAssetAtPath<GameObject>($"{GeneratedTerrainPrefabsFolder}/Prefab_Terrain_{terrain.TerrainId}.prefab");
                 Material userMat = AssetDatabase.LoadAssetAtPath<Material>($"{TerrainsArtFolder}/Mat_Terrain_{terrain.TerrainId}.mat");
                 Texture2D userGroundTex = TryFindUserTexture(TerrainsArtFolder, $"Tex_Terrain_{terrain.TerrainId}");
+                AudioClip ambientClip = TryFindAudioClip(TerrainsArtFolder, $"AMB_Terrain_{terrain.TerrainId}")
+                    ?? AssetDatabase.LoadAssetAtPath<AudioClip>(ResolveDefaultAmbiencePath(terrain));
 
                 Material finalMat = userMat;
                 if (finalMat == null)
@@ -132,6 +140,10 @@ namespace AAOH.Data.Editor
                 if (userPrefab != null)
                 {
                     so.FindProperty("arenaVisualPrefab").objectReferenceValue = userPrefab;
+                }
+                if (ambientClip != null)
+                {
+                    so.FindProperty("ambientLoopSfx").objectReferenceValue = ambientClip;
                 }
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(terrain);
@@ -158,13 +170,27 @@ namespace AAOH.Data.Editor
                     placeholderBound++;
                 }
 
-                GameObject userVfx = AssetDatabase.LoadAssetAtPath<GameObject>($"{SpellsArtFolder}/VFX_Spell_{spell.SpellId}.prefab");
+                string familySuffix = ResolveElementFamilySuffix(spell);
+                GameObject userVfx = AssetDatabase.LoadAssetAtPath<GameObject>($"{SpellsArtFolder}/VFX_Spell_{spell.SpellId}.prefab")
+                    ?? AssetDatabase.LoadAssetAtPath<GameObject>($"{GeneratedVfxPrefabsFolder}/VFX_Element_{familySuffix}.prefab");
+                AudioClip castClip = TryFindAudioClip(SpellsArtFolder, $"SFX_Cast_{spell.SpellId}")
+                    ?? AssetDatabase.LoadAssetAtPath<AudioClip>($"{GeneratedSpellAudioFolder}/SFX_Cast_{familySuffix}.wav");
+                AudioClip impactClip = TryFindAudioClip(SpellsArtFolder, $"SFX_Impact_{spell.SpellId}")
+                    ?? AssetDatabase.LoadAssetAtPath<AudioClip>($"{GeneratedSpellAudioFolder}/SFX_Impact_{familySuffix}.wav");
 
                 var so = new SerializedObject(spell);
                 so.FindProperty("icon").objectReferenceValue = finalIcon;
                 if (userVfx != null)
                 {
                     so.FindProperty("vfxPrefab").objectReferenceValue = userVfx;
+                }
+                if (castClip != null)
+                {
+                    so.FindProperty("castSfx").objectReferenceValue = castClip;
+                }
+                if (impactClip != null)
+                {
+                    so.FindProperty("impactSfx").objectReferenceValue = impactClip;
                 }
                 so.ApplyModifiedPropertiesWithoutUndo();
                 EditorUtility.SetDirty(spell);
@@ -227,6 +253,54 @@ namespace AAOH.Data.Editor
             }
 
             return null;
+        }
+
+        private static AudioClip TryFindAudioClip(string folder, string baseFileName)
+        {
+            for (int i = 0; i < AudioExtensions.Length; i++)
+            {
+                string candidate = $"{folder}/{baseFileName}{AudioExtensions[i]}";
+                if (File.Exists(candidate))
+                {
+                    AssetDatabase.ImportAsset(candidate, ImportAssetOptions.ForceUpdate);
+                    return AssetDatabase.LoadAssetAtPath<AudioClip>(candidate);
+                }
+            }
+
+            return null;
+        }
+
+        private static string ResolveElementFamilySuffix(SpellSO spell)
+        {
+            return (spell != null ? spell.ResolveVisualFamily() : ElementalVisualFamily.Fire).ToString();
+        }
+
+        private static string ResolveDefaultAmbiencePath(TerrainSO terrain)
+        {
+            if (terrain == null)
+            {
+                return $"{GeneratedAmbienceAudioFolder}/AMB_VoidShadow.wav";
+            }
+
+            switch (terrain.FavoredElement)
+            {
+                case CombatElement.Fire:
+                case CombatElement.Earth:
+                case CombatElement.Ground:
+                    return $"{GeneratedAmbienceAudioFolder}/AMB_Fire.wav";
+                case CombatElement.Water:
+                case CombatElement.Ice:
+                    return $"{GeneratedAmbienceAudioFolder}/AMB_Water.wav";
+                case CombatElement.Wind:
+                case CombatElement.Electric:
+                case CombatElement.Lightning:
+                    return $"{GeneratedAmbienceAudioFolder}/AMB_Wind.wav";
+                case CombatElement.Light:
+                case CombatElement.Grass:
+                    return $"{GeneratedAmbienceAudioFolder}/AMB_HolyNature.wav";
+                default:
+                    return $"{GeneratedAmbienceAudioFolder}/AMB_VoidShadow.wav";
+            }
         }
 
         private static Texture2D TryFindUserTexture(string folder, string baseFileName)

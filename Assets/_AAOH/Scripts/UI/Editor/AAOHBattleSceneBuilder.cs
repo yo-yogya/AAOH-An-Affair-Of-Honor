@@ -7,11 +7,13 @@ using AAOH.AR.Targeting;
 using AAOH.Data;
 using AAOH.Data.Editor;
 using AAOH.Presentation;
+using AAOH.Presentation.Editor;
 using TMPro;
 using Unity.XR.CoreUtils;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Audio;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.UI;
@@ -65,10 +67,14 @@ namespace AAOH.UI.Editor
 
             TMP_FontAsset font = ResolveDefaultTmpFont();
 
-            CreateOrUpdateSpellSlotPrefab(cardSprite, circleSprite, font);
+            CreateOrUpdateSpellSlotPrefab(rectSprite, cardSprite, circleSprite, font);
             CreateOrUpdateStatusBadgePrefab(cardSprite, font);
             CreateOrUpdateFloatingTextPrefab(font);
             CreateOrUpdateProjectileVfxPrefab();
+
+            AAOHAudioAssetBuilder.AudioAssetSet audioAssets = AAOHAudioAssetBuilder.EnsureAllAudioAssets();
+            AAOHVfxAndTerrainBuilder.VfxAssetSet vfxAssets = AAOHVfxAndTerrainBuilder.EnsureAllVfxAndTerrainPrefabs();
+            AAOHArtAutoBinder.BindAllArtAssets();
 
             OpponentHitboxCreator.SaveOpponentHitboxPrefab();
             AssetDatabase.SaveAssets();
@@ -87,10 +93,16 @@ namespace AAOH.UI.Editor
             var arSessionGo = new GameObject("AR Session", typeof(ARSession), typeof(ARInputManager));
             var arSession = arSessionGo.GetComponent<ARSession>();
 
-            var xrOriginGo = new GameObject("XR Origin (Mobile AR)", typeof(XROrigin), typeof(ARPlaneManager), typeof(ARRaycastManager));
+            var xrOriginGo = new GameObject("XR Origin (Mobile AR)",
+                typeof(XROrigin),
+                typeof(ARPlaneManager),
+                typeof(ARRaycastManager),
+                typeof(ARHumanBodyManager));
             var xrOrigin = xrOriginGo.GetComponent<XROrigin>();
             var planeManager = xrOriginGo.GetComponent<ARPlaneManager>();
             var raycastManager = xrOriginGo.GetComponent<ARRaycastManager>();
+            var humanBodyManager = xrOriginGo.GetComponent<ARHumanBodyManager>();
+            humanBodyManager.enabled = false;
             planeManager.requestedDetectionMode = PlaneDetectionMode.Horizontal;
             if (planeVisualizerPrefab != null)
             {
@@ -205,7 +217,31 @@ namespace AAOH.UI.Editor
             SetPrivateField(visualCtrl, "opponentAnchor", opponentAnchor);
             SetPrivateField(visualCtrl, "opponentHitbox", opponentHitbox);
             SetPrivateField(visualCtrl, "fallbackSurfaceRenderer", arenaPlatform.GetComponent<Renderer>());
-            SetPrivateField(visualCtrl, "defaultFallbackProjectilePrefab", projectileVfxPrefab);
+            SetPrivateField(visualCtrl, "defaultFallbackProjectilePrefab", vfxAssets.Fire != null ? vfxAssets.Fire : projectileVfxPrefab);
+            SetPrivateField(visualCtrl, "fireVfxPrefab", vfxAssets.Fire);
+            SetPrivateField(visualCtrl, "waterIceVfxPrefab", vfxAssets.WaterIce);
+            SetPrivateField(visualCtrl, "electricWindVfxPrefab", vfxAssets.ElectricWind);
+            SetPrivateField(visualCtrl, "holyVfxPrefab", vfxAssets.Holy);
+            SetPrivateField(visualCtrl, "darkGambitVfxPrefab", vfxAssets.DarkGambit);
+
+            ARPersonTrackingController personTrackingCtrl = null;
+            if (opponentHitbox != null)
+            {
+                personTrackingCtrl = opponentHitbox.GetComponent<ARPersonTrackingController>();
+                if (personTrackingCtrl == null)
+                {
+                    personTrackingCtrl = opponentHitbox.gameObject.AddComponent<ARPersonTrackingController>();
+                }
+
+                SetPrivateField(personTrackingCtrl, "opponentHitbox", opponentHitbox);
+                SetPrivateField(personTrackingCtrl, "spriteStandInSource", opponentHitbox.GetComponent<SpriteOpponentStandInSource>());
+                SetPrivateField(personTrackingCtrl, "realTimeBridge", opponentHitbox.GetComponent<RealTimePersonDetectionBridge>());
+                SetPrivateField(personTrackingCtrl, "arenaModeController", modeCtrl);
+                SetPrivateField(personTrackingCtrl, "arCamera", mainCam);
+                SetPrivateField(personTrackingCtrl, "arCameraManager", arCameraManager);
+                SetPrivateField(personTrackingCtrl, "humanBodyManager", humanBodyManager);
+                SetPrivateField(personTrackingCtrl, "liveTrackingEnabled", false);
+            }
 
             var coordGo = new GameObject("BattleCoordinator",
                 typeof(MobilePerformanceConfig),
@@ -218,15 +254,38 @@ namespace AAOH.UI.Editor
             var sessionCtrl = coordGo.GetComponent<BattleSessionController>();
             var hudBridge = coordGo.GetComponent<ArenaHudBridge>();
 
+            SetPrivateField(audioMgr, "sfxMixerGroup", audioAssets.SfxGroup);
+            SetPrivateField(audioMgr, "ambientMixerGroup", audioAssets.AmbientGroup);
+            SetPrivateField(audioMgr, "musicMixerGroup", audioAssets.MusicGroup);
+            SetPrivateField(audioMgr, "combatMusicClip", audioAssets.BattleMusicClip);
+            SetPrivateField(audioMgr, "battleStartClip", audioAssets.BattleStartClip);
+            SetPrivateField(audioMgr, "defaultCastSfx", audioAssets.DefaultCastSfx);
+            SetPrivateField(audioMgr, "defaultMissSfx", audioAssets.DefaultMissSfx);
+            SetPrivateField(audioMgr, "standardImpactSfx", audioAssets.StandardImpactSfx);
+            SetPrivateField(audioMgr, "criticalImpactSfx", audioAssets.CriticalImpactSfx);
+            SetPrivateField(audioMgr, "shieldBlockSfx", audioAssets.ShieldBlockSfx);
+            SetPrivateField(audioMgr, "defaultHealSfx", audioAssets.DefaultHealSfx);
+            SetPrivateField(audioMgr, "defaultStatusSfx", audioAssets.DefaultStatusSfx);
+            SetPrivateField(audioMgr, "statusTickSfx", audioAssets.StatusTickSfx);
+            SetPrivateField(audioMgr, "statusClearSfx", audioAssets.StatusClearSfx);
+            SetPrivateField(audioMgr, "victorySfx", audioAssets.VictorySfx);
+            SetPrivateField(audioMgr, "defeatSfx", audioAssets.DefeatSfx);
+
             var spellDb = AssetDatabase.LoadAssetAtPath<SpellDatabaseSO>("Assets/_AAOH/DataAssets/Spells/SpellDatabase.asset");
             SetPrivateField(vfxMgr, "playerAnchor", playerAnchor);
             SetPrivateField(vfxMgr, "opponentAnchor", opponentAnchor);
             SetPrivateField(vfxMgr, "spellDatabaseToPrewarm", spellDb);
-            SetPrivateField(vfxMgr, "defaultCastVfxPrefab", projectileVfxPrefab);
-            SetPrivateField(vfxMgr, "standardImpactVfxPrefab", projectileVfxPrefab);
-            SetPrivateField(vfxMgr, "criticalImpactVfxPrefab", projectileVfxPrefab);
-            SetPrivateField(vfxMgr, "healVfxPrefab", projectileVfxPrefab);
-            SetPrivateField(vfxMgr, "defaultStatusVfxPrefab", projectileVfxPrefab);
+            SetPrivateField(vfxMgr, "defaultCastVfxPrefab", vfxAssets.Fire != null ? vfxAssets.Fire : projectileVfxPrefab);
+            SetPrivateField(vfxMgr, "fireVfxPrefab", vfxAssets.Fire);
+            SetPrivateField(vfxMgr, "waterIceVfxPrefab", vfxAssets.WaterIce);
+            SetPrivateField(vfxMgr, "electricWindVfxPrefab", vfxAssets.ElectricWind);
+            SetPrivateField(vfxMgr, "holyVfxPrefab", vfxAssets.Holy);
+            SetPrivateField(vfxMgr, "darkGambitVfxPrefab", vfxAssets.DarkGambit);
+            SetPrivateField(vfxMgr, "standardImpactVfxPrefab", vfxAssets.StandardImpact != null ? vfxAssets.StandardImpact : projectileVfxPrefab);
+            SetPrivateField(vfxMgr, "criticalImpactVfxPrefab", vfxAssets.CriticalImpact != null ? vfxAssets.CriticalImpact : projectileVfxPrefab);
+            SetPrivateField(vfxMgr, "shieldBlockVfxPrefab", vfxAssets.ShieldBlock != null ? vfxAssets.ShieldBlock : projectileVfxPrefab);
+            SetPrivateField(vfxMgr, "healVfxPrefab", vfxAssets.HealBurst != null ? vfxAssets.HealBurst : projectileVfxPrefab);
+            SetPrivateField(vfxMgr, "defaultStatusVfxPrefab", vfxAssets.StatusPulse != null ? vfxAssets.StatusPulse : projectileVfxPrefab);
 
             // 4. Mobile-Responsive Canvas & Safe Area + Nested Sub-Canvases
             var canvasGo = new GameObject("AAOH_Canvas",
@@ -267,6 +326,7 @@ namespace AAOH.UI.Editor
             SetPrivateField(hudBridge, "arenaModeController", modeCtrl);
             SetPrivateField(hudBridge, "arenaVisualController", visualCtrl);
             SetPrivateField(hudBridge, "vfxPoolManager", vfxMgr);
+            SetPrivateField(hudBridge, "personTrackingController", personTrackingCtrl);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             RegisterSceneInBuildSettings(ScenePath);
@@ -289,27 +349,40 @@ namespace AAOH.UI.Editor
             strip.offsetMin = Vector2.zero;
             strip.offsetMax = Vector2.zero;
 
-            TMP_Text hintText = CreateTmpLabel("PlacementHintText", strip, "Tabletop Mode Ready", 18, font, TextAlignmentOptions.Left, new Color(0.82f, 0.88f, 0.96f, 0.95f));
+            RectTransform expandedGroup = CreateUiPanel("ExpandedPlacementControls", strip, new Color(0f, 0f, 0f, 0f), null);
+            expandedGroup.anchorMin = new Vector2(0f, 0f);
+            expandedGroup.anchorMax = new Vector2(0.79f, 1f);
+            expandedGroup.offsetMin = Vector2.zero;
+            expandedGroup.offsetMax = Vector2.zero;
+
+            TMP_Text hintText = CreateTmpLabel("PlacementHintText", expandedGroup, "Tabletop Mode Ready", 18, font, TextAlignmentOptions.Left, new Color(0.82f, 0.88f, 0.96f, 0.95f));
             hintText.enableAutoSizing = true;
             hintText.fontSizeMin = 12;
             hintText.fontSizeMax = 18;
             RectTransform hintRt = hintText.rectTransform;
             hintRt.anchorMin = new Vector2(0f, 0f);
-            hintRt.anchorMax = new Vector2(0.43f, 1f);
+            hintRt.anchorMax = new Vector2(0.37f, 1f);
             hintRt.offsetMin = Vector2.zero;
             hintRt.offsetMax = Vector2.zero;
 
-            Button resetBtn = CreateStyledButton("ResetArenaButton", strip, cardSprite, font, "Reset", 18, new Color(0.28f, 0.22f, 0.30f, 0.92f), out _);
+            Button trackBtn = CreateStyledButton("TogglePersonTrackingButton", expandedGroup, cardSprite, font, "Track: Stand-In", 16, new Color(0.18f, 0.25f, 0.34f, 0.92f), out TMP_Text trackTxt);
+            RectTransform trackRt = trackBtn.GetComponent<RectTransform>();
+            trackRt.anchorMin = new Vector2(0.38f, 0.05f);
+            trackRt.anchorMax = new Vector2(0.59f, 0.95f);
+            trackRt.offsetMin = Vector2.zero;
+            trackRt.offsetMax = Vector2.zero;
+
+            Button resetBtn = CreateStyledButton("ResetArenaButton", expandedGroup, cardSprite, font, "Reset", 18, new Color(0.28f, 0.22f, 0.30f, 0.92f), out _);
             RectTransform resetRt = resetBtn.GetComponent<RectTransform>();
-            resetRt.anchorMin = new Vector2(0.44f, 0.05f);
-            resetRt.anchorMax = new Vector2(0.59f, 0.95f);
+            resetRt.anchorMin = new Vector2(0.60f, 0.05f);
+            resetRt.anchorMax = new Vector2(0.76f, 0.95f);
             resetRt.offsetMin = Vector2.zero;
             resetRt.offsetMax = Vector2.zero;
 
-            Button modeBtn = CreateStyledButton("ToggleModeButton", strip, cardSprite, font, "TABLETOP", 18, new Color(0.16f, 0.24f, 0.36f, 0.92f), out TMP_Text modeTxt);
+            Button modeBtn = CreateStyledButton("ToggleModeButton", expandedGroup, cardSprite, font, "TABLETOP", 18, new Color(0.16f, 0.24f, 0.36f, 0.92f), out TMP_Text modeTxt);
             RectTransform modeRt = modeBtn.GetComponent<RectTransform>();
-            modeRt.anchorMin = new Vector2(0.60f, 0.05f);
-            modeRt.anchorMax = new Vector2(0.79f, 0.95f);
+            modeRt.anchorMin = new Vector2(0.77f, 0.05f);
+            modeRt.anchorMax = new Vector2(0.99f, 0.95f);
             modeRt.offsetMin = Vector2.zero;
             modeRt.offsetMax = Vector2.zero;
 
@@ -320,11 +393,14 @@ namespace AAOH.UI.Editor
             lockRt.offsetMin = Vector2.zero;
             lockRt.offsetMax = Vector2.zero;
 
+            SetPrivateField(hudBridge, "expandedControlsGroup", expandedGroup.gameObject);
             SetPrivateField(hudBridge, "lockArenaButton", lockBtn);
             SetPrivateField(hudBridge, "lockArenaButtonText", lockTxt);
             SetPrivateField(hudBridge, "resetArenaButton", resetBtn);
             SetPrivateField(hudBridge, "toggleModeButton", modeBtn);
             SetPrivateField(hudBridge, "modeIndicatorText", modeTxt);
+            SetPrivateField(hudBridge, "togglePersonTrackingButton", trackBtn);
+            SetPrivateField(hudBridge, "togglePersonTrackingText", trackTxt);
             SetPrivateField(hudBridge, "placementHintText", hintText);
         }
 
@@ -766,6 +842,7 @@ namespace AAOH.UI.Editor
         {
             RectTransform overlay = CreateUiPanel("BattleResultModal", hudRoot, new Color(0.03f, 0.04f, 0.08f, 0.85f), null);
             StretchFull(overlay);
+            var modalCg = overlay.gameObject.AddComponent<CanvasGroup>();
 
             RectTransform dialog = CreateUiPanel("ResultDialog", overlay, new Color(0.11f, 0.14f, 0.21f, 0.98f), cardSprite);
             dialog.anchorMin = new Vector2(0.14f, 0.34f);
@@ -802,6 +879,7 @@ namespace AAOH.UI.Editor
             setupBtn.GetComponent<RectTransform>().offsetMax = Vector2.zero;
 
             var modal = overlay.gameObject.AddComponent<BattleResultModalUI>();
+            SetPrivateField(modal, "canvasGroup", modalCg);
             SetPrivateField(modal, "titleText", titleTxt);
             SetPrivateField(modal, "summaryText", summaryTxt);
             SetPrivateField(modal, "headerBannerImage", banner.GetComponent<Image>());
@@ -822,6 +900,7 @@ namespace AAOH.UI.Editor
             panel.anchorMax = new Vector2(0.97f, 0.935f);
             panel.offsetMin = Vector2.zero;
             panel.offsetMax = Vector2.zero;
+            var setupCg = panel.gameObject.AddComponent<CanvasGroup>();
 
             TMP_Text screenTitle = CreateTmpLabel("Title", panel, "AAOH • BATTLE SETUP", 34, font, TextAlignmentOptions.Center, Color.white);
             screenTitle.fontStyle = FontStyles.Bold;
@@ -1012,6 +1091,7 @@ namespace AAOH.UI.Editor
             var terrains = LoadAllAssets<TerrainSO>("Assets/_AAOH/DataAssets/Terrains");
 
             var setup = panel.gameObject.AddComponent<PreBattleSetupUI>();
+            SetPrivateField(setup, "canvasGroup", setupCg);
             SetPrivateField(setup, "combatConfig", config);
             SetPrivateField(setup, "spellDatabase", spellDb);
             SetPrivateField(setup, "pathConfig", pathConfig);
@@ -1046,7 +1126,7 @@ namespace AAOH.UI.Editor
             return setup;
         }
 
-        private static SpellButtonUI CreateOrUpdateSpellSlotPrefab(Sprite cardSprite, Sprite circleSprite, TMP_FontAsset font)
+        private static SpellButtonUI CreateOrUpdateSpellSlotPrefab(Sprite rectSprite, Sprite cardSprite, Sprite circleSprite, TMP_FontAsset font)
         {
             var root = new GameObject("SpellButton_Slot",
                 typeof(RectTransform), typeof(LayoutElement), typeof(Image), typeof(CanvasGroup));
@@ -1058,10 +1138,19 @@ namespace AAOH.UI.Editor
             bg.type = Image.Type.Sliced;
             bg.color = new Color(0.16f, 0.20f, 0.28f, 0.95f);
 
+            // Top Elemental/Guild Accent Bar
+            RectTransform accentRt = CreateUiPanel("ElementAccentBar", rt, Color.cyan, rectSprite);
+            accentRt.anchorMin = new Vector2(0.08f, 0.905f);
+            accentRt.anchorMax = new Vector2(0.92f, 0.965f);
+            accentRt.offsetMin = Vector2.zero;
+            accentRt.offsetMax = Vector2.zero;
+            Image accentImg = accentRt.GetComponent<Image>();
+            accentImg.raycastTarget = false;
+
             // Spell Icon emblem in upper half
             RectTransform iconRt = CreateUiPanel("SpellIcon", rt, Color.white, cardSprite);
-            iconRt.anchorMin = new Vector2(0.26f, 0.50f);
-            iconRt.anchorMax = new Vector2(0.74f, 0.94f);
+            iconRt.anchorMin = new Vector2(0.26f, 0.49f);
+            iconRt.anchorMax = new Vector2(0.74f, 0.89f);
             iconRt.offsetMin = Vector2.zero;
             iconRt.offsetMax = Vector2.zero;
             Image iconImg = iconRt.GetComponent<Image>();
@@ -1110,14 +1199,28 @@ namespace AAOH.UI.Editor
             StretchFull(cdTxt.rectTransform);
             cdTxt.enabled = false;
 
+            TMP_Text stateBadgeTxt = CreateTmpLabel("StateBadgeText", rt, "LOW EN", 14, font, TextAlignmentOptions.Center, new Color(1f, 0.44f, 0.44f, 1f));
+            stateBadgeTxt.fontStyle = FontStyles.Bold;
+            stateBadgeTxt.enableAutoSizing = true;
+            stateBadgeTxt.fontSizeMin = 10;
+            stateBadgeTxt.fontSizeMax = 15;
+            stateBadgeTxt.raycastTarget = false;
+            stateBadgeTxt.rectTransform.anchorMin = new Vector2(0.10f, 0.72f);
+            stateBadgeTxt.rectTransform.anchorMax = new Vector2(0.90f, 0.89f);
+            stateBadgeTxt.rectTransform.offsetMin = Vector2.zero;
+            stateBadgeTxt.rectTransform.offsetMax = Vector2.zero;
+            stateBadgeTxt.enabled = false;
+
             var spellBtn = root.AddComponent<SpellButtonUI>();
             SetPrivateField(spellBtn, "backgroundImage", bg);
+            SetPrivateField(spellBtn, "accentBarImage", accentImg);
             SetPrivateField(spellBtn, "spellIconImage", iconImg);
             SetPrivateField(spellBtn, "radialCooldownOverlay", radialImg);
             SetPrivateField(spellBtn, "buttonCanvasGroup", root.GetComponent<CanvasGroup>());
             SetPrivateField(spellBtn, "spellNameText", nameTxt);
             SetPrivateField(spellBtn, "energyCostText", costTxt);
             SetPrivateField(spellBtn, "cooldownCounterText", cdTxt);
+            SetPrivateField(spellBtn, "stateBadgeText", stateBadgeTxt);
             SetPrivateField(spellBtn, "targetWidthPx", 156f);
             SetPrivateField(spellBtn, "targetHeightPx", 156f);
 

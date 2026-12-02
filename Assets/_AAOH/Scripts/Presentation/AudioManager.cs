@@ -49,6 +49,9 @@ namespace AAOH.Presentation
 
         public int PooledSourceCount => _sfxSources.Count;
         public bool IsBound => _combatManager != null;
+        public AudioMixerGroup SfxMixerGroup => sfxMixerGroup;
+        public AudioMixerGroup AmbientMixerGroup => ambientMixerGroup;
+        public AudioMixerGroup MusicMixerGroup => musicMixerGroup;
 
         private void Awake()
         {
@@ -182,15 +185,23 @@ namespace AAOH.Presentation
                 }
             }
 
+            for (int i = 0; i < _sfxSources.Count; i++)
+            {
+                if (_sfxSources[i] != null && _sfxSources[i].outputAudioMixerGroup != sfxMixerGroup)
+                {
+                    _sfxSources[i].outputAudioMixerGroup = sfxMixerGroup;
+                }
+            }
+
             if (_ambientSource == null)
             {
                 _ambientSource = gameObject.AddComponent<AudioSource>();
                 _ambientSource.playOnAwake = false;
                 _ambientSource.loop = true;
                 _ambientSource.spatialBlend = 0f;
-                _ambientSource.volume = ambientVolume;
-                _ambientSource.outputAudioMixerGroup = ambientMixerGroup;
             }
+            _ambientSource.volume = _isAmbientMuted ? 0f : ambientVolume;
+            _ambientSource.outputAudioMixerGroup = ambientMixerGroup;
 
             if (_musicSource == null)
             {
@@ -198,9 +209,9 @@ namespace AAOH.Presentation
                 _musicSource.playOnAwake = false;
                 _musicSource.loop = true;
                 _musicSource.spatialBlend = 0f;
-                _musicSource.volume = musicVolume;
-                _musicSource.outputAudioMixerGroup = musicMixerGroup;
             }
+            _musicSource.volume = _isAmbientMuted ? 0f : musicVolume;
+            _musicSource.outputAudioMixerGroup = musicMixerGroup;
         }
 
         private AudioSource AcquireSfxSource()

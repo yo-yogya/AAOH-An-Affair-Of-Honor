@@ -493,9 +493,16 @@ namespace AAOH.Tests.PlayMode
             var session = Object.FindAnyObjectByType<BattleSessionController>(FindObjectsInactive.Include);
             var setupUi = Object.FindAnyObjectByType<PreBattleSetupUI>(FindObjectsInactive.Include);
             var battleHud = Object.FindAnyObjectByType<BattleHUDController>(FindObjectsInactive.Include);
+            var audioMgr = Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include);
+            var trackingCtrl = Object.FindAnyObjectByType<ARPersonTrackingController>(FindObjectsInactive.Include);
             Assert.IsNotNull(session, "BattleSessionController missing in AAOH_Battle scene.");
             Assert.IsNotNull(setupUi, "PreBattleSetupUI missing in AAOH_Battle scene.");
             Assert.IsNotNull(battleHud, "BattleHUDController missing in AAOH_Battle scene.");
+            Assert.IsNotNull(audioMgr, "AudioManager missing in AAOH_Battle scene.");
+            Assert.IsNotNull(audioMgr.SfxMixerGroup, "SFX AudioMixerGroup must be wired on AudioManager.");
+            Assert.IsNotNull(audioMgr.AmbientMixerGroup, "Ambient AudioMixerGroup must be wired on AudioManager.");
+            Assert.IsNotNull(audioMgr.MusicMixerGroup, "Music AudioMixerGroup must be wired on AudioManager.");
+            Assert.IsNotNull(trackingCtrl, "ARPersonTrackingController missing on opponent hitbox in AAOH_Battle scene.");
 
             // Switch to Magma (has 2-turn cooldown Volcanic Asteroid & 0-cooldown Fireball)
             // Guilds list is sorted alphabetically: Aqua(0), Gambit(1), HolyTrinity(2), Magma(3), Plasma(4)

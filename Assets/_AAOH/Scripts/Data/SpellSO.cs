@@ -3,6 +3,18 @@ using UnityEngine;
 namespace AAOH.Data
 {
     /// <summary>
+    /// Elemental visual and audio family used to select pooled VFX prefabs and cast/impact SFX.
+    /// </summary>
+    public enum ElementalVisualFamily
+    {
+        Fire = 0,
+        WaterIce = 1,
+        ElectricWind = 2,
+        Holy = 3,
+        DarkGambit = 4
+    }
+
+    /// <summary>
     /// Immutable ScriptableObject defining one of the 30 AAOH Spells, its EN cost, cooldown turns,
     /// power/heal/shield metrics, primary & secondary status effects, and Art/VFX intake hooks.
     /// </summary>
@@ -134,6 +146,34 @@ namespace AAOH.Data
         public GameObject VfxPrefab => vfxPrefab;
         public AudioClip CastSfx => castSfx;
         public AudioClip ImpactSfx => impactSfx;
+
+        public ElementalVisualFamily ResolveVisualFamily()
+        {
+            CombatElement norm = CombatConfigSO.NormalizeElement(primaryElement);
+            switch (norm)
+            {
+                case CombatElement.Fire:
+                case CombatElement.Earth:
+                    return ElementalVisualFamily.Fire;
+                case CombatElement.Water:
+                case CombatElement.Ice:
+                    return ElementalVisualFamily.WaterIce;
+                case CombatElement.Electric:
+                case CombatElement.Wind:
+                    return ElementalVisualFamily.ElectricWind;
+                case CombatElement.Light:
+                case CombatElement.Grass:
+                    return ElementalVisualFamily.Holy;
+                case CombatElement.Dark:
+                    return ElementalVisualFamily.DarkGambit;
+                default:
+                    if (guildAffinity == GuildType.HolyTrinity) return ElementalVisualFamily.Holy;
+                    if (guildAffinity == GuildType.Aqua) return ElementalVisualFamily.WaterIce;
+                    if (guildAffinity == GuildType.Plasma) return ElementalVisualFamily.ElectricWind;
+                    if (guildAffinity == GuildType.Magma) return ElementalVisualFamily.Fire;
+                    return ElementalVisualFamily.DarkGambit;
+            }
+        }
 
         public bool HasElement(CombatElement element)
         {

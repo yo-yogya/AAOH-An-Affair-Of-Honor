@@ -12,6 +12,10 @@ namespace AAOH.UI
     [DisallowMultipleComponent]
     public sealed class BattleResultModalUI : MonoBehaviour
     {
+        [Header("Transition Fade")]
+        [SerializeField] private CanvasGroup canvasGroup = null;
+        [Min(0f)] [SerializeField] private float fadeDurationSeconds = CanvasGroupFader.DefaultFadeDurationSeconds;
+
         [Header("Text Elements")]
         [SerializeField] private TMP_Text titleText = null;
         [SerializeField] private TMP_Text summaryText = null;
@@ -28,9 +32,15 @@ namespace AAOH.UI
 
         private Action _onRematchRequested;
         private Action _onSetupRequested;
+        private CanvasGroupFader _fader;
 
         private void Awake()
         {
+            if (canvasGroup == null)
+            {
+                TryGetComponent(out canvasGroup);
+            }
+
             if (rematchButton != null)
             {
                 rematchButton.onClick.AddListener(HandleRematchClicked);
@@ -42,6 +52,11 @@ namespace AAOH.UI
             }
 
             Hide();
+        }
+
+        private void Update()
+        {
+            _fader.Tick(gameObject, canvasGroup, Time.unscaledDeltaTime);
         }
 
         private void OnDestroy()
@@ -65,7 +80,7 @@ namespace AAOH.UI
 
         public void Show(in BattleEndedEvent evt)
         {
-            gameObject.SetActive(true);
+            _fader.BeginFadeIn(gameObject, canvasGroup, fadeDurationSeconds, blocksRaycasts: true, interactable: true);
 
             string title;
             Color accent;
@@ -107,10 +122,17 @@ namespace AAOH.UI
 
         public void Hide()
         {
-            if (gameObject.activeSelf)
-            {
-                gameObject.SetActive(false);
-            }
+            _fader.HideImmediate(gameObject, canvasGroup);
+        }
+
+        public void HideAnimated()
+        {
+            _fader.BeginFadeOut(gameObject, canvasGroup, fadeDurationSeconds);
+        }
+
+        public void StepTransition(float deltaTime)
+        {
+            _fader.Tick(gameObject, canvasGroup, deltaTime);
         }
 
         private void HandleRematchClicked()

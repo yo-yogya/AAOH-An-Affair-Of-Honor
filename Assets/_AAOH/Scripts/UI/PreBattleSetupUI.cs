@@ -52,8 +52,13 @@ namespace AAOH.UI
         [SerializeField] private SpellBarController loadoutPreviewBar = null;
         [SerializeField] private Button startBattleButton = null;
 
+        [Header("Transition Fade")]
+        [SerializeField] private CanvasGroup canvasGroup = null;
+        [Min(0f)] [SerializeField] private float fadeDurationSeconds = CanvasGroupFader.DefaultFadeDurationSeconds;
+
         private readonly List<SpellSO> _previewLoadoutBuffer = new List<SpellSO>(12);
         private readonly StringBuilder _terrainSb = new StringBuilder(128);
+        private CanvasGroupFader _fader;
         private int _playerGuildIndex;
         private int _opponentGuildIndex = 1;
         private int _terrainIndex;
@@ -66,6 +71,11 @@ namespace AAOH.UI
 
         private void Awake()
         {
+            if (canvasGroup == null)
+            {
+                TryGetComponent(out canvasGroup);
+            }
+
             WireButton(previousGuildButton, () => CycleGuild(-1));
             WireButton(nextGuildButton, () => CycleGuild(1));
             WireButton(aggressivePathButton, () => SelectPath(CombatPathType.Aggressive));
@@ -82,6 +92,38 @@ namespace AAOH.UI
         {
             ClampIndices();
             RefreshAllDisplays();
+            if (canvasGroup != null)
+            {
+                canvasGroup.alpha = 0f;
+            }
+            _fader.BeginFadeIn(gameObject, canvasGroup, fadeDurationSeconds, blocksRaycasts: true, interactable: true);
+        }
+
+        private void Update()
+        {
+            _fader.Tick(gameObject, canvasGroup, Time.unscaledDeltaTime);
+        }
+
+        public void Show()
+        {
+            ClampIndices();
+            RefreshAllDisplays();
+            _fader.BeginFadeIn(gameObject, canvasGroup, fadeDurationSeconds, blocksRaycasts: true, interactable: true);
+        }
+
+        public void Hide()
+        {
+            _fader.HideImmediate(gameObject, canvasGroup);
+        }
+
+        public void HideAnimated()
+        {
+            _fader.BeginFadeOut(gameObject, canvasGroup, fadeDurationSeconds);
+        }
+
+        public void StepTransition(float deltaTime)
+        {
+            _fader.Tick(gameObject, canvasGroup, deltaTime);
         }
 
         private void OnDestroy()

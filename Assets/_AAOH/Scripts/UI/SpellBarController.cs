@@ -176,19 +176,37 @@ namespace AAOH.UI
                 }
             }
 
+            bool showPagination = _totalPages > 1;
+
             if (previousPageButton != null)
             {
-                previousPageButton.interactable = _currentPageIndex > 0;
+                if (previousPageButton.gameObject.activeSelf != showPagination)
+                {
+                    previousPageButton.gameObject.SetActive(showPagination);
+                }
+                previousPageButton.interactable = showPagination && _currentPageIndex > 0;
             }
 
             if (nextPageButton != null)
             {
-                nextPageButton.interactable = _currentPageIndex + 1 < _totalPages;
+                if (nextPageButton.gameObject.activeSelf != showPagination)
+                {
+                    nextPageButton.gameObject.SetActive(showPagination);
+                }
+                nextPageButton.interactable = showPagination && _currentPageIndex + 1 < _totalPages;
             }
 
             if (pageIndicatorText != null)
             {
-                pageIndicatorText.text = $"{_currentPageIndex + 1}/{_totalPages}";
+                if (pageIndicatorText.gameObject.activeSelf != showPagination)
+                {
+                    pageIndicatorText.gameObject.SetActive(showPagination);
+                }
+
+                if (showPagination)
+                {
+                    pageIndicatorText.SetText("{0}/{1}", (float)(_currentPageIndex + 1), (float)_totalPages);
+                }
             }
         }
 

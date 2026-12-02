@@ -60,6 +60,6 @@ MonoBehaviour:
   secondaryStatusStacksToApply: 1
   icon: {fileID: 21300000, guid: e4bb28394ada088428d28396e23e8f29, type: 3}
   accentColor: {r: 0.61960787, g: 0.98039216, b: 0.47843137, a: 1}
-  vfxPrefab: {fileID: 0}
-  castSfx: {fileID: 0}
-  impactSfx: {fileID: 0}
+  vfxPrefab: {fileID: 3186065282525439425, guid: 6dd1422eca64213479014e73cd7e0b19, type: 3}
+  castSfx: {fileID: 8300000, guid: 336e61d7b0fa7dc4caada085ecd50bf9, type: 3}
+  impactSfx: {fileID: 8300000, guid: b7c92703f0b1d524fb6aa71e3b24f0e2, type: 3}

@@ -114,7 +114,7 @@ namespace AAOH.UI
             _waitingForAiMove = false;
             if (setupUI != null)
             {
-                setupUI.gameObject.SetActive(true);
+                setupUI.Show();
             }
 
             if (battleHud != null)
@@ -143,7 +143,7 @@ namespace AAOH.UI
 
             if (setupUI != null)
             {
-                setupUI.gameObject.SetActive(false);
+                setupUI.Hide();
             }
 
             if (battleHud != null)

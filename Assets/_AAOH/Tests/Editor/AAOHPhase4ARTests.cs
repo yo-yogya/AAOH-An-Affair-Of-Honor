@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using AAOH.AR;
 using AAOH.AR.Editor;
+using AAOH.AR.Targeting;
 using AAOH.Core;
 using AAOH.Data;
 using NUnit.Framework;
@@ -240,6 +241,68 @@ namespace AAOH.Tests.Editor
             XRGeneralSettings standalone = perTarget.SettingsForBuildTarget(UnityEditor.BuildTargetGroup.Standalone);
             Assert.IsNotNull(standalone?.Manager);
             Assert.Greater(standalone.Manager.activeLoaders.Count, 0, "Standalone XR Simulation loader must be enabled.");
+        }
+
+        [Test]
+        public void ARPersonTrackingController_TogglesLiveTrackingAndFallsBackToStandIn()
+        {
+            var camGo = Track(new GameObject("TrackingCam", typeof(Camera)));
+            var cam = camGo.GetComponent<Camera>();
+            camGo.transform.position = new Vector3(0f, 1.4f, -2.5f);
+            camGo.transform.LookAt(Vector3.zero);
+
+            var sessionGo = Track(new GameObject("TrackARSession", typeof(ARSession)));
+            var modeCtrl = Track(new GameObject("TrackModeCtrl")).AddComponent<ArenaModeController>();
+            SetPrivateField(modeCtrl, "arSession", sessionGo.GetComponent<ARSession>());
+            SetPrivateField(modeCtrl, "arCamera", cam);
+            SetPrivateField(modeCtrl, "forceNonArInEditor", false);
+            SetPrivateField(modeCtrl, "fallbackToTabletopWhenUnsupported", false);
+            modeCtrl.SetRequestedMode(ArenaPlayMode.ARFoundation);
+
+            var targetGo = Track(new GameObject("TrackOpponentRoot"));
+            var standIn = targetGo.AddComponent<SpriteOpponentStandInSource>();
+            var bridge = targetGo.AddComponent<RealTimePersonDetectionBridge>();
+            bridge.enabled = false;
+            var hitbox = targetGo.AddComponent<OpponentHitbox>();
+            SetPrivateField(hitbox, "trackingSource", standIn);
+            SetPrivateField(hitbox, "temporarySpriteSource", standIn);
+            var controller = targetGo.AddComponent<ARPersonTrackingController>();
+            controller.BindDependencies(hitbox, standIn, bridge, modeCtrl, cam);
+
+            Assert.IsFalse(controller.IsLiveTrackingEnabled);
+            Assert.IsFalse(controller.IsUsingLiveDetector);
+            Assert.AreSame(standIn, hitbox.ActiveTrackingSource);
+
+            // Verify raw detection tensor decoding helper before pushing live frame.
+            float[] boxes =
+            {
+                0.2f, 0.2f, 0.1f, 0.2f, 0.30f,
+                0.5f, 0.5f, 0.24f, 0.50f, 0.91f
+            };
+            Assert.IsTrue(ARPersonTrackingController.TrySelectBestDetectionBox(
+                boxes, attributesPerBox: 5, boxCount: 2, transposed: false, centerFormat: true, minConfidence: 0.45f,
+                out Rect bestRect, out float bestConf));
+            Assert.That(bestConf, Is.EqualTo(0.91f).Within(0.001f));
+            Assert.That(bestRect.center.x, Is.EqualTo(0.5f).Within(0.01f));
+
+            // Enabling live tracking + pushing valid detection swaps hitbox cleanly to RealTimePersonDetectionBridge.
+            controller.SetLiveTrackingEnabled(true);
+            controller.PushExternalViewportDetection(bestRect, bestConf, 2.0f);
+            Assert.IsTrue(controller.IsLiveTrackingEnabled);
+            Assert.IsTrue(bridge.CurrentFrame.IsTracked);
+            Assert.IsTrue(controller.IsUsingLiveDetector);
+            Assert.AreSame(bridge, hitbox.ActiveTrackingSource);
+
+            // Disabling live tracking restores deterministic SpriteOpponentStandInSource immediately.
+            controller.SetLiveTrackingEnabled(false);
+            Assert.IsFalse(controller.IsUsingLiveDetector);
+            Assert.AreSame(standIn, hitbox.ActiveTrackingSource);
+
+            // Even if live tracking is enabled, NonARTabletop mode enforces Sprite Stand-In fallback.
+            controller.SetLiveTrackingEnabled(true);
+            modeCtrl.SetRequestedMode(ArenaPlayMode.NonARTabletop);
+            Assert.IsFalse(controller.IsUsingLiveDetector);
+            Assert.AreSame(standIn, hitbox.ActiveTrackingSource);
         }
     }
 }

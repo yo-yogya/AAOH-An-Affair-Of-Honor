@@ -25,6 +25,13 @@ namespace AAOH.AR
         [Header("Fallback Graybox Surface (Used When Terrain Prefab Is Null)")]
         [SerializeField] private Renderer fallbackSurfaceRenderer = null;
 
+        [Header("Elemental Projectile VFX Prefabs")]
+        [SerializeField] private GameObject fireVfxPrefab = null;
+        [SerializeField] private GameObject waterIceVfxPrefab = null;
+        [SerializeField] private GameObject electricWindVfxPrefab = null;
+        [SerializeField] private GameObject holyVfxPrefab = null;
+        [SerializeField] private GameObject darkGambitVfxPrefab = null;
+
         [Header("Spell VFX Flight & Pooling")]
         [SerializeField] private GameObject defaultFallbackProjectilePrefab = null;
         [Min(0.1f)] [SerializeField] private float projectileTravelSeconds = 0.45f;
@@ -32,6 +39,8 @@ namespace AAOH.AR
         [Min(0f)] [SerializeField] private float anchorArcHeightMeters = 0.35f;
 
         private readonly Dictionary<GameObject, Queue<GameObject>> _vfxPool = new Dictionary<GameObject, Queue<GameObject>>();
+        private readonly Dictionary<GameObject, ParticleSystem[]> _cachedParticles = new Dictionary<GameObject, ParticleSystem[]>();
+        private readonly Dictionary<GameObject, TrailRenderer[]> _cachedTrails = new Dictionary<GameObject, TrailRenderer[]>();
         private readonly List<ActiveProjectileVfx> _activeVfx = new List<ActiveProjectileVfx>(8);
 
         private MaterialPropertyBlock _surfacePropBlock;
@@ -221,9 +230,7 @@ namespace AAOH.AR
 
         public void PlaySpellVisual(CombatantId caster, CombatantId target, SpellSO spell)
         {
-            GameObject prefab = (spell != null && spell.VfxPrefab != null)
-                ? spell.VfxPrefab
-                : defaultFallbackProjectilePrefab;
+            GameObject prefab = ResolveProjectilePrefab(spell);
 
             if (prefab == null)
             {
@@ -251,6 +258,38 @@ namespace AAOH.AR
                 TriggeredImpact = false,
                 TargetId = target
             });
+        }
+
+        public GameObject ResolveProjectilePrefab(SpellSO spell)
+        {
+            if (spell != null && spell.VfxPrefab != null)
+            {
+                return spell.VfxPrefab;
+            }
+
+            if (spell != null)
+            {
+                switch (spell.ResolveVisualFamily())
+                {
+                    case ElementalVisualFamily.Fire:
+                        if (fireVfxPrefab != null) return fireVfxPrefab;
+                        break;
+                    case ElementalVisualFamily.WaterIce:
+                        if (waterIceVfxPrefab != null) return waterIceVfxPrefab;
+                        break;
+                    case ElementalVisualFamily.ElectricWind:
+                        if (electricWindVfxPrefab != null) return electricWindVfxPrefab;
+                        break;
+                    case ElementalVisualFamily.Holy:
+                        if (holyVfxPrefab != null) return holyVfxPrefab;
+                        break;
+                    case ElementalVisualFamily.DarkGambit:
+                        if (darkGambitVfxPrefab != null) return darkGambitVfxPrefab;
+                        break;
+                }
+            }
+
+            return defaultFallbackProjectilePrefab;
         }
 
         private void HandleBattleStarted(BattleStartedEvent evt)
@@ -306,11 +345,33 @@ namespace AAOH.AR
             if (instance == null)
             {
                 instance = Instantiate(prefab, worldPos, Quaternion.identity, transform);
+                _cachedParticles[instance] = instance.GetComponentsInChildren<ParticleSystem>(true);
+                _cachedTrails[instance] = instance.GetComponentsInChildren<TrailRenderer>(true);
             }
             else
             {
                 instance.transform.position = worldPos;
                 instance.SetActive(true);
+            }
+
+            if (_cachedTrails.TryGetValue(instance, out TrailRenderer[] trails) && trails != null)
+            {
+                for (int i = 0; i < trails.Length; i++)
+                {
+                    if (trails[i] != null) trails[i].Clear();
+                }
+            }
+
+            if (_cachedParticles.TryGetValue(instance, out ParticleSystem[] particles) && particles != null)
+            {
+                for (int i = 0; i < particles.Length; i++)
+                {
+                    if (particles[i] != null)
+                    {
+                        particles[i].Clear(true);
+                        particles[i].Play(true);
+                    }
+                }
             }
 
             return instance;

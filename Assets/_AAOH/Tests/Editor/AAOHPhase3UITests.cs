@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using AAOH.AR;
 using AAOH.Core;
 using AAOH.Data;
 using AAOH.UI;
@@ -586,6 +587,132 @@ namespace AAOH.Tests.Editor
                 var badgeIcon = renderedBadges[i].transform.Find("StatusIcon")?.GetComponent<Image>();
                 Assert.IsNotNull(badgeIcon?.sprite, "StatusBadgeItemUI icon sprite should be populated.");
             }
+        }
+
+        [Test]
+        public void Phase3_CleanUX_Pagination_CollapsibleAR_StateCues_AndFades()
+        {
+            // 1. SpellBarController auto-hides pagination controls when _totalPages <= 1 and reveals them when > 1
+            var prevBtnGo = Track(new GameObject("PrevBtn", typeof(RectTransform), typeof(Image), typeof(Button)));
+            var nextBtnGo = Track(new GameObject("NextBtn", typeof(RectTransform), typeof(Image), typeof(Button)));
+            var pageTxtGo = Track(new GameObject("PageTxt", typeof(RectTransform), typeof(TextMeshProUGUI)));
+            var barGo = Track(new GameObject("PaginationBar", typeof(RectTransform), typeof(SpellBarController)));
+
+            var prevBtn = prevBtnGo.GetComponent<Button>();
+            var nextBtn = nextBtnGo.GetComponent<Button>();
+            var pageTxt = pageTxtGo.GetComponent<TextMeshProUGUI>();
+            var bar = barGo.GetComponent<SpellBarController>();
+
+            var slotPrefab = AssetDatabase.LoadAssetAtPath<SpellButtonUI>("Assets/_AAOH/Prefabs/UI/SpellButton_Slot.prefab");
+            Assert.IsNotNull(slotPrefab);
+
+            SetPrivateField(bar, "buttonContainer", barGo.transform);
+            SetPrivateField(bar, "spellButtonPrefab", slotPrefab);
+            SetPrivateField(bar, "previousPageButton", prevBtn);
+            SetPrivateField(bar, "nextPageButton", nextBtn);
+            SetPrivateField(bar, "pageIndicatorText", pageTxt);
+            SetPrivateField(bar, "spellsPerPage", 4);
+
+            SpellSO spell = Track(SpellSO.CreateTransient(
+                "IGNITE", "Ignite", GuildType.Magma, CombatElement.Fire,
+                energyCost: 30, cooldownTurns: 2, baseDamage: 100));
+
+            bar.Initialize(new[] { spell, spell, spell, spell }, _ => true);
+            Assert.IsFalse(prevBtnGo.activeSelf);
+            Assert.IsFalse(nextBtnGo.activeSelf);
+            Assert.IsFalse(pageTxtGo.activeSelf);
+
+            bar.Initialize(new[] { spell, spell, spell, spell, spell }, _ => true);
+            Assert.IsTrue(prevBtnGo.activeSelf);
+            Assert.IsTrue(nextBtnGo.activeSelf);
+            Assert.IsTrue(pageTxtGo.activeSelf);
+            Assert.AreEqual("1/2", pageTxt.text);
+
+            for (int i = 0; i < bar.Slots.Count; i++)
+            {
+                Track(bar.Slots[i].gameObject);
+            }
+
+            // 2. SpellButtonUI elemental accent bar + ON CD vs LOW EN cues
+            SpellButtonUI cuedSlot = bar.Slots[0];
+            var accentImg = cuedSlot.transform.Find("ElementAccentBar")?.GetComponent<Image>();
+            var stateBadgeTxt = cuedSlot.transform.Find("StateBadgeText")?.GetComponent<TMP_Text>();
+            Assert.IsNotNull(accentImg, "SpellButton_Slot prefab should include ElementAccentBar.");
+            Assert.IsNotNull(stateBadgeTxt, "SpellButton_Slot prefab should include StateBadgeText.");
+            Assert.AreEqual(spell.AccentColor, accentImg.color);
+
+            cuedSlot.RefreshState(canCast: false, remainingCooldownTurns: 2, currentActorEnergy: 100);
+            Assert.IsTrue(stateBadgeTxt.enabled);
+            Assert.AreEqual("ON CD", stateBadgeTxt.text);
+
+            cuedSlot.RefreshState(canCast: false, remainingCooldownTurns: 0, currentActorEnergy: 10);
+            Assert.IsTrue(stateBadgeTxt.enabled);
+            Assert.AreEqual("LOW EN", stateBadgeTxt.text);
+
+            cuedSlot.RefreshState(canCast: true, remainingCooldownTurns: 0, currentActorEnergy: 100);
+            Assert.IsFalse(stateBadgeTxt.enabled);
+
+            // 3. ArenaHudBridge collapses expanded placement controls into corner Unlock Arena pill when Locked
+            var bridgeGo = Track(new GameObject("HudBridge", typeof(ArenaHudBridge)));
+            var bridge = bridgeGo.GetComponent<ArenaHudBridge>();
+            var expandedGroup = Track(new GameObject("ExpandedPlacementControls", typeof(RectTransform)));
+            var lockBtnGo = Track(new GameObject("LockBtn", typeof(RectTransform), typeof(Image), typeof(Button)));
+            var lockTxtGo = Track(new GameObject("LockTxt", typeof(RectTransform), typeof(TextMeshProUGUI)));
+
+            SetPrivateField(bridge, "expandedControlsGroup", expandedGroup);
+            SetPrivateField(bridge, "lockArenaButton", lockBtnGo.GetComponent<Button>());
+            SetPrivateField(bridge, "lockArenaButtonText", lockTxtGo.GetComponent<TextMeshProUGUI>());
+
+            var handlePlacement = typeof(ArenaHudBridge).GetMethod("HandlePlacementStateChanged", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(handlePlacement);
+
+            handlePlacement.Invoke(bridge, new object[] { ArenaPlacementState.PlacedAdjustable });
+            Assert.IsTrue(expandedGroup.activeSelf);
+            Assert.AreEqual("Lock Arena", lockTxtGo.GetComponent<TextMeshProUGUI>().text);
+
+            handlePlacement.Invoke(bridge, new object[] { ArenaPlacementState.Locked });
+            Assert.IsFalse(expandedGroup.activeSelf);
+            Assert.AreEqual("Unlock Arena", lockTxtGo.GetComponent<TextMeshProUGUI>().text);
+
+            // 4. Smooth 0.15s CanvasGroup alpha transitions without coroutines
+            var tooltipGo = Track(new GameObject("FadeTooltip", typeof(RectTransform), typeof(CanvasGroup), typeof(SpellTooltipPanel)));
+            var tooltipCg = tooltipGo.GetComponent<CanvasGroup>();
+            var tooltip = tooltipGo.GetComponent<SpellTooltipPanel>();
+            SetPrivateField(tooltip, "canvasGroup", tooltipCg);
+            tooltip.Hide();
+            tooltip.Show(spell);
+            Assert.IsTrue(tooltipGo.activeSelf);
+            Assert.AreEqual(0f, tooltipCg.alpha, 0.001f);
+            tooltip.StepTransition(0.075f);
+            Assert.That(tooltipCg.alpha, Is.EqualTo(0.5f).Within(0.02f));
+            tooltip.StepTransition(0.08f);
+            Assert.AreEqual(1f, tooltipCg.alpha, 0.001f);
+
+            tooltip.HideAnimated();
+            Assert.IsTrue(tooltipGo.activeSelf);
+            tooltip.StepTransition(0.16f);
+            Assert.IsFalse(tooltipGo.activeSelf);
+            Assert.AreEqual(0f, tooltipCg.alpha, 0.001f);
+
+            var modalGo = Track(new GameObject("FadeModal", typeof(RectTransform), typeof(CanvasGroup), typeof(BattleResultModalUI)));
+            var modalCg = modalGo.GetComponent<CanvasGroup>();
+            var modal = modalGo.GetComponent<BattleResultModalUI>();
+            SetPrivateField(modal, "canvasGroup", modalCg);
+            modal.Hide();
+            modal.Show(new BattleEndedEvent(BattleOutcome.PlayerVictory, CombatantId.Player, 3, 5, "Win", 1000, 0));
+            Assert.AreEqual(0f, modalCg.alpha, 0.001f);
+            modal.StepTransition(0.16f);
+            Assert.AreEqual(1f, modalCg.alpha, 0.001f);
+
+            var setupGo = Track(new GameObject("FadeSetup", typeof(RectTransform), typeof(CanvasGroup), typeof(PreBattleSetupUI)));
+            var setupCg = setupGo.GetComponent<CanvasGroup>();
+            var setup = setupGo.GetComponent<PreBattleSetupUI>();
+            SetPrivateField(setup, "canvasGroup", setupCg);
+            setup.Hide();
+            setup.Show();
+            Assert.AreEqual(0f, setupCg.alpha, 0.001f);
+            setup.StepTransition(0.16f);
+            Assert.AreEqual(1f, setupCg.alpha, 0.001f);
         }
     }
 }

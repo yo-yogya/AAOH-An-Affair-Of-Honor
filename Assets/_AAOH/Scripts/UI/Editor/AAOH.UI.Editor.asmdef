@@ -8,6 +8,7 @@
         "AAOH.AR",
         "AAOH.AR.Editor",
         "AAOH.Presentation",
+        "AAOH.Presentation.Editor",
         "AAOH.UI",
         "Unity.XR.ARFoundation",
         "Unity.XR.ARSubsystems",

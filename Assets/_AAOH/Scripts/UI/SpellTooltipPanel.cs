@@ -15,6 +15,7 @@ namespace AAOH.UI
     {
         [Header("UI References")]
         [SerializeField] private CanvasGroup canvasGroup = null;
+        [Min(0f)] [SerializeField] private float fadeDurationSeconds = CanvasGroupFader.DefaultFadeDurationSeconds;
         [SerializeField] private Image elementAccentBar = null;
         [SerializeField] private TMP_Text spellNameText = null;
         [SerializeField] private TMP_Text statsLineText = null;
@@ -22,10 +23,20 @@ namespace AAOH.UI
         [SerializeField] private TMP_Text descriptionText = null;
 
         private readonly StringBuilder _sb = new StringBuilder(160);
+        private CanvasGroupFader _fader;
 
         private void Awake()
         {
+            if (canvasGroup == null)
+            {
+                TryGetComponent(out canvasGroup);
+            }
             HideImmediate();
+        }
+
+        private void Update()
+        {
+            _fader.Tick(gameObject, canvasGroup, Time.unscaledDeltaTime);
         }
 
         public void Show(SpellSO spell, int remainingCooldownTurns = 0, int currentEnergy = int.MaxValue)
@@ -51,12 +62,7 @@ namespace AAOH.UI
                 return;
             }
 
-            gameObject.SetActive(true);
-            if (canvasGroup != null)
-            {
-                canvasGroup.alpha = 1f;
-                canvasGroup.blocksRaycasts = false;
-            }
+            _fader.BeginFadeIn(gameObject, canvasGroup, fadeDurationSeconds, blocksRaycasts: false, interactable: false);
 
             if (elementAccentBar != null)
             {
@@ -157,18 +163,19 @@ namespace AAOH.UI
             HideImmediate();
         }
 
+        public void HideAnimated()
+        {
+            _fader.BeginFadeOut(gameObject, canvasGroup, fadeDurationSeconds);
+        }
+
+        public void StepTransition(float deltaTime)
+        {
+            _fader.Tick(gameObject, canvasGroup, deltaTime);
+        }
+
         private void HideImmediate()
         {
-            if (canvasGroup != null)
-            {
-                canvasGroup.alpha = 0f;
-                canvasGroup.blocksRaycasts = false;
-            }
-
-            if (gameObject.activeSelf)
-            {
-                gameObject.SetActive(false);
-            }
+            _fader.HideImmediate(gameObject, canvasGroup);
         }
     }
 }

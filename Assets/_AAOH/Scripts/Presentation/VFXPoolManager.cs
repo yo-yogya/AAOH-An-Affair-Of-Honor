@@ -24,6 +24,13 @@ namespace AAOH.Presentation
         [Min(0.1f)] [SerializeField] private float projectileFlightSeconds = 0.40f;
         [Min(0.2f)] [SerializeField] private float defaultVfxDurationSeconds = 1.25f;
 
+        [Header("Elemental VFX Prefabs (Zero-GC Pooled)")]
+        [SerializeField] private GameObject fireVfxPrefab = null;
+        [SerializeField] private GameObject waterIceVfxPrefab = null;
+        [SerializeField] private GameObject electricWindVfxPrefab = null;
+        [SerializeField] private GameObject holyVfxPrefab = null;
+        [SerializeField] private GameObject darkGambitVfxPrefab = null;
+
         [Header("Fallback VFX Prefabs (Optional)")]
         [SerializeField] private GameObject defaultCastVfxPrefab = null;
         [SerializeField] private GameObject standardImpactVfxPrefab = null;
@@ -34,6 +41,8 @@ namespace AAOH.Presentation
 
         private readonly Dictionary<GameObject, Queue<GameObject>> _pools = new Dictionary<GameObject, Queue<GameObject>>();
         private readonly Dictionary<GameObject, Renderer[]> _cachedRenderers = new Dictionary<GameObject, Renderer[]>();
+        private readonly Dictionary<GameObject, ParticleSystem[]> _cachedParticles = new Dictionary<GameObject, ParticleSystem[]>();
+        private readonly Dictionary<GameObject, TrailRenderer[]> _cachedTrails = new Dictionary<GameObject, TrailRenderer[]>();
         private readonly List<ActiveVfxInstance> _active = new List<ActiveVfxInstance>(16);
         private CombatManager _combatManager;
         private MaterialPropertyBlock _mpb;
@@ -141,6 +150,11 @@ namespace AAOH.Presentation
 
         public void PrewarmDefaults()
         {
+            PrewarmPrefab(fireVfxPrefab, prewarmCountPerPrefab);
+            PrewarmPrefab(waterIceVfxPrefab, prewarmCountPerPrefab);
+            PrewarmPrefab(electricWindVfxPrefab, prewarmCountPerPrefab);
+            PrewarmPrefab(holyVfxPrefab, prewarmCountPerPrefab);
+            PrewarmPrefab(darkGambitVfxPrefab, prewarmCountPerPrefab);
             PrewarmPrefab(defaultCastVfxPrefab, prewarmCountPerPrefab);
             PrewarmPrefab(standardImpactVfxPrefab, prewarmCountPerPrefab);
             PrewarmPrefab(criticalImpactVfxPrefab, prewarmCountPerPrefab);
@@ -189,7 +203,7 @@ namespace AAOH.Presentation
             {
                 GameObject instance = Instantiate(prefab, transform);
                 instance.SetActive(false);
-                _cachedRenderers[instance] = instance.GetComponentsInChildren<Renderer>(true);
+                CacheInstanceComponents(instance);
                 queue.Enqueue(instance);
             }
         }
@@ -285,12 +299,52 @@ namespace AAOH.Presentation
             ReturnAllActive();
         }
 
+        public GameObject ResolveCastVfxPrefab(SpellSO spell, out bool usesElementalOrCustomPrefab)
+        {
+            if (spell != null && spell.VfxPrefab != null)
+            {
+                usesElementalOrCustomPrefab = true;
+                return spell.VfxPrefab;
+            }
+
+            GameObject elemental = ResolveElementalVfxPrefab(spell);
+            if (elemental != null)
+            {
+                usesElementalOrCustomPrefab = true;
+                return elemental;
+            }
+
+            usesElementalOrCustomPrefab = false;
+            return defaultCastVfxPrefab;
+        }
+
+        private GameObject ResolveElementalVfxPrefab(SpellSO spell)
+        {
+            if (spell == null)
+            {
+                return null;
+            }
+
+            switch (spell.ResolveVisualFamily())
+            {
+                case ElementalVisualFamily.Fire:
+                    return fireVfxPrefab;
+                case ElementalVisualFamily.WaterIce:
+                    return waterIceVfxPrefab;
+                case ElementalVisualFamily.ElectricWind:
+                    return electricWindVfxPrefab;
+                case ElementalVisualFamily.Holy:
+                    return holyVfxPrefab;
+                case ElementalVisualFamily.DarkGambit:
+                    return darkGambitVfxPrefab;
+                default:
+                    return null;
+            }
+        }
+
         private void HandleSpellCast(SpellCastEvent evt)
         {
-            bool hasCustomPrefab = evt.ResolvedSpell != null && evt.ResolvedSpell.VfxPrefab != null;
-            GameObject prefab = hasCustomPrefab
-                ? evt.ResolvedSpell.VfxPrefab
-                : defaultCastVfxPrefab;
+            GameObject prefab = ResolveCastVfxPrefab(evt.ResolvedSpell, out bool hasElementalOrCustomPrefab);
 
             if (prefab == null)
             {
@@ -305,7 +359,7 @@ namespace AAOH.Presentation
                 endPos += new Vector3(0.45f, 0.25f, 0f);
             }
 
-            Color? tint = (!hasCustomPrefab && evt.ResolvedSpell != null)
+            Color? tint = (!hasElementalOrCustomPrefab && evt.ResolvedSpell != null)
                 ? (Color?)evt.ResolvedSpell.AccentColor
                 : null;
             SpawnTravelingVfx(prefab, startPos, endPos, tintColor: tint);
@@ -409,7 +463,7 @@ namespace AAOH.Presentation
             if (instance == null)
             {
                 instance = Instantiate(prefab, worldPos, Quaternion.identity, transform);
-                _cachedRenderers[instance] = instance.GetComponentsInChildren<Renderer>(true);
+                CacheInstanceComponents(instance);
             }
             else
             {
@@ -417,7 +471,51 @@ namespace AAOH.Presentation
                 instance.SetActive(true);
             }
 
+            RestartPooledEffects(instance);
             return instance;
+        }
+
+        private void CacheInstanceComponents(GameObject instance)
+        {
+            if (instance == null)
+            {
+                return;
+            }
+
+            _cachedRenderers[instance] = instance.GetComponentsInChildren<Renderer>(true);
+            _cachedParticles[instance] = instance.GetComponentsInChildren<ParticleSystem>(true);
+            _cachedTrails[instance] = instance.GetComponentsInChildren<TrailRenderer>(true);
+        }
+
+        private void RestartPooledEffects(GameObject instance)
+        {
+            if (instance == null)
+            {
+                return;
+            }
+
+            if (_cachedTrails.TryGetValue(instance, out TrailRenderer[] trails) && trails != null)
+            {
+                for (int i = 0; i < trails.Length; i++)
+                {
+                    if (trails[i] != null)
+                    {
+                        trails[i].Clear();
+                    }
+                }
+            }
+
+            if (_cachedParticles.TryGetValue(instance, out ParticleSystem[] particles) && particles != null)
+            {
+                for (int i = 0; i < particles.Length; i++)
+                {
+                    if (particles[i] != null)
+                    {
+                        particles[i].Clear(true);
+                        particles[i].Play(true);
+                    }
+                }
+            }
         }
 
         private void ApplyTint(GameObject instance, Color? tintColor)

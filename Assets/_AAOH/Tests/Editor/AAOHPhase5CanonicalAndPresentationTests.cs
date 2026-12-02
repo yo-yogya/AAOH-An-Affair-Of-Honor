@@ -8,6 +8,7 @@ using AAOH.Presentation.Editor;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace AAOH.Tests.Editor
 {
@@ -236,6 +237,66 @@ namespace AAOH.Tests.Editor
 
             Assert.AreEqual(0, failures.Count);
             Assert.GreaterOrEqual(checks.Count, 8);
+        }
+
+        [Test]
+        public void AudioVfxAndTerrainBuilders_PopulateMixerClipsElementalPrefabsAndTerrainProps()
+        {
+            AAOHAudioAssetBuilder.AudioAssetSet audio = AAOHAudioAssetBuilder.EnsureAllAudioAssets();
+            AAOHVfxAndTerrainBuilder.VfxAssetSet vfxSet = AAOHVfxAndTerrainBuilder.EnsureAllVfxAndTerrainPrefabs();
+            AAOHArtAutoBinder.BindAllArtAssets();
+
+            Assert.IsNotNull(audio.Mixer, "AAOH_AudioMixer.mixer should exist.");
+            Assert.IsNotNull(audio.SfxGroup, "SFX AudioMixerGroup missing.");
+            Assert.IsNotNull(audio.AmbientGroup, "Ambient AudioMixerGroup missing.");
+            Assert.IsNotNull(audio.MusicGroup, "Music AudioMixerGroup missing.");
+            Assert.IsNotNull(audio.BattleMusicClip);
+            Assert.IsNotNull(audio.ShieldBlockSfx);
+
+            GameObject[] elementalPrefabs =
+            {
+                vfxSet.Fire, vfxSet.WaterIce, vfxSet.ElectricWind, vfxSet.Holy, vfxSet.DarkGambit
+            };
+            for (int i = 0; i < elementalPrefabs.Length; i++)
+            {
+                GameObject prefab = elementalPrefabs[i];
+                Assert.IsNotNull(prefab, $"Elemental VFX prefab #{i} is null.");
+                Assert.AreEqual(0, prefab.GetComponentsInChildren<Collider>(true).Length, "VFX prefabs must have zero Colliders.");
+                MeshRenderer[] mrs = prefab.GetComponentsInChildren<MeshRenderer>(true);
+                for (int r = 0; r < mrs.Length; r++)
+                {
+                    Assert.AreEqual(ShadowCastingMode.Off, mrs[r].shadowCastingMode, "Mobile VFX renderers must not cast shadows.");
+                }
+            }
+
+            var fireball = AssetDatabase.LoadAssetAtPath<SpellSO>("Assets/_AAOH/DataAssets/Spells/Spell_FIREBALL.asset");
+            var blizzard = AssetDatabase.LoadAssetAtPath<SpellSO>("Assets/_AAOH/DataAssets/Spells/Spell_BLIZZARD.asset");
+            var lightning = AssetDatabase.LoadAssetAtPath<SpellSO>("Assets/_AAOH/DataAssets/Spells/Spell_LIGHTNING.asset");
+            var baptise = AssetDatabase.LoadAssetAtPath<SpellSO>("Assets/_AAOH/DataAssets/Spells/Spell_BAPTISE.asset");
+            var bluff = AssetDatabase.LoadAssetAtPath<SpellSO>("Assets/_AAOH/DataAssets/Spells/Spell_BLUFF.asset");
+            Assert.AreSame(vfxSet.Fire, fireball.VfxPrefab);
+            Assert.AreSame(vfxSet.WaterIce, blizzard.VfxPrefab);
+            Assert.AreSame(vfxSet.ElectricWind, lightning.VfxPrefab);
+            Assert.AreSame(vfxSet.Holy, baptise.VfxPrefab);
+            Assert.AreSame(vfxSet.DarkGambit, bluff.VfxPrefab);
+            Assert.IsNotNull(fireball.CastSfx);
+            Assert.IsNotNull(fireball.ImpactSfx);
+
+            var terrain = AssetDatabase.LoadAssetAtPath<TerrainSO>("Assets/_AAOH/DataAssets/Terrains/Terrain_VolcanicRuins.asset");
+            Assert.IsNotNull(terrain);
+            Assert.IsNotNull(terrain.ArenaVisualPrefab, "Terrain_VolcanicRuins must bind its 3D ArenaVisualPrefab.");
+            Assert.IsNotNull(terrain.AmbientLoopSfx, "Terrain_VolcanicRuins must bind its AmbientLoopSfx.");
+            Assert.AreEqual(0, terrain.ArenaVisualPrefab.GetComponentsInChildren<Collider>(true).Length,
+                "Terrain prop prefabs must stay non-colliding so AR hitbox raycasts are unobstructed.");
+
+            var vfxMgr = Track(new GameObject("VfxElementPoolTest")).AddComponent<VFXPoolManager>();
+            SetPrivateField(vfxMgr, "fireVfxPrefab", vfxSet.Fire);
+            SetPrivateField(vfxMgr, "waterIceVfxPrefab", vfxSet.WaterIce);
+            SetPrivateField(vfxMgr, "electricWindVfxPrefab", vfxSet.ElectricWind);
+            SetPrivateField(vfxMgr, "holyVfxPrefab", vfxSet.Holy);
+            SetPrivateField(vfxMgr, "darkGambitVfxPrefab", vfxSet.DarkGambit);
+            Assert.AreSame(vfxSet.WaterIce, vfxMgr.ResolveCastVfxPrefab(blizzard, out _));
+            Assert.AreSame(vfxSet.ElectricWind, vfxMgr.ResolveCastVfxPrefab(lightning, out _));
         }
     }
 }
