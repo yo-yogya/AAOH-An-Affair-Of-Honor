@@ -214,6 +214,49 @@ namespace AAOH.Tests.Editor
         }
 
         [Test]
+        public void ArenaModeController_DefaultsToNormalMode_AndPlacesOpponentAcrossLaneFromCamera()
+        {
+            Assert.AreEqual(
+                ArenaPlayMode.NonARTabletop,
+                ArenaModeController.ResolveEffectiveMode(
+                    ArenaPlayMode.NonARTabletop,
+                    isEditor: false,
+                    forceNonArInEditor: false,
+                    fallbackWhenUnsupported: true,
+                    sessionState: ARSessionState.SessionTracking),
+                "Default NonARTabletop mode must launch without camera even on AR-capable devices.");
+
+            var camGo = Track(new GameObject("FramingCam", typeof(Camera)));
+            camGo.transform.SetPositionAndRotation(new Vector3(0f, 1.85f, -3.50f), Quaternion.Euler(14f, 0f, 0f));
+
+            var arenaRoot = Track(new GameObject("FramingArenaRoot")).transform;
+            var playerAnchor = Track(new GameObject("PlayerAnchor")).transform;
+            playerAnchor.SetParent(arenaRoot, false);
+            playerAnchor.localPosition = new Vector3(0f, 0.10f, -1.25f);
+
+            var opponentAnchor = Track(new GameObject("OpponentAnchor")).transform;
+            opponentAnchor.SetParent(arenaRoot, false);
+            opponentAnchor.localPosition = new Vector3(0f, 0.05f, 1.65f);
+
+            var modeGo = Track(new GameObject("DefaultModeCtrl", typeof(ArenaModeController), typeof(ARArenaManager)));
+            var modeCtrl = modeGo.GetComponent<ArenaModeController>();
+            var arenaMgr = modeGo.GetComponent<ARArenaManager>();
+            SetPrivateField(arenaMgr, "arenaRoot", arenaRoot);
+            SetPrivateField(arenaMgr, "activeCamera", camGo.GetComponent<Camera>());
+            SetPrivateField(modeCtrl, "arCamera", camGo.GetComponent<Camera>());
+            SetPrivateField(modeCtrl, "arenaManager", arenaMgr);
+            SetPrivateField(modeCtrl, "arenaRoot", arenaRoot);
+
+            Assert.AreEqual(ArenaPlayMode.NonARTabletop, modeCtrl.EvaluateEffectiveMode());
+            modeCtrl.SetRequestedMode(ArenaPlayMode.NonARTabletop);
+
+            float playerDist = Vector3.Distance(camGo.transform.position, playerAnchor.position);
+            float opponentDist = Vector3.Distance(camGo.transform.position, opponentAnchor.position);
+            Assert.Greater(opponentDist, playerDist + 2.0f,
+                $"OpponentAnchor ({opponentDist:F2}m) must sit across the arena beyond PlayerAnchor ({playerDist:F2}m).");
+        }
+
+        [Test]
         public void AAOHXRAndURPConfigurator_ConfiguresUrpArBackgroundAndSimulationLoader()
         {
             AAOHXRAndURPConfigurator.ConfigureAllArAndUrpSettings();
