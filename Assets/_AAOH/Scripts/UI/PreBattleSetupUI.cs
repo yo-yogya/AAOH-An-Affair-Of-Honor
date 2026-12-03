@@ -68,6 +68,7 @@ namespace AAOH.UI
 
         public CombatPacingMode SelectedPacingMode => _selectedPacingMode;
         public event Action<MatchSetup> OnMatchSetupConfirmed;
+        public event Action OnSetupSelectionChanged;
 
         private void Awake()
         {
@@ -219,6 +220,7 @@ namespace AAOH.UI
             RefreshOpponentDisplay();
             RefreshPacingModeDisplay();
             RefreshLoadoutPreview();
+            OnSetupSelectionChanged?.Invoke();
         }
 
         private void RefreshGuildDisplay()

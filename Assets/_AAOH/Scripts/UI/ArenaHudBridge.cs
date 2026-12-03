@@ -1,5 +1,7 @@
 using AAOH.AR;
 using AAOH.AR.Targeting;
+using AAOH.Core;
+using AAOH.Data;
 using AAOH.Presentation;
 using TMPro;
 using UnityEngine;
@@ -16,6 +18,7 @@ namespace AAOH.UI
     {
         [Header("Phase 3, 4 & 5 References")]
         [SerializeField] private BattleSessionController battleSession = null;
+        [SerializeField] private PreBattleSetupUI preBattleSetupUI = null;
         [SerializeField] private ARArenaManager arenaManager = null;
         [SerializeField] private ArenaModeController arenaModeController = null;
         [SerializeField] private ArenaVisualController arenaVisualController = null;
@@ -39,6 +42,11 @@ namespace AAOH.UI
 
         private void Awake()
         {
+            if (preBattleSetupUI == null)
+            {
+                preBattleSetupUI = FindFirstObjectByType<PreBattleSetupUI>(FindObjectsInactive.Include);
+            }
+
             if (battleSession != null && arenaVisualController != null)
             {
                 arenaVisualController.BindCombatManager(battleSession.CombatManager);
@@ -90,11 +98,35 @@ namespace AAOH.UI
                 personTrackingController.OnLiveTrackingStateChanged += HandlePersonTrackingStateChanged;
             }
 
+            if (preBattleSetupUI != null)
+            {
+                preBattleSetupUI.OnSetupSelectionChanged += SyncPreviewArenaVisuals;
+            }
+
             RefreshPersonTrackingLabel();
+            SyncPreviewArenaVisuals();
+        }
+
+        private void Start()
+        {
+            if (arenaModeController != null)
+            {
+                HandleModeChanged(arenaModeController.ActiveMode);
+            }
+            if (arenaManager != null)
+            {
+                HandlePlacementStateChanged(arenaManager.PlacementState);
+            }
+            SyncPreviewArenaVisuals();
         }
 
         private void OnDisable()
         {
+            if (preBattleSetupUI != null)
+            {
+                preBattleSetupUI.OnSetupSelectionChanged -= SyncPreviewArenaVisuals;
+            }
+
             if (arenaManager != null)
             {
                 arenaManager.OnPlacementStateChanged -= HandlePlacementStateChanged;
@@ -175,10 +207,16 @@ namespace AAOH.UI
         {
             if (modeIndicatorText != null)
             {
-                modeIndicatorText.text = mode == ArenaPlayMode.NonARTabletop ? "TABLETOP" : "AR MODE";
+                modeIndicatorText.text = mode == ArenaPlayMode.NonARTabletop
+                    ? "Switch to AR Camera"
+                    : "Switch to Normal Mode";
             }
 
             RefreshPersonTrackingLabel();
+            if (arenaManager != null)
+            {
+                HandlePlacementStateChanged(arenaManager.PlacementState);
+            }
         }
 
         private void RefreshPersonTrackingLabel()
@@ -206,17 +244,24 @@ namespace AAOH.UI
 
         private void HandlePlacementStateChanged(ArenaPlacementState state)
         {
+            bool isTabletop = arenaModeController != null && arenaModeController.IsNonARMode;
             bool isLocked = state == ArenaPlacementState.Locked;
 
             if (lockArenaButton != null)
             {
-                lockArenaButton.interactable = state == ArenaPlacementState.PlacedAdjustable || isLocked;
+                lockArenaButton.interactable = !isTabletop && (state == ArenaPlacementState.PlacedAdjustable || isLocked);
             }
 
             ApplyLockedCollapseState(isLocked);
 
             if (placementHintText != null)
             {
+                if (isTabletop)
+                {
+                    placementHintText.text = "Normal Mode (No Camera)";
+                    return;
+                }
+
                 switch (state)
                 {
                     case ArenaPlacementState.SearchingPlane:
@@ -232,6 +277,21 @@ namespace AAOH.UI
                         placementHintText.text = "Arena Locked";
                         break;
                 }
+            }
+        }
+
+        private void SyncPreviewArenaVisuals()
+        {
+            if (arenaVisualController == null || preBattleSetupUI == null || !preBattleSetupUI.gameObject.activeInHierarchy)
+            {
+                return;
+            }
+
+            MatchSetup preview = preBattleSetupUI.BuildMatchSetup();
+            if (preview != null)
+            {
+                arenaVisualController.ApplyTerrain(preview.Terrain);
+                arenaVisualController.ApplyPathOffsets(preview.PlayerPath, preview.OpponentPath);
             }
         }
 
@@ -257,15 +317,16 @@ namespace AAOH.UI
                     resetArenaButton.gameObject.SetActive(showExpanded);
                 }
 
-                if (toggleModeButton != null && toggleModeButton.gameObject.activeSelf != showExpanded)
-                {
-                    toggleModeButton.gameObject.SetActive(showExpanded);
-                }
-
                 if (togglePersonTrackingButton != null && togglePersonTrackingButton.gameObject.activeSelf != showExpanded)
                 {
                     togglePersonTrackingButton.gameObject.SetActive(showExpanded);
                 }
+            }
+
+            // Always keep the Normal <-> AR Camera toggle reachable even when AR placement is locked.
+            if (toggleModeButton != null && !toggleModeButton.gameObject.activeSelf)
+            {
+                toggleModeButton.gameObject.SetActive(true);
             }
 
             if (lockArenaButtonText != null)
