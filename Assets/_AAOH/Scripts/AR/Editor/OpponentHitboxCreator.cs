@@ -66,7 +66,7 @@ namespace AAOH.AR.Editor
             var so = new SerializedObject(hitbox);
             so.FindProperty("trackingSource").objectReferenceValue = spriteSource;
             so.FindProperty("temporarySpriteSource").objectReferenceValue = spriteSource;
-            so.FindProperty("showRuntimeWireframe").boolValue = true;
+            so.FindProperty("showRuntimeWireframe").boolValue = false;
             so.ApplyModifiedPropertiesWithoutUndo();
 
             var trackingCtrl = root.AddComponent<ARPersonTrackingController>();

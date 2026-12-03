@@ -30,7 +30,7 @@ namespace AAOH.AR.Targeting
 
         [Header("Visual Feedback (Debug / Verification)")]
         [SerializeField] private bool drawSceneGizmos = true;
-        [SerializeField] private bool showRuntimeWireframe = true;
+        [SerializeField] private bool showRuntimeWireframe = false;
         [SerializeField] private Color trackedGizmoColor = new Color(0.25f, 0.90f, 1.0f, 0.9f);
         [SerializeField] private Color lockedGizmoColor = new Color(0.25f, 1.0f, 0.45f, 0.95f);
         [SerializeField] private Color untrackedGizmoColor = new Color(1.0f, 0.35f, 0.30f, 0.8f);

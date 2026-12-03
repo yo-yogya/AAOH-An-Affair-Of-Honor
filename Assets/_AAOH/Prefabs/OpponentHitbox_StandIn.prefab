@@ -120,7 +120,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   drawSceneGizmos: 1
-  showRuntimeWireframe: 1
+  showRuntimeWireframe: 0
   trackedGizmoColor: {r: 0.25, g: 0.9, b: 1, a: 0.9}
   lockedGizmoColor: {r: 0.25, g: 1, b: 0.45, a: 0.95}
   untrackedGizmoColor: {r: 1, g: 0.35, b: 0.3, a: 0.8}

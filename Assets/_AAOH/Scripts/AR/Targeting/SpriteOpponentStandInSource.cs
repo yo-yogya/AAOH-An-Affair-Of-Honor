@@ -211,7 +211,8 @@ namespace AAOH.AR.Targeting
                 toCamera.y = 0f;
                 if (toCamera.sqrMagnitude > 0.0001f)
                 {
-                    spriteRenderer.transform.rotation = Quaternion.LookRotation(toCamera.normalized, Vector3.up);
+                    // Unity SpriteRenderer renders its un-mirrored front on -Z, so point +Z away from the camera.
+                    spriteRenderer.transform.rotation = Quaternion.LookRotation(-toCamera.normalized, Vector3.up);
                 }
             }
         }
