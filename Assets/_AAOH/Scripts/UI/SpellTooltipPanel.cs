@@ -17,8 +17,12 @@ namespace AAOH.UI
         [SerializeField] private CanvasGroup canvasGroup = null;
         [Min(0f)] [SerializeField] private float fadeDurationSeconds = CanvasGroupFader.DefaultFadeDurationSeconds;
         [SerializeField] private Image elementAccentBar = null;
+        [SerializeField] private Image spellIconImage = null;
         [SerializeField] private TMP_Text spellNameText = null;
         [SerializeField] private TMP_Text statsLineText = null;
+        [SerializeField] private TMP_Text costStatText = null;
+        [SerializeField] private TMP_Text cooldownStatText = null;
+        [SerializeField] private TMP_Text powerStatText = null;
         [SerializeField] private TMP_Text statusLineText = null;
         [SerializeField] private TMP_Text descriptionText = null;
 
@@ -69,12 +73,54 @@ namespace AAOH.UI
                 elementAccentBar.color = spell.AccentColor;
             }
 
+            if (spellIconImage != null)
+            {
+                spellIconImage.sprite = spell.Icon;
+                spellIconImage.preserveAspect = true;
+                spellIconImage.enabled = spell.Icon != null;
+            }
+
             if (spellNameText != null)
             {
                 string dual = spell.HasSecondaryElement
                     ? $"{spell.PrimaryElement}/{spell.SecondaryElement}"
                     : spell.PrimaryElement.ToString();
                 spellNameText.text = $"{spell.DisplayName}  [{dual}]";
+            }
+
+            if (costStatText != null)
+            {
+                _sb.Clear();
+                _sb.Append("Cost: ").Append(effectiveEnergyCost).Append(" EN");
+                if (currentEnergy < effectiveEnergyCost)
+                {
+                    _sb.Append(" (LOW)");
+                }
+                costStatText.text = _sb.ToString();
+            }
+
+            if (cooldownStatText != null)
+            {
+                _sb.Clear();
+                if (remainingCooldownTurns > 0)
+                {
+                    _sb.Append("Cooldown: ").Append(remainingCooldownTurns).Append("t left");
+                }
+                else
+                {
+                    _sb.Append("Cooldown: ").Append(effectiveMaxCooldownTurns).Append('t');
+                }
+                cooldownStatText.text = _sb.ToString();
+            }
+
+            if (powerStatText != null)
+            {
+                _sb.Clear();
+                if (spell.BaseDamage > 0) _sb.Append("Power: ").Append(spell.BaseDamage).Append(" DMG");
+                else if (spell.BaseHeal > 0) _sb.Append("Heal: ").Append(spell.BaseHeal).Append(" HP");
+                else if (spell.BaseShield > 0) _sb.Append("Shield: ").Append(spell.BaseShield).Append(" SHD");
+                else _sb.Append("Utility Effect");
+                powerStatText.text = _sb.ToString();
             }
 
             if (statsLineText != null)

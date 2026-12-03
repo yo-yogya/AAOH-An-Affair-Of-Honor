@@ -35,6 +35,8 @@ namespace AAOH.UI
         [SerializeField] private TMP_Text energyCostText = null;
         [SerializeField] private TMP_Text cooldownCounterText = null;
         [SerializeField] private TMP_Text stateBadgeText = null;
+        [SerializeField] private Image readyIndicatorImage = null;
+        [SerializeField] private Image selectedHighlightImage = null;
 
         [Header("Touch Ergonomics")]
         [Min(120f)] [SerializeField] private float targetWidthPx = 140f;
@@ -63,6 +65,7 @@ namespace AAOH.UI
         private int _lastCanCast = -1;
         private int _lastStateCue = -1;
         private int _lastLowEnergy = -1;
+        private int _lastReadyDot = -1;
         private bool _hasCooldownCache;
         private bool _lastOnCooldown;
         private CombatPacingMode _lastPacingMode = (CombatPacingMode)(-1);
@@ -120,6 +123,7 @@ namespace AAOH.UI
         public void Bind(SpellSO spell)
         {
             _boundSpell = spell;
+            _lastReadyDot = -1;
             ResetVisualCaches();
             EnforceMinimumTouchTarget();
             ConfigureRadialOverlay();
@@ -144,8 +148,23 @@ namespace AAOH.UI
                     stateBadgeText.enabled = false;
                 }
 
+                if (readyIndicatorImage != null)
+                {
+                    readyIndicatorImage.enabled = false;
+                }
+
+                if (selectedHighlightImage != null)
+                {
+                    selectedHighlightImage.enabled = false;
+                }
+
                 gameObject.SetActive(false);
                 return;
+            }
+
+            if (readyIndicatorImage != null)
+            {
+                readyIndicatorImage.enabled = false;
             }
 
             _effectiveEnergyCost = spell.EnergyCost;
@@ -184,6 +203,14 @@ namespace AAOH.UI
                 spellIconImage.sprite = spell.Icon;
                 spellIconImage.preserveAspect = true;
                 spellIconImage.color = spell.Icon != null ? Color.white : spell.AccentColor;
+            }
+        }
+
+        public void SetSelectedHighlight(bool selected)
+        {
+            if (selectedHighlightImage != null && selectedHighlightImage.enabled != selected)
+            {
+                selectedHighlightImage.enabled = selected;
             }
         }
 
@@ -316,6 +343,13 @@ namespace AAOH.UI
                     stateBadgeText.text = stateCue == 1 ? "ON CD" : "LOW EN";
                     stateBadgeText.color = stateCue == 1 ? onCooldownCueColor : lowEnergyCueColor;
                 }
+            }
+
+            int readyFlag = canCast ? 1 : 0;
+            if (readyIndicatorImage != null && _lastReadyDot != readyFlag)
+            {
+                _lastReadyDot = readyFlag;
+                readyIndicatorImage.enabled = canCast;
             }
 
             int canCastFlag = canCast ? 1 : 0;

@@ -15,7 +15,7 @@ namespace AAOH.UI
         [Header("Reference Resolution")]
         [SerializeField] private Vector2 portraitReferenceResolution = new Vector2(1080f, 1920f);
         [Range(0f, 1f)] [SerializeField] private float portraitMatch = 0.25f;
-        [Range(0f, 1f)] [SerializeField] private float landscapeMatch = 1.0f;
+        [Range(0f, 1f)] [SerializeField] private float landscapeMatch = 0.50f;
 
         private CanvasScaler _scaler;
         private int _lastWidth = -1;

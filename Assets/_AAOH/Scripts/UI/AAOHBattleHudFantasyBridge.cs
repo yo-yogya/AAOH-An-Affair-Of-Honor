@@ -1,0 +1,543 @@
+using AAOH.AR;
+using AAOH.Core;
+using AAOH.Data;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace AAOH.UI
+{
+    /// <summary>
+    /// Coordinates the AR-fantasy battle HUD overlays cleanly alongside BattleHUDController:
+    /// - Top-Left Guild Emblem portrait inside bronze ring
+    /// - World-projected AAOHFloatingUnitPlate overhead plates for Player and Opponent
+    /// - Centered Battle Pause & Settings Modal covering middle of screen with Resume / Restart / 2-step Leave Battle
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class AAOHBattleHudFantasyBridge : MonoBehaviour
+    {
+        [Header("Scene Dependencies")]
+        [SerializeField] private BattleSessionController battleSession = null;
+        [SerializeField] private ArenaVisualController arenaVisuals = null;
+        [SerializeField] private ArenaModeController arenaModeController = null;
+        [SerializeField] private ARArenaManager arenaManager = null;
+
+        [Header("Top-Left Badge Portrait")]
+        [SerializeField] private Image playerGuildEmblemImage = null;
+
+        [Header("Floating AR Overhead Nameplates")]
+        [SerializeField] private AAOHFloatingUnitPlate playerFloatingPlate = null;
+        [SerializeField] private AAOHFloatingUnitPlate opponentFloatingPlate = null;
+
+        [Header("Top-Right Popovers & Centered Battle Settings Modal")]
+        [SerializeField] private Button arPopoverButton = null;
+        [SerializeField] private GameObject arPopoverRoot = null;
+        [SerializeField] private Button battleInspectorButton = null;
+        [SerializeField] private GameObject battleModalBackdropDimmer = null;
+        [SerializeField] private GameObject battleInspectorDrawer = null;
+        [SerializeField] private Button closeBattleInspectorButton = null;
+        [SerializeField] private Button backdropCloseButton = null;
+        [SerializeField] private TMP_Text battleInspectorHeaderText = null;
+        [SerializeField] private TMP_Text battleInspectorBodyText = null;
+
+        [Header("Live Duelist & Terrain Showcase Inside Battle Modal")]
+        [SerializeField] private Image modalPlayerGuildIcon = null;
+        [SerializeField] private TMP_Text modalPlayerDetailsText = null;
+        [SerializeField] private Image modalOpponentGuildIcon = null;
+        [SerializeField] private TMP_Text modalOpponentDetailsText = null;
+        [SerializeField] private Image modalTerrainBannerImage = null;
+        [SerializeField] private TMP_Text modalTerrainDetailsText = null;
+
+        [Header("Navigation Actions & Leave Confirmation")]
+        [SerializeField] private Button topLeaveQuickButton = null;
+        [SerializeField] private Button resumeBattleButton = null;
+        [SerializeField] private Button pauseButton = null;
+        [SerializeField] private TMP_Text pauseButtonText = null;
+        [SerializeField] private Button openArControlsButton = null;
+        [SerializeField] private Button rematchQuickButton = null;
+        [SerializeField] private Button leaveBattleButton = null;
+        [SerializeField] private GameObject leaveConfirmGroup = null;
+        [SerializeField] private Button confirmLeaveButton = null;
+        [SerializeField] private Button cancelLeaveButton = null;
+
+        private CombatManager _boundManager;
+        private bool _uiBound;
+        private bool _isPaused;
+        private float _savedTimeScale = 1f;
+
+        public bool IsBattleSettingsOpen => battleInspectorDrawer != null && battleInspectorDrawer.activeSelf;
+        public bool IsLeaveConfirmVisible => leaveConfirmGroup != null && leaveConfirmGroup.activeSelf;
+
+        private void Awake()
+        {
+            SetBattleSettingsOpen(false, restoreTimeScale: false);
+            if (arPopoverRoot != null)
+            {
+                arPopoverRoot.SetActive(false);
+            }
+        }
+
+        private void OnEnable()
+        {
+            BindUiButtons();
+            TryBindCombatManager();
+            RefreshFloatingTargets();
+        }
+
+        private void OnDisable()
+        {
+            RestoreTimeScaleIfPaused();
+            UnbindUiButtons();
+            UnbindCombatManager();
+        }
+
+        private void Update()
+        {
+            if (_boundManager == null)
+            {
+                TryBindCombatManager();
+            }
+        }
+
+        public void ToggleArPopover()
+        {
+            if (arPopoverRoot == null)
+            {
+                return;
+            }
+
+            bool next = !arPopoverRoot.activeSelf;
+            arPopoverRoot.SetActive(next);
+            if (next)
+            {
+                SetBattleSettingsOpen(false);
+            }
+        }
+
+        public void ToggleBattleInspector()
+        {
+            SetBattleSettingsOpen(!IsBattleSettingsOpen);
+        }
+
+        public void SetBattleSettingsOpen(bool open, bool restoreTimeScale = true)
+        {
+            if (battleInspectorDrawer != null && battleInspectorDrawer.activeSelf != open)
+            {
+                battleInspectorDrawer.SetActive(open);
+            }
+            if (battleModalBackdropDimmer != null && battleModalBackdropDimmer.activeSelf != open)
+            {
+                battleModalBackdropDimmer.SetActive(open);
+            }
+            if (leaveConfirmGroup != null)
+            {
+                leaveConfirmGroup.SetActive(false);
+            }
+
+            if (open)
+            {
+                if (arPopoverRoot != null)
+                {
+                    arPopoverRoot.SetActive(false);
+                }
+
+                if (!_isPaused)
+                {
+                    _savedTimeScale = Time.timeScale > 0.01f ? Time.timeScale : 1f;
+                    _isPaused = true;
+                    Time.timeScale = 0f;
+                }
+
+                if (pauseButtonText != null)
+                {
+                    pauseButtonText.text = "Paused";
+                }
+                RefreshBattleInspectorStats();
+            }
+            else if (restoreTimeScale)
+            {
+                RestoreTimeScaleIfPaused();
+            }
+        }
+
+        public void PromptLeaveBattleFromTopBar()
+        {
+            SetBattleSettingsOpen(true);
+            HandleLeaveBattleRequested();
+        }
+
+        public void BindCombatManager(CombatManager manager)
+        {
+            if (_boundManager == manager)
+            {
+                return;
+            }
+
+            UnbindCombatManager();
+            _boundManager = manager;
+            if (_boundManager == null)
+            {
+                return;
+            }
+
+            _boundManager.OnBattleStarted += HandleBattleStarted;
+            _boundManager.OnVitalsChanged += HandleVitalsChanged;
+            _boundManager.OnDamageDealt += HandleDamageDealt;
+            _boundManager.OnHealApplied += HandleHealApplied;
+            _boundManager.OnTurnChanged += HandleTurnChanged;
+            _boundManager.OnBattleEnded += HandleBattleEnded;
+
+            if (_boundManager.State != null && _boundManager.IsMatchActive)
+            {
+                RefreshFromState(_boundManager.State);
+            }
+        }
+
+        public void UnbindCombatManager()
+        {
+            if (_boundManager == null)
+            {
+                return;
+            }
+
+            _boundManager.OnBattleStarted -= HandleBattleStarted;
+            _boundManager.OnVitalsChanged -= HandleVitalsChanged;
+            _boundManager.OnDamageDealt -= HandleDamageDealt;
+            _boundManager.OnHealApplied -= HandleHealApplied;
+            _boundManager.OnTurnChanged -= HandleTurnChanged;
+            _boundManager.OnBattleEnded -= HandleBattleEnded;
+            _boundManager = null;
+        }
+
+        private void TryBindCombatManager()
+        {
+            if (battleSession == null)
+            {
+                return;
+            }
+
+            if (battleSession.CombatManager != null)
+            {
+                BindCombatManager(battleSession.CombatManager);
+            }
+        }
+
+        private void RefreshFloatingTargets()
+        {
+            if (arenaVisuals == null)
+            {
+                return;
+            }
+
+            Camera cam = Camera.main;
+            if (playerFloatingPlate != null)
+            {
+                playerFloatingPlate.SetTargets(arenaVisuals.PlayerAnchor, cam, new Vector3(0f, 1.85f, 0f));
+            }
+            if (opponentFloatingPlate != null)
+            {
+                opponentFloatingPlate.SetTargets(arenaVisuals.OpponentAnchor, cam, new Vector3(0f, 1.95f, 0f));
+            }
+        }
+
+        private void RefreshFromState(BattleState state)
+        {
+            if (state == null)
+            {
+                return;
+            }
+
+            RefreshFloatingTargets();
+
+            if (playerGuildEmblemImage != null && state.Player?.Guild != null)
+            {
+                playerGuildEmblemImage.sprite = state.Player.Guild.Icon;
+                playerGuildEmblemImage.preserveAspect = true;
+                playerGuildEmblemImage.enabled = state.Player.Guild.Icon != null;
+            }
+
+            if (playerFloatingPlate != null)
+            {
+                playerFloatingPlate.RefreshUnit(state.Player, "Player");
+            }
+            if (opponentFloatingPlate != null)
+            {
+                opponentFloatingPlate.RefreshUnit(state.Opponent, "Opponent");
+            }
+
+            if (IsBattleSettingsOpen)
+            {
+                RefreshBattleInspectorStats();
+            }
+        }
+
+        private void RefreshBattleInspectorStats()
+        {
+            if (_boundManager == null || _boundManager.State == null)
+            {
+                return;
+            }
+
+            BattleState state = _boundManager.State;
+            CombatantState p = state.Player;
+            CombatantState o = state.Opponent;
+            TerrainSO terrain = state.ActiveTerrain;
+
+            if (battleInspectorHeaderText != null && p?.Guild != null && p?.CombatPath != null)
+            {
+                battleInspectorHeaderText.text =
+                    $"BATTLE SETTINGS  •  ROUND {Mathf.Max(1, state.RoundNumber)}";
+            }
+
+            if (p != null)
+            {
+                if (modalPlayerGuildIcon != null && p.Guild != null)
+                {
+                    modalPlayerGuildIcon.sprite = p.Guild.Icon;
+                    modalPlayerGuildIcon.preserveAspect = true;
+                    modalPlayerGuildIcon.enabled = p.Guild.Icon != null;
+                }
+
+                if (modalPlayerDetailsText != null)
+                {
+                    int pAtk = Mathf.RoundToInt(p.GetEffectiveAttackPower());
+                    int pDef = Mathf.RoundToInt(p.GetEffectiveDefense(terrain));
+                    int pSpd = Mathf.RoundToInt(p.GetEffectiveSpeed(terrain));
+                    string gName = p.Guild != null ? p.Guild.GuildName : "Player";
+                    string pathName = p.CombatPath != null ? p.CombatPath.DisplayName : "Balanced";
+                    modalPlayerDetailsText.text =
+                        $"{gName} ({pathName})\nHP: {p.CurrentHealth}/{p.MaxHealth}   EN: {p.CurrentEnergy}/{p.MaxEnergy}\nATK {pAtk}   DEF {pDef}   SPD {pSpd}";
+                }
+            }
+
+            if (o != null)
+            {
+                if (modalOpponentGuildIcon != null && o.Guild != null)
+                {
+                    modalOpponentGuildIcon.sprite = o.Guild.Icon;
+                    modalOpponentGuildIcon.preserveAspect = true;
+                    modalOpponentGuildIcon.enabled = o.Guild.Icon != null;
+                }
+
+                if (modalOpponentDetailsText != null)
+                {
+                    int oAtk = Mathf.RoundToInt(o.GetEffectiveAttackPower());
+                    int oDef = Mathf.RoundToInt(o.GetEffectiveDefense(terrain));
+                    int oSpd = Mathf.RoundToInt(o.GetEffectiveSpeed(terrain));
+                    string oName = o.Guild != null ? o.Guild.GuildName : "Opponent";
+                    string oPath = o.CombatPath != null ? o.CombatPath.DisplayName : "Balanced";
+                    modalOpponentDetailsText.text =
+                        $"{oName} ({oPath})\nHP: {o.CurrentHealth}/{o.MaxHealth}   EN: {o.CurrentEnergy}/{o.MaxEnergy}\nATK {oAtk}   DEF {oDef}   SPD {oSpd}";
+                }
+            }
+
+            if (terrain != null)
+            {
+                if (modalTerrainBannerImage != null)
+                {
+                    modalTerrainBannerImage.sprite = terrain.Thumbnail;
+                    modalTerrainBannerImage.enabled = terrain.Thumbnail != null;
+                }
+
+                if (modalTerrainDetailsText != null)
+                {
+                    string arLine = arenaModeController != null && arenaModeController.ActiveMode == ArenaPlayMode.ARFoundation
+                        ? "AR Tracking"
+                        : "Tabletop View";
+                    modalTerrainDetailsText.text = $"{terrain.DisplayName}  •  {arLine}\n{terrain.Description}";
+                }
+            }
+
+            if (battleInspectorBodyText != null && p != null && o != null)
+            {
+                battleInspectorBodyText.text = state.PacingMode == CombatPacingMode.RealTime
+                    ? "Active Mode: Real-Time Clash (Live cooldowns & auto EN regen)"
+                    : "Active Mode: Turn-Based Tactical Duel";
+            }
+        }
+
+        private void HandleBattleStarted(BattleStartedEvent evt)
+        {
+            SetBattleSettingsOpen(false);
+            if (arPopoverRoot != null)
+            {
+                arPopoverRoot.SetActive(false);
+            }
+            RefreshFromState(_boundManager?.State);
+        }
+
+        private void HandleVitalsChanged(VitalsChangedEvent evt)
+        {
+            if (_boundManager?.State == null)
+            {
+                return;
+            }
+
+            if (evt.Combatant == CombatantId.Player && playerFloatingPlate != null)
+            {
+                playerFloatingPlate.RefreshUnit(_boundManager.State.Player, "Player");
+            }
+            else if (evt.Combatant == CombatantId.Opponent && opponentFloatingPlate != null)
+            {
+                opponentFloatingPlate.RefreshUnit(_boundManager.State.Opponent, "Opponent");
+            }
+
+            if (IsBattleSettingsOpen)
+            {
+                RefreshBattleInspectorStats();
+            }
+        }
+
+        private void HandleDamageDealt(DamageDealtEvent evt)
+        {
+            RefreshFromState(_boundManager?.State);
+        }
+
+        private void HandleHealApplied(HealAppliedEvent evt)
+        {
+            RefreshFromState(_boundManager?.State);
+        }
+
+        private void HandleTurnChanged(TurnChangedEvent evt)
+        {
+            RefreshFromState(_boundManager?.State);
+        }
+
+        private void HandleBattleEnded(BattleEndedEvent evt)
+        {
+            SetBattleSettingsOpen(false);
+            RefreshFromState(_boundManager?.State);
+        }
+
+        private void HandleArenaLockChanged(bool isLocked)
+        {
+            if (isLocked && arPopoverRoot != null)
+            {
+                arPopoverRoot.SetActive(false);
+            }
+        }
+
+        private void BindUiButtons()
+        {
+            if (_uiBound)
+            {
+                return;
+            }
+            _uiBound = true;
+
+            if (arPopoverButton != null) arPopoverButton.onClick.AddListener(ToggleArPopover);
+            if (battleInspectorButton != null) battleInspectorButton.onClick.AddListener(ToggleBattleInspector);
+            if (closeBattleInspectorButton != null) closeBattleInspectorButton.onClick.AddListener(HandleResumeClicked);
+            if (backdropCloseButton != null) backdropCloseButton.onClick.AddListener(HandleResumeClicked);
+            if (resumeBattleButton != null) resumeBattleButton.onClick.AddListener(HandleResumeClicked);
+            if (topLeaveQuickButton != null) topLeaveQuickButton.onClick.AddListener(PromptLeaveBattleFromTopBar);
+            if (pauseButton != null) pauseButton.onClick.AddListener(HandlePauseClicked);
+            if (openArControlsButton != null) openArControlsButton.onClick.AddListener(HandleOpenArControlsFromSettings);
+            if (rematchQuickButton != null) rematchQuickButton.onClick.AddListener(HandleRematchQuickClicked);
+            if (leaveBattleButton != null) leaveBattleButton.onClick.AddListener(HandleLeaveBattleRequested);
+            if (confirmLeaveButton != null) confirmLeaveButton.onClick.AddListener(HandleConfirmLeaveClicked);
+            if (cancelLeaveButton != null) cancelLeaveButton.onClick.AddListener(HandleCancelLeaveClicked);
+            if (arenaManager != null) arenaManager.OnArenaLockChanged += HandleArenaLockChanged;
+        }
+
+        private void UnbindUiButtons()
+        {
+            if (!_uiBound)
+            {
+                return;
+            }
+            _uiBound = false;
+
+            if (arPopoverButton != null) arPopoverButton.onClick.RemoveListener(ToggleArPopover);
+            if (battleInspectorButton != null) battleInspectorButton.onClick.RemoveListener(ToggleBattleInspector);
+            if (closeBattleInspectorButton != null) closeBattleInspectorButton.onClick.RemoveListener(HandleResumeClicked);
+            if (backdropCloseButton != null) backdropCloseButton.onClick.RemoveListener(HandleResumeClicked);
+            if (resumeBattleButton != null) resumeBattleButton.onClick.RemoveListener(HandleResumeClicked);
+            if (topLeaveQuickButton != null) topLeaveQuickButton.onClick.RemoveListener(PromptLeaveBattleFromTopBar);
+            if (pauseButton != null) pauseButton.onClick.RemoveListener(HandlePauseClicked);
+            if (openArControlsButton != null) openArControlsButton.onClick.RemoveListener(HandleOpenArControlsFromSettings);
+            if (rematchQuickButton != null) rematchQuickButton.onClick.RemoveListener(HandleRematchQuickClicked);
+            if (leaveBattleButton != null) leaveBattleButton.onClick.RemoveListener(HandleLeaveBattleRequested);
+            if (confirmLeaveButton != null) confirmLeaveButton.onClick.RemoveListener(HandleConfirmLeaveClicked);
+            if (cancelLeaveButton != null) cancelLeaveButton.onClick.RemoveListener(HandleCancelLeaveClicked);
+            if (arenaManager != null) arenaManager.OnArenaLockChanged -= HandleArenaLockChanged;
+        }
+
+        private void RestoreTimeScaleIfPaused()
+        {
+            if (_isPaused)
+            {
+                _isPaused = false;
+                Time.timeScale = _savedTimeScale > 0.01f ? _savedTimeScale : 1f;
+                if (pauseButtonText != null)
+                {
+                    pauseButtonText.text = "Pause";
+                }
+            }
+        }
+
+        private void HandleResumeClicked()
+        {
+            SetBattleSettingsOpen(false);
+        }
+
+        private void HandlePauseClicked()
+        {
+            if (!IsBattleSettingsOpen)
+            {
+                SetBattleSettingsOpen(true);
+            }
+            else
+            {
+                SetBattleSettingsOpen(false);
+            }
+        }
+
+        private void HandleOpenArControlsFromSettings()
+        {
+            SetBattleSettingsOpen(false);
+            if (arPopoverRoot != null)
+            {
+                arPopoverRoot.SetActive(true);
+            }
+        }
+
+        private void HandleRematchQuickClicked()
+        {
+            SetBattleSettingsOpen(false);
+            if (battleSession != null)
+            {
+                battleSession.RestartLastMatch();
+            }
+        }
+
+        private void HandleLeaveBattleRequested()
+        {
+            if (leaveConfirmGroup != null)
+            {
+                leaveConfirmGroup.SetActive(true);
+            }
+            else
+            {
+                HandleConfirmLeaveClicked();
+            }
+        }
+
+        private void HandleCancelLeaveClicked()
+        {
+            if (leaveConfirmGroup != null)
+            {
+                leaveConfirmGroup.SetActive(false);
+            }
+        }
+
+        private void HandleConfirmLeaveClicked()
+        {
+            SetBattleSettingsOpen(false);
+            if (battleSession != null)
+            {
+                battleSession.ReturnToSetup();
+            }
+        }
+    }
+}

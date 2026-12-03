@@ -1,0 +1,3031 @@
+using System;
+using System.Collections.Generic;
+using AAOH.AR;
+using AAOH.AR.Targeting;
+using AAOH.Data;
+using AAOH.Presentation;
+using TMPro;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace AAOH.UI.Editor
+{
+    /// <summary>
+    /// Modular UI builder constructing AAOH's responsive bronze-obsidian AR fantasy RPG interface:
+    /// - Aspect-adaptive Guild Showcase (Icon + Name always legible) & clear Battle Navigation
+    /// - Large Centered Settings / Pause Modals covering the middle of the screen cleanly
+    /// - Horizontally scrollable Bottom Spell Docks & non-clipping Selected Spell Detail Card
+    /// - World-projected AAOHFloatingUnitPlate overhead bars & Arcane Floor Runes
+    /// Preserves all sub-Canvas boundaries and EditMode/PlayMode test contracts.
+    /// </summary>
+    public static class AAOHFantasyUILayoutBuilder
+    {
+        public static readonly Color GoldTextColor = new Color(0.95f, 0.84f, 0.56f, 1f);
+        public static readonly Color MutedSlateTextColor = new Color(0.72f, 0.79f, 0.88f, 1f);
+        public static readonly Color HpBarEmeraldColor = new Color(0.18f, 0.88f, 0.44f, 1f);
+        public static readonly Color EnBarCyanColor = new Color(0.16f, 0.78f, 1.00f, 1f);
+        public static readonly Color BannerEmeraldTextColor = new Color(0.16f, 0.96f, 0.65f, 1f);
+        public static readonly Color TimerGoldColor = new Color(0.96f, 0.78f, 0.28f, 1f);
+
+        public struct BuiltSceneUiContext
+        {
+            public PreBattleSetupUI SetupUi;
+            public BattleHUDController BattleHud;
+            public ArenaHudBridge ArenaHudBridge;
+            public AAOHSetupFantasyBridge SetupFantasyBridge;
+            public AAOHBattleHudFantasyBridge BattleFantasyBridge;
+        }
+
+        public static BuiltSceneUiContext BuildFromActiveScene(
+            RectTransform safeRt,
+            Sprite fallbackWhiteSprite,
+            Sprite circleSprite,
+            TMP_FontAsset font,
+            SpellButtonUI spellSlotPrefab,
+            StatusBadgeItemUI badgePrefab,
+            FloatingCombatTextItem floatingTextPrefab,
+            ref ArenaHudBridge hudBridge)
+        {
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome = AAOHFantasyArChromeBuilder.EnsureAllChromeAssets();
+
+            SpellButtonUI refreshedSlot = CreateOrUpdateFantasySpellSlotPrefab(
+                "Assets/_AAOH/Prefabs/UI/SpellButton_Slot.prefab", chrome, circleSprite, font);
+            StatusBadgeItemUI refreshedBadge = CreateOrUpdateFantasyStatusBadgePrefab(
+                "Assets/_AAOH/Prefabs/UI/StatusBadge_Item.prefab", chrome, font);
+
+            SpellButtonUI effectiveSlot = refreshedSlot != null ? refreshedSlot : spellSlotPrefab;
+            StatusBadgeItemUI effectiveBadge = refreshedBadge != null ? refreshedBadge : badgePrefab;
+
+            var sessionCtrl = UnityEngine.Object.FindAnyObjectByType<BattleSessionController>(FindObjectsInactive.Include);
+            var arenaMgr = UnityEngine.Object.FindAnyObjectByType<ARArenaManager>(FindObjectsInactive.Include);
+            var arenaModeCtrl = UnityEngine.Object.FindAnyObjectByType<ArenaModeController>(FindObjectsInactive.Include);
+            var arenaVisuals = UnityEngine.Object.FindAnyObjectByType<ArenaVisualController>(FindObjectsInactive.Include);
+            var vfxPoolMgr = UnityEngine.Object.FindAnyObjectByType<VFXPoolManager>(FindObjectsInactive.Include);
+            var audioMgr = UnityEngine.Object.FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include);
+            var personTrackingCtrl = UnityEngine.Object.FindAnyObjectByType<ARPersonTrackingController>(FindObjectsInactive.Include);
+
+            if (arenaVisuals != null)
+            {
+                AddOrRefreshArcaneFloorRunes(arenaVisuals.PlayerAnchor, arenaVisuals.OpponentAnchor, chrome.ArcaneRuneMaterial);
+            }
+
+            Camera mainCam = Camera.main;
+            if (mainCam != null && (mainCam.clearFlags == CameraClearFlags.Skybox || mainCam.clearFlags == CameraClearFlags.SolidColor))
+            {
+                mainCam.clearFlags = CameraClearFlags.SolidColor;
+                mainCam.backgroundColor = new Color(0.05f, 0.08f, 0.13f, 1f);
+            }
+
+            CombatConfigSO combatConfig = LoadSingleAsset<CombatConfigSO>("t:CombatConfigSO");
+            SpellDatabaseSO spellDatabase = LoadSingleAsset<SpellDatabaseSO>("t:SpellDatabaseSO");
+            CombatPathConfigSO pathConfig = LoadSingleAsset<CombatPathConfigSO>("t:CombatPathConfigSO");
+            List<GuildSO> guilds = LoadSortedAssets<GuildSO>("t:GuildSO", g => g.GuildId);
+            List<TerrainSO> terrains = LoadSortedAssets<TerrainSO>("t:TerrainSO", t => t.TerrainId);
+
+            ArenaHudBridge priorBridge = hudBridge;
+            BuiltSceneUiContext built = BuildCompleteFantasyUiHierarchy(
+                safeRt,
+                chrome,
+                fallbackWhiteSprite,
+                font,
+                effectiveSlot,
+                effectiveBadge,
+                floatingTextPrefab,
+                combatConfig,
+                spellDatabase,
+                pathConfig,
+                guilds,
+                terrains,
+                sessionCtrl,
+                arenaMgr,
+                arenaModeCtrl,
+                arenaVisuals,
+                vfxPoolMgr,
+                audioMgr,
+                personTrackingCtrl);
+
+            if (priorBridge != null && priorBridge.gameObject != built.ArenaHudBridge.gameObject)
+            {
+                UnityEngine.Object.DestroyImmediate(priorBridge);
+            }
+
+            hudBridge = built.ArenaHudBridge;
+            return built;
+        }
+
+        private static T LoadSingleAsset<T>(string filter) where T : UnityEngine.Object
+        {
+            string[] guids = AssetDatabase.FindAssets(filter, new[] { "Assets/_AAOH" });
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+                if (asset != null)
+                {
+                    return asset;
+                }
+            }
+            return null;
+        }
+
+        private static List<T> LoadSortedAssets<T>(string filter, Func<T, string> keySelector) where T : UnityEngine.Object
+        {
+            var result = new List<T>();
+            string[] guids = AssetDatabase.FindAssets(filter, new[] { "Assets/_AAOH" });
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+                T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+                if (asset != null)
+                {
+                    result.Add(asset);
+                }
+            }
+
+            result.Sort((a, b) => string.CompareOrdinal(keySelector(a), keySelector(b)));
+            return result;
+        }
+
+        public static void AddOrRefreshArcaneFloorRunes(
+            Transform playerAnchor,
+            Transform opponentAnchor,
+            Material runeMaterial)
+        {
+            if (runeMaterial == null)
+            {
+                return;
+            }
+
+            CreateOrUpdateAnchorRune(playerAnchor, "PlayerArcaneRune", 1.35f, new Color(0.62f, 0.86f, 1.00f, 0.85f), runeMaterial);
+            CreateOrUpdateAnchorRune(opponentAnchor, "OpponentArcaneRune", 1.15f, new Color(1.00f, 0.68f, 0.34f, 0.80f), runeMaterial);
+        }
+
+        private static void CreateOrUpdateAnchorRune(
+            Transform anchor,
+            string childName,
+            float diameterMeters,
+            Color tint,
+            Material mat)
+        {
+            if (anchor == null)
+            {
+                return;
+            }
+
+            Transform existing = anchor.Find(childName);
+            GameObject runeGo = existing != null
+                ? existing.gameObject
+                : GameObject.CreatePrimitive(PrimitiveType.Quad);
+
+            runeGo.name = childName;
+            runeGo.transform.SetParent(anchor, false);
+            runeGo.transform.localPosition = new Vector3(0f, 0.018f, 0f);
+            runeGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            runeGo.transform.localScale = new Vector3(diameterMeters, diameterMeters, 1f);
+
+            if (runeGo.TryGetComponent(out Collider col))
+            {
+                UnityEngine.Object.DestroyImmediate(col);
+            }
+
+            if (runeGo.TryGetComponent(out Renderer renderer))
+            {
+                renderer.sharedMaterial = mat;
+                renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                renderer.receiveShadows = false;
+                var mpb = new MaterialPropertyBlock();
+                renderer.GetPropertyBlock(mpb);
+                mpb.SetColor("_BaseColor", tint);
+                mpb.SetColor("_Color", tint);
+                renderer.SetPropertyBlock(mpb);
+            }
+        }
+
+        public static SpellButtonUI CreateOrUpdateFantasySpellSlotPrefab(
+            string prefabPath,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            Sprite radialMaskSprite,
+            TMP_FontAsset font)
+        {
+            var root = new GameObject(
+                "SpellButton_Slot",
+                typeof(RectTransform),
+                typeof(LayoutElement),
+                typeof(CanvasGroup),
+                typeof(Image),
+                typeof(SpellButtonUI));
+
+            var rt = root.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(136f, 168f);
+
+            var le = root.GetComponent<LayoutElement>();
+            le.minWidth = 136f;
+            le.minHeight = 168f;
+            le.preferredWidth = 136f;
+            le.preferredHeight = 168f;
+
+            var bg = root.GetComponent<Image>();
+            bg.sprite = chrome.SpellCardFrame;
+            bg.type = Image.Type.Sliced;
+            bg.color = Color.white;
+            bg.raycastTarget = true;
+
+            var selectedGo = CreateUiChild("SelectedHighlight", rt, typeof(Image));
+            StretchFull(selectedGo, 0f);
+            var selectedImg = selectedGo.GetComponent<Image>();
+            selectedImg.sprite = chrome.SpellCardSelectedFrame;
+            selectedImg.type = Image.Type.Sliced;
+            selectedImg.color = Color.white;
+            selectedImg.raycastTarget = false;
+            selectedImg.enabled = false;
+
+            var accentGo = CreateUiChild("ElementAccentBar", rt, typeof(Image));
+            var accentRt = accentGo.GetComponent<RectTransform>();
+            accentRt.anchorMin = new Vector2(0.06f, 1f);
+            accentRt.anchorMax = new Vector2(0.94f, 1f);
+            accentRt.pivot = new Vector2(0.5f, 1f);
+            accentRt.anchoredPosition = new Vector2(0f, -5f);
+            accentRt.sizeDelta = new Vector2(0f, 5f);
+            var accentImg = accentGo.GetComponent<Image>();
+            accentImg.color = Color.cyan;
+            accentImg.raycastTarget = false;
+
+            var iconGo = CreateUiChild("SpellIcon", rt, typeof(Image));
+            var iconRt = iconGo.GetComponent<RectTransform>();
+            iconRt.anchorMin = new Vector2(0.5f, 1f);
+            iconRt.anchorMax = new Vector2(0.5f, 1f);
+            iconRt.pivot = new Vector2(0.5f, 1f);
+            iconRt.anchoredPosition = new Vector2(0f, -13f);
+            iconRt.sizeDelta = new Vector2(102f, 94f);
+            var iconImg = iconGo.GetComponent<Image>();
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+
+            var dotGo = CreateUiChild("ReadyIndicator", rt, typeof(Image));
+            var dotRt = dotGo.GetComponent<RectTransform>();
+            dotRt.anchorMin = new Vector2(1f, 1f);
+            dotRt.anchorMax = new Vector2(1f, 1f);
+            dotRt.pivot = new Vector2(1f, 1f);
+            dotRt.anchoredPosition = new Vector2(-4f, -4f);
+            dotRt.sizeDelta = new Vector2(20f, 20f);
+            var dotImg = dotGo.GetComponent<Image>();
+            dotImg.sprite = chrome.ReadyDotIcon;
+            dotImg.raycastTarget = false;
+            dotImg.enabled = false;
+
+            TMP_Text nameTxt = CreateLabel(
+                "SpellNameText", rt, font, "Fireball", 16f, FontStyles.Bold,
+                Color.white, TextAlignmentOptions.Center, raycast: false);
+            var nameRt = nameTxt.rectTransform;
+            nameRt.anchorMin = new Vector2(0.06f, 0f);
+            nameRt.anchorMax = new Vector2(0.94f, 0f);
+            nameRt.pivot = new Vector2(0.5f, 0f);
+            nameRt.anchoredPosition = new Vector2(0f, 26f);
+            nameRt.sizeDelta = new Vector2(0f, 26f);
+            nameTxt.enableAutoSizing = true;
+            nameTxt.fontSizeMin = 11f;
+            nameTxt.fontSizeMax = 16f;
+            nameTxt.textWrappingMode = TextWrappingModes.NoWrap;
+            nameTxt.overflowMode = TextOverflowModes.Ellipsis;
+
+            TMP_Text costTxt = CreateLabel(
+                "EnergyCostText", rt, font, "25 EN", 14f, FontStyles.Bold,
+                EnBarCyanColor, TextAlignmentOptions.Center, raycast: false);
+            var costRt = costTxt.rectTransform;
+            costRt.anchorMin = new Vector2(0.06f, 0f);
+            costRt.anchorMax = new Vector2(0.94f, 0f);
+            costRt.pivot = new Vector2(0.5f, 0f);
+            costRt.anchoredPosition = new Vector2(0f, 6f);
+            costRt.sizeDelta = new Vector2(0f, 20f);
+            costTxt.enableAutoSizing = true;
+            costTxt.fontSizeMin = 10f;
+            costTxt.fontSizeMax = 14f;
+
+            var radialGo = CreateUiChild("RadialCooldownOverlay", rt, typeof(Image));
+            StretchFull(radialGo, 6f);
+            var radialImg = radialGo.GetComponent<Image>();
+            radialImg.sprite = radialMaskSprite;
+            radialImg.color = new Color(0.03f, 0.05f, 0.09f, 0.78f);
+            radialImg.type = Image.Type.Filled;
+            radialImg.fillMethod = Image.FillMethod.Radial360;
+            radialImg.fillOrigin = (int)Image.Origin360.Top;
+            radialImg.fillClockwise = false;
+            radialImg.fillAmount = 0f;
+            radialImg.enabled = false;
+            radialImg.raycastTarget = false;
+
+            TMP_Text cdTxt = CreateLabel(
+                "CooldownCounterText", rt, font, string.Empty, 40f, FontStyles.Bold,
+                GoldTextColor, TextAlignmentOptions.Center, raycast: false);
+            StretchFull(cdTxt.gameObject, 0f);
+            cdTxt.enabled = false;
+
+            TMP_Text stateBadge = CreateLabel(
+                "StateBadgeText", rt, font, string.Empty, 13f, FontStyles.Bold,
+                new Color(1f, 0.78f, 0.28f, 1f), TextAlignmentOptions.TopRight, raycast: false);
+            var sbRt = stateBadge.rectTransform;
+            sbRt.anchorMin = new Vector2(0.10f, 0.70f);
+            sbRt.anchorMax = new Vector2(0.92f, 0.92f);
+            sbRt.offsetMin = Vector2.zero;
+            sbRt.offsetMax = Vector2.zero;
+            stateBadge.enabled = false;
+
+            var slot = root.GetComponent<SpellButtonUI>();
+            var so = new SerializedObject(slot);
+            so.FindProperty("backgroundImage").objectReferenceValue = bg;
+            so.FindProperty("accentBarImage").objectReferenceValue = accentImg;
+            so.FindProperty("spellIconImage").objectReferenceValue = iconImg;
+            so.FindProperty("radialCooldownOverlay").objectReferenceValue = radialImg;
+            so.FindProperty("buttonCanvasGroup").objectReferenceValue = root.GetComponent<CanvasGroup>();
+            so.FindProperty("spellNameText").objectReferenceValue = nameTxt;
+            so.FindProperty("energyCostText").objectReferenceValue = costTxt;
+            so.FindProperty("cooldownCounterText").objectReferenceValue = cdTxt;
+            so.FindProperty("stateBadgeText").objectReferenceValue = stateBadge;
+            so.FindProperty("readyIndicatorImage").objectReferenceValue = dotImg;
+            so.FindProperty("selectedHighlightImage").objectReferenceValue = selectedImg;
+            so.FindProperty("targetWidthPx").floatValue = 136f;
+            so.FindProperty("targetHeightPx").floatValue = 168f;
+            so.FindProperty("affordableColor").colorValue = Color.white;
+            so.FindProperty("unavailableColor").colorValue = new Color(0.55f, 0.58f, 0.64f, 0.90f);
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            UnityEngine.Object.DestroyImmediate(root);
+            return AssetDatabase.LoadAssetAtPath<SpellButtonUI>(prefabPath);
+        }
+
+        public static StatusBadgeItemUI CreateOrUpdateFantasyStatusBadgePrefab(
+            string prefabPath,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font)
+        {
+            var root = new GameObject(
+                "StatusBadge_Item",
+                typeof(RectTransform),
+                typeof(LayoutElement),
+                typeof(Image),
+                typeof(StatusBadgeItemUI));
+
+            var rt = root.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(148f, 38f);
+            var le = root.GetComponent<LayoutElement>();
+            le.minWidth = 128f;
+            le.minHeight = 38f;
+            le.preferredHeight = 38f;
+
+            var bg = root.GetComponent<Image>();
+            bg.sprite = chrome.TopBadgeBacking;
+            bg.type = Image.Type.Sliced;
+            bg.color = new Color(0.86f, 0.86f, 0.92f, 0.92f);
+            bg.raycastTarget = false;
+
+            var iconGo = CreateUiChild("StatusIcon", rt, typeof(Image));
+            var iconRt = iconGo.GetComponent<RectTransform>();
+            iconRt.anchorMin = new Vector2(0f, 0.5f);
+            iconRt.anchorMax = new Vector2(0f, 0.5f);
+            iconRt.pivot = new Vector2(0f, 0.5f);
+            iconRt.anchoredPosition = new Vector2(6f, 0f);
+            iconRt.sizeDelta = new Vector2(26f, 26f);
+            var iconImg = iconGo.GetComponent<Image>();
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+
+            TMP_Text labelTxt = CreateLabel(
+                "LabelText", rt, font, "Burn x2", 14f, FontStyles.Bold,
+                Color.white, TextAlignmentOptions.Left, raycast: false);
+            var labelRt = labelTxt.rectTransform;
+            labelRt.anchorMin = new Vector2(0f, 0f);
+            labelRt.anchorMax = new Vector2(0.72f, 1f);
+            labelRt.offsetMin = new Vector2(36f, 2f);
+            labelRt.offsetMax = new Vector2(-2f, -2f);
+            labelTxt.enableAutoSizing = true;
+            labelTxt.fontSizeMin = 10f;
+            labelTxt.fontSizeMax = 14f;
+
+            TMP_Text durTxt = CreateLabel(
+                "DurationText", rt, font, "3t", 14f, FontStyles.Bold,
+                GoldTextColor, TextAlignmentOptions.Right, raycast: false);
+            var durRt = durTxt.rectTransform;
+            durRt.anchorMin = new Vector2(0.72f, 0f);
+            durRt.anchorMax = new Vector2(1f, 1f);
+            durRt.offsetMin = new Vector2(0f, 2f);
+            durRt.offsetMax = new Vector2(-8f, -2f);
+
+            var badge = root.GetComponent<StatusBadgeItemUI>();
+            var so = new SerializedObject(badge);
+            so.FindProperty("backgroundImage").objectReferenceValue = bg;
+            so.FindProperty("iconImage").objectReferenceValue = iconImg;
+            so.FindProperty("labelText").objectReferenceValue = labelTxt;
+            so.FindProperty("durationText").objectReferenceValue = durTxt;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            UnityEngine.Object.DestroyImmediate(root);
+            return AssetDatabase.LoadAssetAtPath<StatusBadgeItemUI>(prefabPath);
+        }
+
+        public static BuiltSceneUiContext BuildCompleteFantasyUiHierarchy(
+            RectTransform safeRt,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            Sprite fallbackWhiteSprite,
+            TMP_FontAsset font,
+            SpellButtonUI spellSlotPrefab,
+            StatusBadgeItemUI badgePrefab,
+            FloatingCombatTextItem floatingTextPrefab,
+            CombatConfigSO combatConfig,
+            SpellDatabaseSO spellDatabase,
+            CombatPathConfigSO pathConfig,
+            List<GuildSO> guilds,
+            List<TerrainSO> terrains,
+            BattleSessionController sessionCtrl,
+            ARArenaManager arenaMgr,
+            ArenaModeController arenaModeCtrl,
+            ArenaVisualController arenaVisuals,
+            VFXPoolManager vfxPoolMgr,
+            AudioManager audioMgr,
+            ARPersonTrackingController personTrackingCtrl)
+        {
+            BuiltSceneUiContext ctx = default;
+
+            var responsiveLayout = safeRt.gameObject.AddComponent<AAOHFantasyResponsiveLayout>();
+
+            // 1. StaticModalCanvas (Top-most interactive modal & setup overlay canvas, order = 25)
+            RectTransform staticModalRt = CreatePanelRect("StaticModalCanvas", safeRt);
+            AttachSubCanvas(staticModalRt.gameObject, interactive: true, overrideSorting: true, sortingOrder: 25);
+
+            // Direct child PreBattleSetupPanel (preserves test lookup cleanly)
+            PreBattleSetupUI setupUi = BuildFantasyPreBattleSetupPanel(
+                staticModalRt, chrome, font, spellSlotPrefab,
+                combatConfig, spellDatabase, pathConfig, guilds, terrains,
+                out AAOHSetupFantasyBridge setupFantasyBridge,
+                out RectTransform setupTopBarRt,
+                out RectTransform setupSettingsModalRt,
+                out RectTransform quickNavBarRt,
+                out RectTransform setupDockRt,
+                out RectTransform setupDetailCardRt,
+                out HorizontalLayoutGroup previewTrackLayout,
+                out Button setupCompassBtn);
+
+            // Direct child BattleResultModal (preserves test lookup cleanly)
+            BattleResultModalUI modalUi = BuildFantasyBattleResultModal(staticModalRt, chrome, font);
+
+            // Hold-to-inspect Elevated Spell Tooltip Card during active battle
+            SpellTooltipPanel tooltipPanel = BuildFantasySpellTooltipCard(
+                staticModalRt, chrome, font, out RectTransform tooltipCardRt);
+
+            // 2. BattleHUDPanel container (houses the 4 battle sub-canvases toggled cleanly by BattleHUDController)
+            RectTransform hudPanelRt = CreatePanelRect("BattleHUDPanel", safeRt);
+            var battleHud = hudPanelRt.gameObject.AddComponent<BattleHUDController>();
+
+            // 2a. StaticHudBackgroundCanvas (NON-interactive subtle ambient lip)
+            RectTransform staticHudBgRt = CreatePanelRect("StaticHudBackgroundCanvas", hudPanelRt);
+            AttachSubCanvas(staticHudBgRt.gameObject, interactive: false, overrideSorting: true, sortingOrder: 10);
+            BuildStaticHudDecor(staticHudBgRt);
+
+            // 2b. DynamicVitalsCanvas (Interactive vitals, floating plates, top bar, centered Battle Settings Modal)
+            RectTransform dynamicVitalsRt = CreatePanelRect("DynamicVitalsCanvas", hudPanelRt);
+            AttachSubCanvas(dynamicVitalsRt.gameObject, interactive: true, overrideSorting: true, sortingOrder: 15);
+
+            BuildBattleDynamicHud(
+                dynamicVitalsRt,
+                chrome,
+                font,
+                badgePrefab,
+                out RectTransform battleTopStripRt,
+                out Image battlePlayerEmblemImg,
+                out TMP_Text pHeader,
+                out Slider pHpSlider,
+                out TMP_Text pHpTxt,
+                out TMP_Text pShdTxt,
+                out Slider pEnSlider,
+                out TMP_Text pEnTxt,
+                out StatusBadgeBarUI pStatusBar,
+                out TMP_Text oHeader,
+                out Slider oHpSlider,
+                out TMP_Text oHpTxt,
+                out TMP_Text oShdTxt,
+                out Slider oEnSlider,
+                out TMP_Text oEnTxt,
+                out StatusBadgeBarUI oStatusBar,
+                out TMP_Text turnBannerTxt,
+                out TMP_Text turnTimerTxt,
+                out Image turnTimerFillImg,
+                out Image terrainBadgeImg,
+                out TMP_Text terrainLabelTxt,
+                out Button pacingToggleBtn,
+                out TMP_Text pacingToggleTxt,
+                out AAOHFloatingUnitPlate playerPlate,
+                out AAOHFloatingUnitPlate opponentPlate,
+                out Button battleCompassBtn,
+                out Button battleGearBtn,
+                out Button battleTopLeaveBtn,
+                out GameObject battleBackdropDimmer,
+                out Button battleBackdropCloseBtn,
+                out GameObject battleSettingsModal,
+                out RectTransform battleSettingsModalRt,
+                out Button closeBattleModalBtn,
+                out TMP_Text battleModalHeaderTxt,
+                out TMP_Text battleModalBodyTxt,
+                out Image modalPlayerIcon,
+                out TMP_Text modalPlayerDetails,
+                out Image modalOppIcon,
+                out TMP_Text modalOppDetails,
+                out Image modalTerrainImg,
+                out TMP_Text modalTerrainDetails,
+                out Button resumeBattleBtn,
+                out Button pauseBtn,
+                out TMP_Text pauseBtnTxt,
+                out Button openArFromSettingsBtn,
+                out Button rematchQuickBtn,
+                out Button leaveBattleBtn,
+                out GameObject leaveConfirmGroup,
+                out Button confirmLeaveBtn,
+                out Button cancelLeaveBtn);
+
+            // 2c. BottomMoveListPanel (Interactive Horizontal ScrollRect Spell Dock, sortingOrder = 20)
+            SpellBarController spellBar = BuildHorizontalSpellDock(
+                hudPanelRt,
+                "BottomMoveListPanel",
+                chrome,
+                font,
+                spellSlotPrefab,
+                interactiveCanvas: true,
+                overrideSorting: true,
+                sortingOrder: 20,
+                out RectTransform bottomDockRt,
+                out HorizontalLayoutGroup battleTrackLayout);
+
+            // 2d. FloatingCombatTextLayer (NON-interactive pooled popups canvas, sortingOrder = 22)
+            RectTransform fctRt = CreatePanelRect("FloatingCombatTextLayer", hudPanelRt);
+            AttachSubCanvas(fctRt.gameObject, interactive: false, overrideSorting: true, sortingOrder: 22);
+            var fctPool = BuildFloatingTextPool(fctRt, floatingTextPrefab);
+
+            // 3. Shared AR Placement & Tracking Popover Strip (on StaticModalCanvas so works in BOTH Setup & Battle)
+            ArenaHudBridge arenaHudBridge = BuildSharedArPopoverControls(
+                staticModalRt,
+                chrome,
+                font,
+                arenaMgr,
+                arenaModeCtrl,
+                arenaVisuals,
+                vfxPoolMgr,
+                personTrackingCtrl,
+                sessionCtrl,
+                out GameObject arPopoverRoot);
+
+            // 4. Wire BattleHUDController SerializedFields
+            var hudSo = new SerializedObject(battleHud);
+            hudSo.FindProperty("playerHeaderText").objectReferenceValue = pHeader;
+            hudSo.FindProperty("playerHealthBar").objectReferenceValue = pHpSlider;
+            hudSo.FindProperty("playerHealthText").objectReferenceValue = pHpTxt;
+            hudSo.FindProperty("playerShieldText").objectReferenceValue = pShdTxt;
+            hudSo.FindProperty("playerEnergyBar").objectReferenceValue = pEnSlider;
+            hudSo.FindProperty("playerEnergyText").objectReferenceValue = pEnTxt;
+            hudSo.FindProperty("playerStatusBar").objectReferenceValue = pStatusBar;
+            hudSo.FindProperty("opponentHeaderText").objectReferenceValue = oHeader;
+            hudSo.FindProperty("opponentHealthBar").objectReferenceValue = oHpSlider;
+            hudSo.FindProperty("opponentHealthText").objectReferenceValue = oHpTxt;
+            hudSo.FindProperty("opponentShieldText").objectReferenceValue = oShdTxt;
+            hudSo.FindProperty("opponentEnergyBar").objectReferenceValue = oEnSlider;
+            hudSo.FindProperty("opponentEnergyText").objectReferenceValue = oEnTxt;
+            hudSo.FindProperty("opponentStatusBar").objectReferenceValue = oStatusBar;
+            hudSo.FindProperty("turnBannerText").objectReferenceValue = turnBannerTxt;
+            hudSo.FindProperty("turnTimerText").objectReferenceValue = turnTimerTxt;
+            hudSo.FindProperty("turnTimerFillImage").objectReferenceValue = turnTimerFillImg;
+            hudSo.FindProperty("terrainBadgeColor").objectReferenceValue = terrainBadgeImg;
+            hudSo.FindProperty("terrainLabelText").objectReferenceValue = terrainLabelTxt;
+            hudSo.FindProperty("pacingToggleButton").objectReferenceValue = pacingToggleBtn;
+            hudSo.FindProperty("pacingToggleText").objectReferenceValue = pacingToggleTxt;
+            hudSo.FindProperty("spellBar").objectReferenceValue = spellBar;
+            hudSo.FindProperty("floatingTextPool").objectReferenceValue = fctPool;
+            hudSo.FindProperty("resultModal").objectReferenceValue = modalUi;
+            hudSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var barTooltipSo = new SerializedObject(spellBar);
+            barTooltipSo.FindProperty("tooltipPanel").objectReferenceValue = tooltipPanel;
+            barTooltipSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // 5. Wire AAOHBattleHudFantasyBridge on BattleHUDPanel
+            var battleBridge = hudPanelRt.gameObject.AddComponent<AAOHBattleHudFantasyBridge>();
+            var bbSo = new SerializedObject(battleBridge);
+            bbSo.FindProperty("battleSession").objectReferenceValue = sessionCtrl;
+            bbSo.FindProperty("arenaVisuals").objectReferenceValue = arenaVisuals;
+            bbSo.FindProperty("arenaModeController").objectReferenceValue = arenaModeCtrl;
+            bbSo.FindProperty("arenaManager").objectReferenceValue = arenaMgr;
+            bbSo.FindProperty("playerGuildEmblemImage").objectReferenceValue = battlePlayerEmblemImg;
+            bbSo.FindProperty("playerFloatingPlate").objectReferenceValue = playerPlate;
+            bbSo.FindProperty("opponentFloatingPlate").objectReferenceValue = opponentPlate;
+            bbSo.FindProperty("arPopoverButton").objectReferenceValue = battleCompassBtn;
+            bbSo.FindProperty("arPopoverRoot").objectReferenceValue = arPopoverRoot;
+            bbSo.FindProperty("battleInspectorButton").objectReferenceValue = battleGearBtn;
+            bbSo.FindProperty("battleModalBackdropDimmer").objectReferenceValue = battleBackdropDimmer;
+            bbSo.FindProperty("battleInspectorDrawer").objectReferenceValue = battleSettingsModal;
+            bbSo.FindProperty("closeBattleInspectorButton").objectReferenceValue = closeBattleModalBtn;
+            bbSo.FindProperty("backdropCloseButton").objectReferenceValue = battleBackdropCloseBtn;
+            bbSo.FindProperty("battleInspectorHeaderText").objectReferenceValue = battleModalHeaderTxt;
+            bbSo.FindProperty("battleInspectorBodyText").objectReferenceValue = battleModalBodyTxt;
+            bbSo.FindProperty("modalPlayerGuildIcon").objectReferenceValue = modalPlayerIcon;
+            bbSo.FindProperty("modalPlayerDetailsText").objectReferenceValue = modalPlayerDetails;
+            bbSo.FindProperty("modalOpponentGuildIcon").objectReferenceValue = modalOppIcon;
+            bbSo.FindProperty("modalOpponentDetailsText").objectReferenceValue = modalOppDetails;
+            bbSo.FindProperty("modalTerrainBannerImage").objectReferenceValue = modalTerrainImg;
+            bbSo.FindProperty("modalTerrainDetailsText").objectReferenceValue = modalTerrainDetails;
+            bbSo.FindProperty("topLeaveQuickButton").objectReferenceValue = battleTopLeaveBtn;
+            bbSo.FindProperty("resumeBattleButton").objectReferenceValue = resumeBattleBtn;
+            bbSo.FindProperty("pauseButton").objectReferenceValue = pauseBtn;
+            bbSo.FindProperty("pauseButtonText").objectReferenceValue = pauseBtnTxt;
+            bbSo.FindProperty("openArControlsButton").objectReferenceValue = openArFromSettingsBtn;
+            bbSo.FindProperty("rematchQuickButton").objectReferenceValue = rematchQuickBtn;
+            bbSo.FindProperty("leaveBattleButton").objectReferenceValue = leaveBattleBtn;
+            bbSo.FindProperty("leaveConfirmGroup").objectReferenceValue = leaveConfirmGroup;
+            bbSo.FindProperty("confirmLeaveButton").objectReferenceValue = confirmLeaveBtn;
+            bbSo.FindProperty("cancelLeaveButton").objectReferenceValue = cancelLeaveBtn;
+            bbSo.ApplyModifiedPropertiesWithoutUndo();
+
+            if (setupCompassBtn != null && arPopoverRoot != null)
+            {
+                UnityEditor.Events.UnityEventTools.AddPersistentListener(
+                    setupCompassBtn.onClick,
+                    battleBridge.ToggleArPopover);
+            }
+
+            // 6. Wire AAOHFantasyResponsiveLayout cleanly
+            var rlSo = new SerializedObject(responsiveLayout);
+            rlSo.FindProperty("rootRect").objectReferenceValue = safeRt;
+            rlSo.FindProperty("topHudStrip").objectReferenceValue = battleTopStripRt;
+            rlSo.FindProperty("setupTopBarRect").objectReferenceValue = setupTopBarRt;
+            rlSo.FindProperty("setupSettingsModalRect").objectReferenceValue = setupSettingsModalRt;
+            rlSo.FindProperty("battleSettingsModalRect").objectReferenceValue = battleSettingsModalRt;
+            rlSo.FindProperty("quickSetupNavBarRect").objectReferenceValue = quickNavBarRt;
+            rlSo.FindProperty("setupSpellDockRect").objectReferenceValue = setupDockRt;
+            rlSo.FindProperty("bottomSpellDockRect").objectReferenceValue = bottomDockRt;
+            rlSo.FindProperty("setupDetailCardRect").objectReferenceValue = setupDetailCardRt;
+            rlSo.FindProperty("tooltipDetailCardRect").objectReferenceValue = tooltipCardRt;
+            rlSo.FindProperty("spellTrackLayout").objectReferenceValue = battleTrackLayout;
+            rlSo.FindProperty("previewTrackLayout").objectReferenceValue = previewTrackLayout;
+            rlSo.ApplyModifiedPropertiesWithoutUndo();
+
+            hudPanelRt.gameObject.SetActive(false);
+
+            ctx.SetupUi = setupUi;
+            ctx.BattleHud = battleHud;
+            ctx.ArenaHudBridge = arenaHudBridge;
+            ctx.SetupFantasyBridge = setupFantasyBridge;
+            ctx.BattleFantasyBridge = battleBridge;
+            return ctx;
+        }
+
+        private static PreBattleSetupUI BuildFantasyPreBattleSetupPanel(
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            SpellButtonUI spellSlotPrefab,
+            CombatConfigSO combatConfig,
+            SpellDatabaseSO spellDatabase,
+            CombatPathConfigSO pathConfig,
+            List<GuildSO> guilds,
+            List<TerrainSO> terrains,
+            out AAOHSetupFantasyBridge setupFantasyBridge,
+            out RectTransform setupTopBarRt,
+            out RectTransform setupSettingsModalRt,
+            out RectTransform quickNavBarRt,
+            out RectTransform setupDockRt,
+            out RectTransform centerCardRt,
+            out HorizontalLayoutGroup previewTrackLayout,
+            out Button setupCompassBtn)
+        {
+            RectTransform setupRt = CreatePanelRect("PreBattleSetupPanel", parent);
+            var canvasGroup = setupRt.gameObject.AddComponent<CanvasGroup>();
+            var setupUi = setupRt.gameObject.AddComponent<PreBattleSetupUI>();
+            setupFantasyBridge = setupRt.gameObject.AddComponent<AAOHSetupFantasyBridge>();
+
+            // A. TOP BAR
+            var topBarGo = CreateUiChild("SetupTopBar", setupRt);
+            setupTopBarRt = topBarGo.GetComponent<RectTransform>();
+            setupTopBarRt.anchorMin = new Vector2(0f, 1f);
+            setupTopBarRt.anchorMax = new Vector2(1f, 1f);
+            setupTopBarRt.pivot = new Vector2(0.5f, 1f);
+            setupTopBarRt.anchoredPosition = Vector2.zero;
+            setupTopBarRt.sizeDelta = new Vector2(0f, 118f);
+
+            BuildTopLeftPlayerBadge(
+                setupTopBarRt, "SetupTopLeftBadge", chrome, font,
+                out Image topPlayerIcon,
+                out TMP_Text topPlayerName,
+                out Image topHpFill,
+                out TMP_Text topHpTxt,
+                out Image topEnFill,
+                out TMP_Text topEnTxt);
+
+            TMP_Text topStatusTxt = BuildTopCenterHexBanner(setupTopBarRt, "SetupStatusHexBanner", chrome, font, "AR DUEL READY");
+
+            BuildTopRightMedallionButtons(
+                setupTopBarRt, "SetupTopRightButtons", chrome, font,
+                includeQuickLeaveButton: false,
+                out setupCompassBtn,
+                out Button setupGearBtn,
+                out _);
+
+            // B. COMPACT SELECTED SPELL DETAIL CARD (Clean height, optional dismiss, sits ABOVE Quick Nav Bar!)
+            var centerCardGo = CreateUiChild("SetupSelectedSpellCard", setupRt, typeof(Image));
+            centerCardRt = centerCardGo.GetComponent<RectTransform>();
+            centerCardRt.anchorMin = new Vector2(0.5f, 0f);
+            centerCardRt.anchorMax = new Vector2(0.5f, 0f);
+            centerCardRt.pivot = new Vector2(0.5f, 0f);
+            centerCardRt.anchoredPosition = new Vector2(0f, 326f);
+            centerCardRt.sizeDelta = new Vector2(440f, 316f);
+            var centerBg = centerCardGo.GetComponent<Image>();
+            centerBg.sprite = chrome.DetailCardFrame;
+            centerBg.type = Image.Type.Sliced;
+            centerBg.color = Color.white;
+            centerBg.raycastTarget = true;
+
+            Button dismissSpellCardBtn = BuildSmallChromeButton(
+                "DismissSpellCardButton", centerCardRt, chrome.DiamondButtonFrame, font, "X", MutedSlateTextColor, 34f, 34f);
+            var dscRt = dismissSpellCardBtn.GetComponent<RectTransform>();
+            dscRt.anchorMin = new Vector2(1f, 1f);
+            dscRt.anchorMax = new Vector2(1f, 1f);
+            dscRt.pivot = new Vector2(1f, 1f);
+            dscRt.anchoredPosition = new Vector2(-10f, -10f);
+
+            var iconHolderGo = CreateUiChild("CenterSpellIconFrame", centerCardRt, typeof(Image));
+            var iconHolderRt = iconHolderGo.GetComponent<RectTransform>();
+            iconHolderRt.anchorMin = new Vector2(0.5f, 1f);
+            iconHolderRt.anchorMax = new Vector2(0.5f, 1f);
+            iconHolderRt.pivot = new Vector2(0.5f, 0.5f);
+            iconHolderRt.anchoredPosition = new Vector2(0f, -4f);
+            iconHolderRt.sizeDelta = new Vector2(88f, 88f);
+            var holderBg = iconHolderGo.GetComponent<Image>();
+            holderBg.sprite = chrome.SpellCardFrame;
+            holderBg.type = Image.Type.Sliced;
+            holderBg.raycastTarget = false;
+
+            var centerAccentGo = CreateUiChild("CenterSpellAccentBar", iconHolderRt, typeof(Image));
+            var cAccRt = centerAccentGo.GetComponent<RectTransform>();
+            cAccRt.anchorMin = new Vector2(0.08f, 1f);
+            cAccRt.anchorMax = new Vector2(0.92f, 1f);
+            cAccRt.pivot = new Vector2(0.5f, 1f);
+            cAccRt.anchoredPosition = new Vector2(0f, -5f);
+            cAccRt.sizeDelta = new Vector2(0f, 5f);
+            var centerSpellAccentBar = centerAccentGo.GetComponent<Image>();
+            centerSpellAccentBar.raycastTarget = false;
+
+            var centerIconGo = CreateUiChild("CenterSpellIcon", iconHolderRt, typeof(Image));
+            StretchFull(centerIconGo, 9f);
+            var centerSpellIcon = centerIconGo.GetComponent<Image>();
+            centerSpellIcon.preserveAspect = true;
+            centerSpellIcon.raycastTarget = false;
+
+            var detailBodyGo = CreateUiChild("DetailCardBody", centerCardRt, typeof(VerticalLayoutGroup));
+            var detailBodyRt = detailBodyGo.GetComponent<RectTransform>();
+            detailBodyRt.anchorMin = Vector2.zero;
+            detailBodyRt.anchorMax = Vector2.one;
+            detailBodyRt.offsetMin = new Vector2(24f, 16f);
+            detailBodyRt.offsetMax = new Vector2(-24f, -52f);
+            var detailVlg = detailBodyGo.GetComponent<VerticalLayoutGroup>();
+            detailVlg.spacing = 6f;
+            detailVlg.childControlWidth = true;
+            detailVlg.childControlHeight = false;
+
+            TMP_Text centerSpellName = CreateLabel("CenterSpellName", detailBodyRt, font, "ELECTRIC BULLET", 22f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            centerSpellName.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
+            centerSpellName.enableAutoSizing = true;
+            centerSpellName.fontSizeMin = 14f;
+            centerSpellName.fontSizeMax = 22f;
+
+            TMP_Text centerSpellDesc = CreateLabel("CenterSpellDescription", detailBodyRt, font, "0 CD poke; +10% Crit Chance.", 15f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Center, false);
+            centerSpellDesc.gameObject.AddComponent<LayoutElement>().preferredHeight = 52f;
+            centerSpellDesc.enableAutoSizing = true;
+            centerSpellDesc.fontSizeMin = 12f;
+            centerSpellDesc.fontSizeMax = 15f;
+
+            BuildIconStatRow("CenterCostRow", detailBodyRt, chrome.OrbIcon, font, "Cost: 15 EN", out TMP_Text centerCostTxt);
+            BuildIconStatRow("CenterCooldownRow", detailBodyRt, chrome.HourglassIcon, font, "Cooldown: None", out TMP_Text centerCdTxt);
+            TMP_Text centerPowerTxt = CreateLabel("CenterPowerText", detailBodyRt, font, "Power: 85 DMG", 15f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            centerPowerTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
+
+            TMP_Text battleBeginCaption = CreateLabel("VsOpponentCaption", detailBodyRt, font, "VS AQUA", 13f, FontStyles.Bold, MutedSlateTextColor, TextAlignmentOptions.Center, false);
+            battleBeginCaption.gameObject.AddComponent<LayoutElement>().preferredHeight = 18f;
+
+            // C. ALWAYS-VISIBLE QUICK GUILD SHOWCASE + START BATTLE / SETTINGS BAR (Any Aspect!)
+            BuildQuickSetupNavigationBar(
+                setupRt, chrome, font,
+                out quickNavBarRt,
+                out Image quickGuildIconImg,
+                out TMP_Text quickGuildNameTxt,
+                out TMP_Text quickGuildTraitTxt,
+                out Button quickPrevGuildBtn,
+                out Button quickNextGuildBtn,
+                out Button quickOpenSettingsBtn,
+                out Button quickStartBattleBtn);
+
+            // D. BOTTOM HORIZONTALLY SCROLLABLE PREVIEW SPELL DOCK
+            SpellBarController previewSpellBar = BuildHorizontalSpellDock(
+                setupRt,
+                "SetupSpellPreviewDock",
+                chrome,
+                font,
+                spellSlotPrefab,
+                interactiveCanvas: false,
+                overrideSorting: false,
+                sortingOrder: 0,
+                out setupDockRt,
+                out previewTrackLayout);
+
+            // E. LARGE CENTERED SETTINGS & MATCH CONFIGURATION MODAL (Opened via Settings Button!)
+            var dimmerGo = CreateUiChild("SetupModalBackdrop", setupRt, typeof(Image), typeof(Button));
+            StretchFull(dimmerGo, 0f);
+            var dimmerImg = dimmerGo.GetComponent<Image>();
+            dimmerImg.color = new Color(0.02f, 0.04f, 0.07f, 0.64f);
+            dimmerImg.raycastTarget = true;
+            var backdropCloseBtn = dimmerGo.GetComponent<Button>();
+            backdropCloseBtn.transition = Selectable.Transition.None;
+
+            var modalGo = CreateUiChild("SetupSettingsModal", setupRt, typeof(Image));
+            setupSettingsModalRt = modalGo.GetComponent<RectTransform>();
+            setupSettingsModalRt.anchorMin = new Vector2(0.5f, 0.5f);
+            setupSettingsModalRt.anchorMax = new Vector2(0.5f, 0.5f);
+            setupSettingsModalRt.pivot = new Vector2(0.5f, 0.5f);
+            setupSettingsModalRt.anchoredPosition = new Vector2(0f, 0f);
+            setupSettingsModalRt.sizeDelta = new Vector2(1280f, 740f);
+            var modalBg = modalGo.GetComponent<Image>();
+            modalBg.sprite = chrome.ObsidianPanelFrame;
+            modalBg.type = Image.Type.Sliced;
+            modalBg.raycastTarget = true;
+
+            var crestGo = CreateUiChild("ModalStarCrest", setupSettingsModalRt, typeof(Image));
+            var crestRt = crestGo.GetComponent<RectTransform>();
+            crestRt.anchorMin = new Vector2(0.5f, 1f);
+            crestRt.anchorMax = new Vector2(0.5f, 1f);
+            crestRt.pivot = new Vector2(0.5f, 0.5f);
+            crestRt.anchoredPosition = new Vector2(0f, -2f);
+            crestRt.sizeDelta = new Vector2(104f, 66f);
+            var crestImg = crestGo.GetComponent<Image>();
+            crestImg.sprite = chrome.StarCrestMedallion;
+            crestImg.raycastTarget = false;
+
+            // Modal Header Strip
+            var modalHeaderGo = CreateUiChild("ModalHeader", setupSettingsModalRt);
+            var mhRt = modalHeaderGo.GetComponent<RectTransform>();
+            mhRt.anchorMin = new Vector2(0f, 1f);
+            mhRt.anchorMax = new Vector2(1f, 1f);
+            mhRt.pivot = new Vector2(0.5f, 1f);
+            mhRt.offsetMin = new Vector2(28f, -72f);
+            mhRt.offsetMax = new Vector2(-28f, -18f);
+
+            TMP_Text modalTitleTxt = CreateLabel("ModalTitle", mhRt, font, "ARENA & MATCH SETTINGS", 26f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var mtRt = modalTitleTxt.rectTransform;
+            mtRt.anchorMin = new Vector2(0f, 0f);
+            mtRt.anchorMax = new Vector2(0.84f, 1f);
+            mtRt.offsetMin = Vector2.zero;
+            mtRt.offsetMax = Vector2.zero;
+            modalTitleTxt.enableAutoSizing = true;
+            modalTitleTxt.fontSizeMin = 18f;
+            modalTitleTxt.fontSizeMax = 28f;
+
+            Button closeInspectorBtn = BuildSmallChromeButton("CloseSettingsButton", mhRt, chrome.DiamondButtonFrame, font, "X", Color.white, 50f, 50f);
+            var clRt = closeInspectorBtn.GetComponent<RectTransform>();
+            clRt.anchorMin = new Vector2(1f, 0.5f);
+            clRt.anchorMax = new Vector2(1f, 0.5f);
+            clRt.pivot = new Vector2(1f, 0.5f);
+            clRt.anchoredPosition = Vector2.zero;
+
+            // Vertical ScrollRect Body inside Centered Modal (guarantees zero clipping at ANY aspect ratio!)
+            var scrollGo = CreateUiChild("ModalScrollBody", setupSettingsModalRt, typeof(ScrollRect));
+            var scrollRt = scrollGo.GetComponent<RectTransform>();
+            scrollRt.anchorMin = Vector2.zero;
+            scrollRt.anchorMax = Vector2.one;
+            scrollRt.offsetMin = new Vector2(24f, 102f);
+            scrollRt.offsetMax = new Vector2(-24f, -78f);
+
+            var vpGo = CreateUiChild("Viewport", scrollRt, typeof(Image), typeof(RectMask2D));
+            StretchFull(vpGo, 0f);
+            var vpImg = vpGo.GetComponent<Image>();
+            vpImg.color = new Color(0f, 0f, 0f, 0.004f);
+
+            var bodyContentGo = CreateUiChild("Content", vpGo.transform, typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            var bcRt = bodyContentGo.GetComponent<RectTransform>();
+            bcRt.anchorMin = new Vector2(0f, 1f);
+            bcRt.anchorMax = new Vector2(1f, 1f);
+            bcRt.pivot = new Vector2(0.5f, 1f);
+            bcRt.anchoredPosition = Vector2.zero;
+            bcRt.sizeDelta = new Vector2(0f, 640f);
+
+            var bodyVlg = bodyContentGo.GetComponent<VerticalLayoutGroup>();
+            bodyVlg.padding = new RectOffset(6, 6, 4, 8);
+            bodyVlg.spacing = 14f;
+            bodyVlg.childControlWidth = true;
+            bodyVlg.childControlHeight = false;
+            bodyVlg.childForceExpandWidth = true;
+            bodyVlg.childForceExpandHeight = false;
+
+            var bcFitter = bodyContentGo.GetComponent<ContentSizeFitter>();
+            bcFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            bcFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var modalScroll = scrollGo.GetComponent<ScrollRect>();
+            modalScroll.horizontal = false;
+            modalScroll.vertical = true;
+            modalScroll.scrollSensitivity = 36f;
+            modalScroll.viewport = vpGo.GetComponent<RectTransform>();
+            modalScroll.content = bcRt;
+
+            // --- Modal Section 1: GUILD SELECTION SHOWCASE CARD (Big Icon + Name + Trait + Affinities) ---
+            var guildCardGo = CreateUiChild("GuildSelectionCard", bcRt, typeof(Image), typeof(HorizontalLayoutGroup));
+            guildCardGo.AddComponent<LayoutElement>().preferredHeight = 148f;
+            var guildCardImg = guildCardGo.GetComponent<Image>();
+            guildCardImg.sprite = chrome.TopBadgeBacking;
+            guildCardImg.type = Image.Type.Sliced;
+            var gcHlg = guildCardGo.GetComponent<HorizontalLayoutGroup>();
+            gcHlg.padding = new RectOffset(14, 14, 12, 12);
+            gcHlg.spacing = 14f;
+            gcHlg.childAlignment = TextAnchor.MiddleCenter;
+            gcHlg.childControlWidth = true;
+            gcHlg.childControlHeight = false;
+            gcHlg.childForceExpandWidth = false;
+
+            Button prevGuildBtn = BuildFixedChromeButton("PrevGuildButton", guildCardGo.transform, chrome.DiamondButtonFrame, font, "<", GoldTextColor, 60f, 64f);
+
+            // Square Bronze Emblem + Icon (Aspect-locked square so Guild Icon ALWAYS fits cleanly!)
+            BuildFixedSquareEmblemSlot("ModalGuildEmblemBox", guildCardGo.transform, chrome, 108f, out Image guildIconImg, out Image guildAccentImg);
+
+            var guildInfoCol = CreateUiChild("GuildDetailsColumn", guildCardGo.transform, typeof(VerticalLayoutGroup));
+            var giLe = guildInfoCol.AddComponent<LayoutElement>();
+            giLe.minWidth = 220f;
+            giLe.flexibleWidth = 1f;
+            giLe.preferredHeight = 124f;
+            var giVlg = guildInfoCol.GetComponent<VerticalLayoutGroup>();
+            giVlg.spacing = 4f;
+            giVlg.childControlWidth = true;
+            giVlg.childControlHeight = false;
+
+            var guildHeaderStrip = CreateUiChild("GuildTitleRow", guildInfoCol.transform, typeof(HorizontalLayoutGroup));
+            guildHeaderStrip.AddComponent<LayoutElement>().preferredHeight = 38f;
+            var ghsHlg = guildHeaderStrip.GetComponent<HorizontalLayoutGroup>();
+            ghsHlg.spacing = 10f;
+            ghsHlg.childAlignment = TextAnchor.MiddleLeft;
+            ghsHlg.childControlWidth = true;
+            ghsHlg.childControlHeight = true;
+            ghsHlg.childForceExpandWidth = false;
+
+            TMP_Text guildNameTxt = CreateLabel("GuildNameText", guildHeaderStrip.transform, font, "Magma", 28f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
+            var gnLe = guildNameTxt.gameObject.AddComponent<LayoutElement>();
+            gnLe.minWidth = 120f;
+            gnLe.flexibleWidth = 1f;
+            guildNameTxt.enableAutoSizing = true;
+            guildNameTxt.fontSizeMin = 18f;
+            guildNameTxt.fontSizeMax = 28f;
+            guildNameTxt.textWrappingMode = TextWrappingModes.NoWrap;
+
+            TMP_Text inspHeaderTxt = CreateLabel("InspectorHeaderText", guildHeaderStrip.transform, font, "MAGMA • BALANCED", 16f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Right, false);
+            var ihLe = inspHeaderTxt.gameObject.AddComponent<LayoutElement>();
+            ihLe.minWidth = 140f;
+            ihLe.preferredWidth = 240f;
+            inspHeaderTxt.enableAutoSizing = true;
+            inspHeaderTxt.fontSizeMin = 12f;
+            inspHeaderTxt.fontSizeMax = 17f;
+
+            TMP_Text guildTraitTxt = CreateLabel("GuildTraitText", guildInfoCol.transform, font, "Molten Core: +15% Fire/Earth DMG", 15f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Left, false);
+            guildTraitTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            guildTraitTxt.enableAutoSizing = true;
+            guildTraitTxt.fontSizeMin = 11f;
+            guildTraitTxt.fontSizeMax = 15f;
+
+            var affRowGo = CreateUiChild("AffinityRow", guildInfoCol.transform, typeof(HorizontalLayoutGroup));
+            affRowGo.AddComponent<LayoutElement>().preferredHeight = 36f;
+            var affHlg = affRowGo.GetComponent<HorizontalLayoutGroup>();
+            affHlg.spacing = 10f;
+            affHlg.childAlignment = TextAnchor.MiddleLeft;
+            affHlg.childControlWidth = false;
+            affHlg.childControlHeight = false;
+
+            TMP_Text affLbl = CreateLabel("AffinitiesLbl", affRowGo.transform, font, "Affinities:", 13f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            affLbl.gameObject.AddComponent<LayoutElement>().preferredWidth = 82f;
+            affLbl.gameObject.GetComponent<LayoutElement>().preferredHeight = 32f;
+
+            var affRings = new Image[3];
+            var affCodes = new TMP_Text[3];
+            for (int i = 0; i < 3; i++)
+            {
+                var orbGo = CreateUiChild($"AffinityMedallion_{i}", affRowGo.transform, typeof(Image));
+                orbGo.GetComponent<RectTransform>().sizeDelta = new Vector2(36f, 36f);
+                orbGo.AddComponent<LayoutElement>().preferredWidth = 36f;
+                orbGo.GetComponent<LayoutElement>().preferredHeight = 36f;
+                var orbFill = orbGo.GetComponent<Image>();
+                orbFill.sprite = chrome.EmblemMask;
+                orbFill.color = new Color(0.22f, 0.72f, 0.98f, 1f);
+                orbFill.raycastTarget = false;
+
+                var ringOverlay = CreateUiChild("Ring", orbGo.transform, typeof(Image));
+                StretchFull(ringOverlay, -2f);
+                var ringImg = ringOverlay.GetComponent<Image>();
+                ringImg.sprite = chrome.EmblemRing;
+                ringImg.raycastTarget = false;
+
+                TMP_Text codeTxt = CreateLabel("Code", orbGo.transform, font, "WTR", 10f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+                StretchFull(codeTxt.gameObject, 0f);
+                affRings[i] = orbFill;
+                affCodes[i] = codeTxt;
+            }
+
+            Button nextGuildBtn = BuildFixedChromeButton("NextGuildButton", guildCardGo.transform, chrome.DiamondButtonFrame, font, ">", GoldTextColor, 60f, 64f);
+
+            // --- Modal Section 2: COMBAT PATH & REAL COMPUTED STATS ---
+            var statsCardGo = CreateUiChild("PathAndStatsCard", bcRt, typeof(Image), typeof(VerticalLayoutGroup));
+            statsCardGo.AddComponent<LayoutElement>().preferredHeight = 192f;
+            var statsCardBg = statsCardGo.GetComponent<Image>();
+            statsCardBg.sprite = chrome.TopBadgeBacking;
+            statsCardBg.type = Image.Type.Sliced;
+            var scVlg = statsCardGo.GetComponent<VerticalLayoutGroup>();
+            scVlg.padding = new RectOffset(16, 16, 12, 12);
+            scVlg.spacing = 10f;
+            scVlg.childControlWidth = true;
+            scVlg.childControlHeight = false;
+
+            var pathRowGo = CreateUiChild("PathSelectorRow", statsCardGo.transform, typeof(HorizontalLayoutGroup));
+            pathRowGo.AddComponent<LayoutElement>().preferredHeight = 46f;
+            var pathHlg = pathRowGo.GetComponent<HorizontalLayoutGroup>();
+            pathHlg.spacing = 10f;
+            pathHlg.childControlWidth = true;
+            pathHlg.childControlHeight = true;
+            pathHlg.childForceExpandWidth = true;
+
+            Button aggrPathBtn = BuildFlatChromePill("AggressivePathButton", pathRowGo.transform, chrome.TopBadgeBacking, font, "AGGRESSIVE", 15f, 44f);
+            Button balPathBtn = BuildFlatChromePill("BalancedPathButton", pathRowGo.transform, chrome.TopBadgeBacking, font, "BALANCED", 15f, 44f);
+            Button defPathBtn = BuildFlatChromePill("DefensivePathButton", pathRowGo.transform, chrome.TopBadgeBacking, font, "DEFENSIVE", 15f, 44f);
+
+            TMP_Text pathDescTxt = CreateLabel("PathDescriptionText", statsCardGo.transform, font, "+5% Max HP, +5% ATK, +5% DEF, +5 EN/turn", 14f, FontStyles.Italic, MutedSlateTextColor, TextAlignmentOptions.Center, false);
+            pathDescTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
+
+            // Fixed-prefix + Flexible-track resource bars (NEVER squash!)
+            var barsRowGo = CreateUiChild("ResourceBarsRow", statsCardGo.transform, typeof(HorizontalLayoutGroup));
+            barsRowGo.AddComponent<LayoutElement>().preferredHeight = 28f;
+            var brHlg = barsRowGo.GetComponent<HorizontalLayoutGroup>();
+            brHlg.spacing = 16f;
+            brHlg.childControlWidth = true;
+            brHlg.childControlHeight = true;
+            brHlg.childForceExpandWidth = true;
+
+            BuildInspectorResourceBar("InspectorHpBar", barsRowGo.transform, chrome, font, "HP:", HpBarEmeraldColor, out Image inspHpFill, out TMP_Text inspHpTxt);
+            BuildInspectorResourceBar("InspectorEnBar", barsRowGo.transform, chrome, font, "EN:", EnBarCyanColor, out Image inspEnFill, out TMP_Text inspEnTxt);
+
+            var statsNumsRow = CreateUiChild("StatsNumbersRow", statsCardGo.transform, typeof(HorizontalLayoutGroup));
+            statsNumsRow.AddComponent<LayoutElement>().preferredHeight = 38f;
+            var snHlg = statsNumsRow.GetComponent<HorizontalLayoutGroup>();
+            snHlg.spacing = 16f;
+            snHlg.childControlWidth = true;
+            snHlg.childControlHeight = true;
+            snHlg.childForceExpandWidth = true;
+
+            TMP_Text statsLeftTxt = CreateLabel("StatsLeftText", statsNumsRow.transform, font, "ATK: 105   •   SPD: 100", 16f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            TMP_Text statsRightTxt = CreateLabel("StatsRightText", statsNumsRow.transform, font, "DEF: 52   •   CRIT: 10%", 16f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, false);
+
+            // --- Modal Section 3: ARENA TERRAIN & OPPONENT / PACING ---
+            var arenaCardGo = CreateUiChild("ArenaTerrainCard", bcRt, typeof(Image), typeof(HorizontalLayoutGroup));
+            arenaCardGo.AddComponent<LayoutElement>().preferredHeight = 132f;
+            arenaCardGo.GetComponent<Image>().sprite = chrome.TopBadgeBacking;
+            arenaCardGo.GetComponent<Image>().type = Image.Type.Sliced;
+            var acHlg = arenaCardGo.GetComponent<HorizontalLayoutGroup>();
+            acHlg.padding = new RectOffset(14, 14, 12, 12);
+            acHlg.spacing = 12f;
+            acHlg.childAlignment = TextAnchor.MiddleCenter;
+            acHlg.childControlWidth = true;
+            acHlg.childControlHeight = false;
+            acHlg.childForceExpandWidth = false;
+
+            Button prevTerrBtn = BuildFixedChromeButton("PrevTerrainButton", arenaCardGo.transform, chrome.DiamondButtonFrame, font, "<", GoldTextColor, 54f, 60f);
+
+            var terrThumbGo = CreateUiChild("TerrainBanner", arenaCardGo.transform, typeof(Image));
+            var ttLe = terrThumbGo.AddComponent<LayoutElement>();
+            ttLe.minWidth = 176f;
+            ttLe.preferredWidth = 216f;
+            ttLe.preferredHeight = 104f;
+            var terrainThumbImg = terrThumbGo.GetComponent<Image>();
+            terrainThumbImg.preserveAspect = true;
+            terrainThumbImg.raycastTarget = false;
+
+            var terrTextCol = CreateUiChild("TerrainTextCol", arenaCardGo.transform, typeof(VerticalLayoutGroup));
+            var ttcLe = terrTextCol.AddComponent<LayoutElement>();
+            ttcLe.minWidth = 180f;
+            ttcLe.flexibleWidth = 1f;
+            ttcLe.preferredHeight = 104f;
+            terrTextCol.GetComponent<VerticalLayoutGroup>().spacing = 6f;
+
+            TMP_Text terrNameTxt = CreateLabel("TerrainNameText", terrTextCol.transform, font, "Volcanic Ruins", 22f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
+            terrNameTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
+            TMP_Text terrModTxt = CreateLabel("TerrainModifiersText", terrTextCol.transform, font, "+20% Magma | -15% Aqua", 15f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Left, false);
+            terrModTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 56f;
+            terrModTxt.enableAutoSizing = true;
+            terrModTxt.fontSizeMin = 12f;
+            terrModTxt.fontSizeMax = 15f;
+
+            Button nextTerrBtn = BuildFixedChromeButton("NextTerrainButton", arenaCardGo.transform, chrome.DiamondButtonFrame, font, ">", GoldTextColor, 54f, 60f);
+
+            // Opponent & Mode Card
+            var enemyModeGo = CreateUiChild("OpponentAndModeCard", bcRt, typeof(Image), typeof(HorizontalLayoutGroup));
+            enemyModeGo.AddComponent<LayoutElement>().preferredHeight = 104f;
+            enemyModeGo.GetComponent<Image>().sprite = chrome.TopBadgeBacking;
+            enemyModeGo.GetComponent<Image>().type = Image.Type.Sliced;
+            var emHlg = enemyModeGo.GetComponent<HorizontalLayoutGroup>();
+            emHlg.padding = new RectOffset(14, 14, 12, 12);
+            emHlg.spacing = 12f;
+            emHlg.childAlignment = TextAnchor.MiddleLeft;
+            emHlg.childControlWidth = true;
+            emHlg.childControlHeight = false;
+            emHlg.childForceExpandWidth = false;
+
+            BuildFixedSquareEmblemSlot("ModalOpponentEmblemBox", enemyModeGo.transform, chrome, 76f, out Image modalOppIcon, out _);
+
+            var oppTextCol = CreateUiChild("OpponentTextCol", enemyModeGo.transform, typeof(VerticalLayoutGroup));
+            var otcLe = oppTextCol.AddComponent<LayoutElement>();
+            otcLe.minWidth = 160f;
+            otcLe.flexibleWidth = 1f;
+            otcLe.preferredHeight = 76f;
+            oppTextCol.GetComponent<VerticalLayoutGroup>().spacing = 4f;
+
+            TMP_Text oppSummaryTxt = CreateLabel("OpponentSummaryText", oppTextCol.transform, font, "VS: Magma (Aggressive)", 19f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            oppSummaryTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
+            oppSummaryTxt.enableAutoSizing = true;
+            oppSummaryTxt.fontSizeMin = 14f;
+            oppSummaryTxt.fontSizeMax = 20f;
+
+            TMP_Text modalOppNameTxt = CreateLabel("ModalOpponentDetail", oppTextCol.transform, font, "Magma (Aggressive)", 14f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Left, false);
+            modalOppNameTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 24f;
+
+            Button swapEnemyBtn = BuildFixedOrangeActionButton("SwapEnemyButton", enemyModeGo.transform, chrome, font, "SWAP ENEMY", 190f, 56f);
+            Button pacingBtn = BuildFixedChromePill("SetupPacingButton", enemyModeGo.transform, chrome.TopBadgeBacking, font, "Mode: Turn-Based", 14f, 196f, 56f);
+            TMP_Text pacingTxt = pacingBtn.GetComponentInChildren<TMP_Text>();
+
+            // Sticky Modal Footer Row ("VIEW ARENA" + "START BATTLE")
+            var modalFooterGo = CreateUiChild("ModalFooterRow", setupSettingsModalRt, typeof(HorizontalLayoutGroup));
+            var mfRt = modalFooterGo.GetComponent<RectTransform>();
+            mfRt.anchorMin = new Vector2(0f, 0f);
+            mfRt.anchorMax = new Vector2(1f, 0f);
+            mfRt.pivot = new Vector2(0.5f, 0f);
+            mfRt.offsetMin = new Vector2(24f, 16f);
+            mfRt.offsetMax = new Vector2(-24f, 88f);
+            var mfHlg = modalFooterGo.GetComponent<HorizontalLayoutGroup>();
+            mfHlg.spacing = 14f;
+            mfHlg.childControlWidth = true;
+            mfHlg.childControlHeight = true;
+            mfHlg.childForceExpandWidth = false;
+
+            Button viewArenaFooterBtn = BuildFlatChromePill("ViewArenaButton", modalFooterGo.transform, chrome.TopBadgeBacking, font, "VIEW ARENA", 17f, 64f);
+            viewArenaFooterBtn.gameObject.GetComponent<LayoutElement>().flexibleWidth = 0.45f;
+
+            Button startBattleBtn = BuildEmeraldRunicButton("StartBattleButton", modalFooterGo.transform, chrome, font, "START BATTLE", 68f);
+            startBattleBtn.gameObject.GetComponent<LayoutElement>().flexibleWidth = 1f;
+
+            // Wire PreBattleSetupUI SerializedFields
+            var setupSo = new SerializedObject(setupUi);
+            setupSo.FindProperty("canvasGroup").objectReferenceValue = canvasGroup;
+            setupSo.FindProperty("combatConfig").objectReferenceValue = combatConfig;
+            setupSo.FindProperty("spellDatabase").objectReferenceValue = spellDatabase;
+            setupSo.FindProperty("pathConfig").objectReferenceValue = pathConfig;
+            SerializedProperty guildsProp = setupSo.FindProperty("guilds");
+            guildsProp.arraySize = guilds.Count;
+            for (int i = 0; i < guilds.Count; i++)
+            {
+                guildsProp.GetArrayElementAtIndex(i).objectReferenceValue = guilds[i];
+            }
+            SerializedProperty terrainsProp = setupSo.FindProperty("terrains");
+            terrainsProp.arraySize = terrains.Count;
+            for (int i = 0; i < terrains.Count; i++)
+            {
+                terrainsProp.GetArrayElementAtIndex(i).objectReferenceValue = terrains[i];
+            }
+            setupSo.FindProperty("previousGuildButton").objectReferenceValue = prevGuildBtn;
+            setupSo.FindProperty("nextGuildButton").objectReferenceValue = nextGuildBtn;
+            setupSo.FindProperty("guildIconImage").objectReferenceValue = guildIconImg;
+            setupSo.FindProperty("guildAccentImage").objectReferenceValue = guildAccentImg;
+            setupSo.FindProperty("guildNameText").objectReferenceValue = guildNameTxt;
+            setupSo.FindProperty("guildTraitText").objectReferenceValue = guildTraitTxt;
+            setupSo.FindProperty("aggressivePathButton").objectReferenceValue = aggrPathBtn;
+            setupSo.FindProperty("balancedPathButton").objectReferenceValue = balPathBtn;
+            setupSo.FindProperty("defensivePathButton").objectReferenceValue = defPathBtn;
+            setupSo.FindProperty("pathDescriptionText").objectReferenceValue = pathDescTxt;
+            setupSo.FindProperty("previousTerrainButton").objectReferenceValue = prevTerrBtn;
+            setupSo.FindProperty("nextTerrainButton").objectReferenceValue = nextTerrBtn;
+            setupSo.FindProperty("terrainThumbnailImage").objectReferenceValue = terrainThumbImg;
+            setupSo.FindProperty("terrainNameText").objectReferenceValue = terrNameTxt;
+            setupSo.FindProperty("terrainModifiersText").objectReferenceValue = terrModTxt;
+            setupSo.FindProperty("cycleOpponentButton").objectReferenceValue = swapEnemyBtn;
+            setupSo.FindProperty("opponentSummaryText").objectReferenceValue = oppSummaryTxt;
+            setupSo.FindProperty("pacingModeButton").objectReferenceValue = pacingBtn;
+            setupSo.FindProperty("pacingModeText").objectReferenceValue = pacingTxt;
+            setupSo.FindProperty("loadoutPreviewBar").objectReferenceValue = previewSpellBar;
+            setupSo.FindProperty("startBattleButton").objectReferenceValue = startBattleBtn;
+            setupSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Wire AAOHSetupFantasyBridge SerializedFields
+            var sfbSo = new SerializedObject(setupFantasyBridge);
+            sfbSo.FindProperty("setupUI").objectReferenceValue = setupUi;
+            sfbSo.FindProperty("previewSpellBar").objectReferenceValue = previewSpellBar;
+            sfbSo.FindProperty("modalBackdropDimmer").objectReferenceValue = dimmerGo;
+            sfbSo.FindProperty("inspectorCardRoot").objectReferenceValue = modalGo;
+            sfbSo.FindProperty("toggleInspectorButton").objectReferenceValue = setupGearBtn;
+            sfbSo.FindProperty("closeInspectorButton").objectReferenceValue = closeInspectorBtn;
+            sfbSo.FindProperty("modalStartBattleButton").objectReferenceValue = viewArenaFooterBtn != null ? null : startBattleBtn; // startBattleBtn already calls PreBattleSetupUI; viewArena closes modal cleanly
+            sfbSo.FindProperty("backdropCloseButton").objectReferenceValue = backdropCloseBtn;
+            sfbSo.FindProperty("startInspectorExpanded").boolValue = false;
+            sfbSo.FindProperty("quickGuildIconImage").objectReferenceValue = quickGuildIconImg;
+            sfbSo.FindProperty("quickGuildNameText").objectReferenceValue = quickGuildNameTxt;
+            sfbSo.FindProperty("quickGuildTraitText").objectReferenceValue = quickGuildTraitTxt;
+            sfbSo.FindProperty("quickPrevGuildButton").objectReferenceValue = quickPrevGuildBtn;
+            sfbSo.FindProperty("quickNextGuildButton").objectReferenceValue = quickNextGuildBtn;
+            sfbSo.FindProperty("quickOpenSettingsButton").objectReferenceValue = quickOpenSettingsBtn;
+            sfbSo.FindProperty("quickStartBattleButton").objectReferenceValue = quickStartBattleBtn;
+            sfbSo.FindProperty("topPlayerEmblemImage").objectReferenceValue = topPlayerIcon;
+            sfbSo.FindProperty("topPlayerNameText").objectReferenceValue = topPlayerName;
+            sfbSo.FindProperty("topPlayerHpFill").objectReferenceValue = topHpFill;
+            sfbSo.FindProperty("topPlayerHpText").objectReferenceValue = topHpTxt;
+            sfbSo.FindProperty("topPlayerEnFill").objectReferenceValue = topEnFill;
+            sfbSo.FindProperty("topPlayerEnText").objectReferenceValue = topEnTxt;
+            sfbSo.FindProperty("topStatusBannerText").objectReferenceValue = topStatusTxt;
+            sfbSo.FindProperty("inspectorHeaderText").objectReferenceValue = inspHeaderTxt;
+            sfbSo.FindProperty("inspectorSubheaderText").objectReferenceValue = guildTraitTxt;
+            sfbSo.FindProperty("inspectorHpFill").objectReferenceValue = inspHpFill;
+            sfbSo.FindProperty("inspectorHpText").objectReferenceValue = inspHpTxt;
+            sfbSo.FindProperty("inspectorEnFill").objectReferenceValue = inspEnFill;
+            sfbSo.FindProperty("inspectorEnText").objectReferenceValue = inspEnTxt;
+            SerializedProperty affRingProp = sfbSo.FindProperty("affinityRingImages");
+            affRingProp.arraySize = affRings.Length;
+            SerializedProperty affCodeProp = sfbSo.FindProperty("affinityCodeTexts");
+            affCodeProp.arraySize = affCodes.Length;
+            for (int i = 0; i < affRings.Length; i++)
+            {
+                affRingProp.GetArrayElementAtIndex(i).objectReferenceValue = affRings[i];
+                affCodeProp.GetArrayElementAtIndex(i).objectReferenceValue = affCodes[i];
+            }
+            sfbSo.FindProperty("inspectorStatsLeftText").objectReferenceValue = statsLeftTxt;
+            sfbSo.FindProperty("inspectorStatsRightText").objectReferenceValue = statsRightTxt;
+            sfbSo.FindProperty("modalOpponentIconImage").objectReferenceValue = modalOppIcon;
+            sfbSo.FindProperty("modalOpponentNameText").objectReferenceValue = modalOppNameTxt;
+            sfbSo.FindProperty("centerSpellCardRoot").objectReferenceValue = centerCardGo;
+            sfbSo.FindProperty("dismissSpellCardButton").objectReferenceValue = dismissSpellCardBtn;
+            sfbSo.FindProperty("centerSpellIconImage").objectReferenceValue = centerSpellIcon;
+            sfbSo.FindProperty("centerSpellAccentBar").objectReferenceValue = centerSpellAccentBar;
+            sfbSo.FindProperty("centerSpellNameText").objectReferenceValue = centerSpellName;
+            sfbSo.FindProperty("centerSpellDescText").objectReferenceValue = centerSpellDesc;
+            sfbSo.FindProperty("centerSpellCostText").objectReferenceValue = centerCostTxt;
+            sfbSo.FindProperty("centerSpellCooldownText").objectReferenceValue = centerCdTxt;
+            sfbSo.FindProperty("centerSpellPowerText").objectReferenceValue = centerPowerTxt;
+            sfbSo.FindProperty("startBannerCaptionText").objectReferenceValue = battleBeginCaption;
+
+            Button[] triggerButtons =
+            {
+                prevGuildBtn, nextGuildBtn, aggrPathBtn, balPathBtn, defPathBtn,
+                prevTerrBtn, nextTerrBtn, swapEnemyBtn, pacingBtn
+            };
+            SerializedProperty trigProp = sfbSo.FindProperty("selectorTriggerButtons");
+            trigProp.arraySize = triggerButtons.Length;
+            for (int i = 0; i < triggerButtons.Length; i++)
+            {
+                trigProp.GetArrayElementAtIndex(i).objectReferenceValue = triggerButtons[i];
+            }
+            sfbSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // View Arena button inside modal cleanly closes modal
+            UnityEditor.Events.UnityEventTools.AddPersistentListener(
+                viewArenaFooterBtn.onClick,
+                setupFantasyBridge.ToggleInspectorExpanded);
+
+            modalGo.SetActive(false);
+            dimmerGo.SetActive(false);
+            return setupUi;
+        }
+
+        private static void BuildQuickSetupNavigationBar(
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            out RectTransform barRt,
+            out Image guildIconImg,
+            out TMP_Text guildNameTxt,
+            out TMP_Text guildTraitTxt,
+            out Button prevGuildBtn,
+            out Button nextGuildBtn,
+            out Button settingsBtn,
+            out Button startBtn)
+        {
+            var barGo = CreateUiChild("SetupQuickNavBar", parent, typeof(Image), typeof(HorizontalLayoutGroup));
+            barRt = barGo.GetComponent<RectTransform>();
+            barRt.anchorMin = new Vector2(0f, 0f);
+            barRt.anchorMax = new Vector2(1f, 0f);
+            barRt.pivot = new Vector2(0.5f, 0f);
+            barRt.offsetMin = new Vector2(24f, 224f);
+            barRt.offsetMax = new Vector2(-24f, 308f);
+
+            var bg = barGo.GetComponent<Image>();
+            bg.sprite = chrome.TopBadgeBacking;
+            bg.type = Image.Type.Sliced;
+
+            var hlg = barGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(12, 12, 8, 8);
+            hlg.spacing = 10f;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+
+            prevGuildBtn = BuildFixedChromeButton("QuickPrevGuildBtn", barRt, chrome.DiamondButtonFrame, font, "<", GoldTextColor, 54f, 58f);
+
+            BuildFixedSquareEmblemSlot("QuickGuildEmblemSlot", barRt, chrome, 64f, out guildIconImg, out _);
+
+            var textCol = CreateUiChild("QuickGuildTextCol", barRt, typeof(VerticalLayoutGroup));
+            var tcLe = textCol.AddComponent<LayoutElement>();
+            tcLe.minWidth = 120f;
+            tcLe.flexibleWidth = 1f;
+            var tcVlg = textCol.GetComponent<VerticalLayoutGroup>();
+            tcVlg.spacing = 2f;
+            tcVlg.childControlWidth = true;
+            tcVlg.childControlHeight = false;
+
+            guildNameTxt = CreateLabel("QuickGuildName", textCol.transform, font, "Magma", 22f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
+            guildNameTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 32f;
+            guildNameTxt.enableAutoSizing = true;
+            guildNameTxt.fontSizeMin = 15f;
+            guildNameTxt.fontSizeMax = 24f;
+            guildNameTxt.textWrappingMode = TextWrappingModes.NoWrap;
+
+            guildTraitTxt = CreateLabel("QuickGuildTrait", textCol.transform, font, "Balanced • Molten Core", 13f, FontStyles.Normal, GoldTextColor, TextAlignmentOptions.Left, false);
+            guildTraitTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 20f;
+            guildTraitTxt.enableAutoSizing = true;
+            guildTraitTxt.fontSizeMin = 10f;
+            guildTraitTxt.fontSizeMax = 14f;
+            guildTraitTxt.textWrappingMode = TextWrappingModes.NoWrap;
+
+            nextGuildBtn = BuildFixedChromeButton("QuickNextGuildBtn", barRt, chrome.DiamondButtonFrame, font, ">", GoldTextColor, 54f, 58f);
+
+            settingsBtn = BuildFixedChromePill("QuickSettingsBtn", barRt, chrome.TopBadgeBacking, font, "SETTINGS", 16f, 160f, 60f);
+            startBtn = BuildFixedEmeraldButton("QuickStartBattleBtn", barRt, chrome, font, "START BATTLE", 232f, 64f);
+        }
+
+        private static void BuildStaticHudDecor(RectTransform staticHudBgRt)
+        {
+            var topGlow = CreateUiChild("TopEdgeAmbientVignette", staticHudBgRt, typeof(Image));
+            var rt = topGlow.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(0f, 112f);
+            var img = topGlow.GetComponent<Image>();
+            img.color = new Color(0.02f, 0.04f, 0.07f, 0.25f);
+            img.raycastTarget = false;
+        }
+
+        private static void BuildBattleDynamicHud(
+            RectTransform dynamicVitalsRt,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            StatusBadgeItemUI badgePrefab,
+            out RectTransform battleTopStripRt,
+            out Image battlePlayerEmblemImg,
+            out TMP_Text pHeader,
+            out Slider pHpSlider,
+            out TMP_Text pHpTxt,
+            out TMP_Text pShdTxt,
+            out Slider pEnSlider,
+            out TMP_Text pEnTxt,
+            out StatusBadgeBarUI pStatusBar,
+            out TMP_Text oHeader,
+            out Slider oHpSlider,
+            out TMP_Text oHpTxt,
+            out TMP_Text oShdTxt,
+            out Slider oEnSlider,
+            out TMP_Text oEnTxt,
+            out StatusBadgeBarUI oStatusBar,
+            out TMP_Text turnBannerTxt,
+            out TMP_Text turnTimerTxt,
+            out Image turnTimerFillImg,
+            out Image terrainBadgeImg,
+            out TMP_Text terrainLabelTxt,
+            out Button pacingToggleBtn,
+            out TMP_Text pacingToggleTxt,
+            out AAOHFloatingUnitPlate playerPlate,
+            out AAOHFloatingUnitPlate opponentPlate,
+            out Button battleCompassBtn,
+            out Button battleGearBtn,
+            out Button battleTopLeaveBtn,
+            out GameObject battleBackdropDimmer,
+            out Button battleBackdropCloseBtn,
+            out GameObject battleSettingsModal,
+            out RectTransform battleSettingsModalRt,
+            out Button closeBattleModalBtn,
+            out TMP_Text battleModalHeaderTxt,
+            out TMP_Text battleModalBodyTxt,
+            out Image modalPlayerIcon,
+            out TMP_Text modalPlayerDetails,
+            out Image modalOppIcon,
+            out TMP_Text modalOppDetails,
+            out Image modalTerrainImg,
+            out TMP_Text modalTerrainDetails,
+            out Button resumeBattleBtn,
+            out Button pauseBtn,
+            out TMP_Text pauseBtnTxt,
+            out Button openArFromSettingsBtn,
+            out Button rematchQuickBtn,
+            out Button leaveBattleBtn,
+            out GameObject leaveConfirmGroup,
+            out Button confirmLeaveBtn,
+            out Button cancelLeaveBtn)
+        {
+            var platesLayer = CreateUiChild("FloatingUnitPlatesLayer", dynamicVitalsRt);
+            StretchFull(platesLayer, 0f);
+            playerPlate = BuildFloatingUnitPlate(
+                "PlayerFloatingPlate", platesLayer.GetComponent<RectTransform>(), chrome, font,
+                "Player", new Vector2(-210f, 90f), HpBarEmeraldColor);
+            opponentPlate = BuildFloatingUnitPlate(
+                "OpponentFloatingPlate", platesLayer.GetComponent<RectTransform>(), chrome, font,
+                "Opponent", new Vector2(180f, 210f), new Color(0.95f, 0.34f, 0.24f, 1f));
+
+            var topStripGo = CreateUiChild("TopHudStrip", dynamicVitalsRt);
+            battleTopStripRt = topStripGo.GetComponent<RectTransform>();
+            battleTopStripRt.anchorMin = new Vector2(0f, 1f);
+            battleTopStripRt.anchorMax = new Vector2(1f, 1f);
+            battleTopStripRt.pivot = new Vector2(0.5f, 1f);
+            battleTopStripRt.anchoredPosition = Vector2.zero;
+            battleTopStripRt.sizeDelta = new Vector2(0f, 114f);
+
+            BuildTopLeftBattlePlayerVitalsCard(
+                dynamicVitalsRt,
+                chrome,
+                font,
+                badgePrefab,
+                out battlePlayerEmblemImg,
+                out pHeader,
+                out pHpSlider,
+                out pHpTxt,
+                out pShdTxt,
+                out pEnSlider,
+                out pEnTxt,
+                out pStatusBar);
+
+            turnBannerTxt = BuildTopCenterHexBanner(dynamicVitalsRt, "TurnHeaderBanner", chrome, font, "AR BATTLE ACTIVE");
+
+            var timerTrackGo = CreateUiChild("TurnTimerTrack", dynamicVitalsRt, typeof(Image));
+            var timerTrackRt = timerTrackGo.GetComponent<RectTransform>();
+            timerTrackRt.anchorMin = new Vector2(0.5f, 1f);
+            timerTrackRt.anchorMax = new Vector2(0.5f, 1f);
+            timerTrackRt.pivot = new Vector2(0.5f, 1f);
+            timerTrackRt.anchoredPosition = new Vector2(0f, -54f);
+            timerTrackRt.sizeDelta = new Vector2(248f, 9f);
+            var tTrackImg = timerTrackGo.GetComponent<Image>();
+            tTrackImg.sprite = chrome.BarTrack;
+            tTrackImg.type = Image.Type.Sliced;
+            tTrackImg.raycastTarget = false;
+
+            var timerFillGo = CreateUiChild("TurnTimerFill", timerTrackRt, typeof(Image));
+            StretchFull(timerFillGo, 1f);
+            turnTimerFillImg = timerFillGo.GetComponent<Image>();
+            turnTimerFillImg.sprite = chrome.BarFill;
+            turnTimerFillImg.type = Image.Type.Filled;
+            turnTimerFillImg.fillMethod = Image.FillMethod.Horizontal;
+            turnTimerFillImg.color = TimerGoldColor;
+            turnTimerFillImg.raycastTarget = false;
+
+            turnTimerTxt = CreateLabel("TurnTimerText", dynamicVitalsRt, font, "20s", 13f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, false);
+            var tTxtRt = turnTimerTxt.rectTransform;
+            tTxtRt.anchorMin = new Vector2(0.5f, 1f);
+            tTxtRt.anchorMax = new Vector2(0.5f, 1f);
+            tTxtRt.pivot = new Vector2(0.5f, 1f);
+            tTxtRt.anchoredPosition = new Vector2(0f, -65f);
+            tTxtRt.sizeDelta = new Vector2(180f, 18f);
+
+            var terrPillGo = CreateUiChild("TerrainMiniPill", dynamicVitalsRt, typeof(Image));
+            var terrPillRt = terrPillGo.GetComponent<RectTransform>();
+            terrPillRt.anchorMin = new Vector2(0.5f, 1f);
+            terrPillRt.anchorMax = new Vector2(0.5f, 1f);
+            terrPillRt.pivot = new Vector2(0.5f, 1f);
+            terrPillRt.anchoredPosition = new Vector2(0f, -85f);
+            terrPillRt.sizeDelta = new Vector2(220f, 24f);
+            terrainBadgeImg = terrPillGo.GetComponent<Image>();
+            terrainBadgeImg.sprite = chrome.TopBadgeBacking;
+            terrainBadgeImg.type = Image.Type.Sliced;
+            terrainBadgeImg.color = new Color(0.18f, 0.25f, 0.34f, 0.90f);
+            terrainBadgeImg.raycastTarget = false;
+
+            terrainLabelTxt = CreateLabel("TerrainLabel", terrPillRt, font, "Volcanic Ruins", 12f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            StretchFull(terrainLabelTxt.gameObject, 2f);
+
+            BuildTopRightMedallionButtons(
+                dynamicVitalsRt, "BattleTopRightButtons", chrome, font,
+                includeQuickLeaveButton: true,
+                out battleCompassBtn,
+                out battleGearBtn,
+                out battleTopLeaveBtn);
+
+            BuildCompactOpponentVitalsCard(
+                dynamicVitalsRt,
+                chrome,
+                font,
+                badgePrefab,
+                out oHeader,
+                out oHpSlider,
+                out oHpTxt,
+                out oShdTxt,
+                out oEnSlider,
+                out oEnTxt,
+                out oStatusBar);
+
+            // Large Centered Battle Settings & Leave Navigation Modal
+            BuildCenteredBattleSettingsModal(
+                dynamicVitalsRt,
+                chrome,
+                font,
+                out battleBackdropDimmer,
+                out battleBackdropCloseBtn,
+                out battleSettingsModal,
+                out battleSettingsModalRt,
+                out closeBattleModalBtn,
+                out battleModalHeaderTxt,
+                out battleModalBodyTxt,
+                out modalPlayerIcon,
+                out modalPlayerDetails,
+                out modalOppIcon,
+                out modalOppDetails,
+                out modalTerrainImg,
+                out modalTerrainDetails,
+                out pacingToggleBtn,
+                out pacingToggleTxt,
+                out resumeBattleBtn,
+                out pauseBtn,
+                out pauseBtnTxt,
+                out openArFromSettingsBtn,
+                out rematchQuickBtn,
+                out leaveBattleBtn,
+                out leaveConfirmGroup,
+                out confirmLeaveBtn,
+                out cancelLeaveBtn);
+        }
+
+        private static void BuildTopLeftPlayerBadge(
+            RectTransform parent,
+            string name,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            out Image emblemImg,
+            out TMP_Text nameText,
+            out Image hpFill,
+            out TMP_Text hpText,
+            out Image enFill,
+            out TMP_Text enText)
+        {
+            var container = CreateUiChild(name, parent);
+            var rt = container.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = new Vector2(14f, -10f);
+            rt.sizeDelta = new Vector2(360f, 94f);
+
+            var backingGo = CreateUiChild("BadgePlaque", rt, typeof(Image));
+            var bRt = backingGo.GetComponent<RectTransform>();
+            bRt.anchorMin = Vector2.zero;
+            bRt.anchorMax = Vector2.one;
+            bRt.offsetMin = new Vector2(46f, 6f);
+            bRt.offsetMax = new Vector2(0f, -6f);
+            var bImg = backingGo.GetComponent<Image>();
+            bImg.sprite = chrome.TopBadgeBacking;
+            bImg.type = Image.Type.Sliced;
+            bImg.raycastTarget = false;
+
+            nameText = CreateLabel("HeaderText", bRt, font, "Magma", 17f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
+            var nRt = nameText.rectTransform;
+            nRt.anchorMin = new Vector2(0f, 1f);
+            nRt.anchorMax = new Vector2(1f, 1f);
+            nRt.pivot = new Vector2(0.5f, 1f);
+            nRt.offsetMin = new Vector2(52f, -30f);
+            nRt.offsetMax = new Vector2(-12f, -4f);
+            nameText.enableAutoSizing = true;
+            nameText.fontSizeMin = 13f;
+            nameText.fontSizeMax = 18f;
+
+            BuildSlimFilledBar("HpBar", bRt, chrome, font, new Vector2(52f, -34f), 248f, 17f, "HP", HpBarEmeraldColor, out hpFill, out hpText);
+            BuildSlimFilledBar("EnBar", bRt, chrome, font, new Vector2(52f, -56f), 248f, 17f, "EN", EnBarCyanColor, out enFill, out enText);
+
+            BuildEmblemPortrait("PlayerEmblemCircle", rt, chrome, 92f, out emblemImg);
+        }
+
+        private static void BuildTopLeftBattlePlayerVitalsCard(
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            StatusBadgeItemUI badgePrefab,
+            out Image emblemImg,
+            out TMP_Text headerTxt,
+            out Slider hpSlider,
+            out TMP_Text hpTxt,
+            out TMP_Text shdTxt,
+            out Slider enSlider,
+            out TMP_Text enTxt,
+            out StatusBadgeBarUI statusBar)
+        {
+            var cardGo = CreateUiChild("PlayerVitalsCard", parent);
+            var cardRt = cardGo.GetComponent<RectTransform>();
+            cardRt.anchorMin = new Vector2(0f, 1f);
+            cardRt.anchorMax = new Vector2(0f, 1f);
+            cardRt.pivot = new Vector2(0f, 1f);
+            cardRt.anchoredPosition = new Vector2(14f, -10f);
+            cardRt.sizeDelta = new Vector2(364f, 134f);
+
+            var backingGo = CreateUiChild("BadgePlaque", cardRt, typeof(Image));
+            var bRt = backingGo.GetComponent<RectTransform>();
+            bRt.anchorMin = new Vector2(0f, 1f);
+            bRt.anchorMax = new Vector2(1f, 1f);
+            bRt.pivot = new Vector2(0.5f, 1f);
+            bRt.anchoredPosition = new Vector2(23f, -4f);
+            bRt.sizeDelta = new Vector2(-46f, 88f);
+            var bImg = backingGo.GetComponent<Image>();
+            bImg.sprite = chrome.TopBadgeBacking;
+            bImg.type = Image.Type.Sliced;
+            bImg.raycastTarget = false;
+
+            headerTxt = CreateLabel("HeaderText", cardRt, font, "Player", 16f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
+            var hRt = headerTxt.rectTransform;
+            hRt.anchorMin = new Vector2(0f, 1f);
+            hRt.anchorMax = new Vector2(1f, 1f);
+            hRt.pivot = new Vector2(0.5f, 1f);
+            hRt.anchoredPosition = new Vector2(46f, -8f);
+            hRt.sizeDelta = new Vector2(-104f, 22f);
+            headerTxt.enableAutoSizing = true;
+            headerTxt.fontSizeMin = 12f;
+            headerTxt.fontSizeMax = 16f;
+
+            hpSlider = BuildNamedResourceSlider(
+                "HealthSlider", cardRt, chrome, font,
+                new Vector2(98f, -34f), new Vector2(250f, 21f), HpBarEmeraldColor, out hpTxt);
+
+            enSlider = BuildNamedResourceSlider(
+                "EnergySlider", cardRt, chrome, font,
+                new Vector2(98f, -59f), new Vector2(250f, 19f), EnBarCyanColor, out enTxt);
+
+            shdTxt = CreateLabel("ShieldText", cardRt, font, string.Empty, 12f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var sRt = shdTxt.rectTransform;
+            sRt.anchorMin = new Vector2(0f, 1f);
+            sRt.anchorMax = new Vector2(0f, 1f);
+            sRt.pivot = new Vector2(0f, 1f);
+            sRt.anchoredPosition = new Vector2(98f, -80f);
+            sRt.sizeDelta = new Vector2(160f, 16f);
+
+            BuildEmblemPortrait("PlayerEmblemCircle", cardRt, chrome, 90f, out emblemImg);
+            statusBar = BuildStatusBadgeBar("PlayerStatusBadges", cardRt, badgePrefab, new Vector2(8f, -96f), 348f);
+        }
+
+        private static void BuildCompactOpponentVitalsCard(
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            StatusBadgeItemUI badgePrefab,
+            out TMP_Text headerTxt,
+            out Slider hpSlider,
+            out TMP_Text hpTxt,
+            out TMP_Text shdTxt,
+            out Slider enSlider,
+            out TMP_Text enTxt,
+            out StatusBadgeBarUI statusBar)
+        {
+            var cardGo = CreateUiChild("OpponentVitalsCard", parent, typeof(Image));
+            var cardRt = cardGo.GetComponent<RectTransform>();
+            cardRt.anchorMin = new Vector2(1f, 1f);
+            cardRt.anchorMax = new Vector2(1f, 1f);
+            cardRt.pivot = new Vector2(1f, 1f);
+            cardRt.anchoredPosition = new Vector2(-14f, -104f);
+            cardRt.sizeDelta = new Vector2(300f, 124f);
+            var cardBg = cardGo.GetComponent<Image>();
+            cardBg.sprite = chrome.TopBadgeBacking;
+            cardBg.type = Image.Type.Sliced;
+            cardBg.color = new Color(0.95f, 0.90f, 0.90f, 0.92f);
+            cardBg.raycastTarget = false;
+
+            headerTxt = CreateLabel("HeaderText", cardRt, font, "Opponent", 15f, FontStyles.Bold, new Color(1f, 0.88f, 0.78f, 1f), TextAlignmentOptions.Right, false);
+            var hRt = headerTxt.rectTransform;
+            hRt.anchorMin = new Vector2(0f, 1f);
+            hRt.anchorMax = new Vector2(1f, 1f);
+            hRt.pivot = new Vector2(0.5f, 1f);
+            hRt.anchoredPosition = new Vector2(0f, -6f);
+            hRt.sizeDelta = new Vector2(-20f, 20f);
+
+            hpSlider = BuildNamedResourceSlider(
+                "HealthSlider", cardRt, chrome, font,
+                new Vector2(12f, -31f), new Vector2(276f, 21f), new Color(0.92f, 0.28f, 0.24f, 1f), out hpTxt);
+
+            enSlider = BuildNamedResourceSlider(
+                "EnergySlider", cardRt, chrome, font,
+                new Vector2(12f, -56f), new Vector2(276f, 17f), EnBarCyanColor, out enTxt);
+
+            shdTxt = CreateLabel("ShieldText", cardRt, font, string.Empty, 11f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Right, false);
+            var sRt = shdTxt.rectTransform;
+            sRt.anchorMin = new Vector2(0f, 1f);
+            sRt.anchorMax = new Vector2(1f, 1f);
+            sRt.pivot = new Vector2(0.5f, 1f);
+            sRt.anchoredPosition = new Vector2(0f, -74f);
+            sRt.sizeDelta = new Vector2(-20f, 16f);
+
+            statusBar = BuildStatusBadgeBar("OpponentStatusBadges", cardRt, badgePrefab, new Vector2(10f, -92f), 280f);
+        }
+
+        private static TMP_Text BuildTopCenterHexBanner(
+            RectTransform parent,
+            string name,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            string initialLabel)
+        {
+            var bannerGo = CreateUiChild(name, parent, typeof(Image));
+            var rt = bannerGo.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 1f);
+            rt.anchorMax = new Vector2(0.5f, 1f);
+            rt.pivot = new Vector2(0.5f, 1f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(316f, 50f);
+            var img = bannerGo.GetComponent<Image>();
+            img.sprite = chrome.HexStatusBanner;
+            img.type = Image.Type.Sliced;
+            img.raycastTarget = false;
+
+            TMP_Text txt = CreateLabel("BannerText", rt, font, initialLabel, 18f, FontStyles.Bold, BannerEmeraldTextColor, TextAlignmentOptions.Center, false);
+            StretchFull(txt.gameObject, 8f);
+            txt.enableAutoSizing = true;
+            txt.fontSizeMin = 12f;
+            txt.fontSizeMax = 18f;
+            return txt;
+        }
+
+        private static void BuildTopRightMedallionButtons(
+            RectTransform parent,
+            string name,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            bool includeQuickLeaveButton,
+            out Button compassButton,
+            out Button gearButton,
+            out Button leaveButton)
+        {
+            var rowGo = CreateUiChild(name, parent, typeof(HorizontalLayoutGroup));
+            var rt = rowGo.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(1f, 1f);
+            rt.anchorMax = new Vector2(1f, 1f);
+            rt.pivot = new Vector2(1f, 1f);
+            rt.anchoredPosition = new Vector2(-14f, -10f);
+            rt.sizeDelta = new Vector2(includeQuickLeaveButton ? 290f : 186f, 84f);
+
+            var hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 10f;
+            hlg.childAlignment = TextAnchor.MiddleRight;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+
+            leaveButton = includeQuickLeaveButton
+                ? BuildFixedOrangeActionButton("QuickLeaveBattleBtn", rt, chrome, font, "LEAVE", 104f, 52f)
+                : null;
+            compassButton = BuildDiamondIconMedallion("ArCompassButton", rt, chrome.DiamondButtonFrame, chrome.CompassIcon, 82f);
+            gearButton = BuildDiamondIconMedallion("InspectorGearButton", rt, chrome.DiamondButtonFrame, chrome.GearIcon, 82f);
+        }
+
+        private static Button BuildDiamondIconMedallion(
+            string name,
+            Transform parent,
+            Sprite frameSprite,
+            Sprite iconSprite,
+            float sizePx)
+        {
+            var go = CreateUiChild(name, parent, typeof(Image), typeof(Button));
+            var rt = go.GetComponent<RectTransform>();
+            rt.sizeDelta = new Vector2(sizePx, sizePx);
+            var le = go.AddComponent<LayoutElement>();
+            le.minWidth = sizePx;
+            le.minHeight = sizePx;
+            le.preferredWidth = sizePx;
+            le.preferredHeight = sizePx;
+
+            var bg = go.GetComponent<Image>();
+            bg.sprite = frameSprite;
+            bg.color = Color.white;
+            bg.raycastTarget = true;
+
+            var iconGo = CreateUiChild("Icon", rt, typeof(Image));
+            StretchFull(iconGo, sizePx * 0.23f);
+            var iconImg = iconGo.GetComponent<Image>();
+            iconImg.sprite = iconSprite;
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+
+            return go.GetComponent<Button>();
+        }
+
+        private static SpellBarController BuildHorizontalSpellDock(
+            RectTransform parent,
+            string objectName,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            SpellButtonUI spellSlotPrefab,
+            bool interactiveCanvas,
+            bool overrideSorting,
+            int sortingOrder,
+            out RectTransform dockRt,
+            out HorizontalLayoutGroup trackHlg)
+        {
+            var dockGo = CreateUiChild(objectName, parent, typeof(Image), typeof(SpellBarController));
+            dockRt = dockGo.GetComponent<RectTransform>();
+            dockRt.anchorMin = new Vector2(0f, 0f);
+            dockRt.anchorMax = new Vector2(1f, 0f);
+            dockRt.pivot = new Vector2(0.5f, 0f);
+            dockRt.offsetMin = new Vector2(24f, 12f);
+            dockRt.offsetMax = new Vector2(-24f, 216f);
+
+            if (overrideSorting)
+            {
+                AttachSubCanvas(dockGo, interactive: interactiveCanvas, overrideSorting: true, sortingOrder: sortingOrder);
+            }
+
+            var bg = dockGo.GetComponent<Image>();
+            bg.sprite = chrome.ObsidianPanelFrame;
+            bg.type = Image.Type.Sliced;
+            bg.color = Color.white;
+            bg.raycastTarget = interactiveCanvas;
+
+            var headerGo = CreateUiChild("DockHeader", dockRt);
+            var headerRt = headerGo.GetComponent<RectTransform>();
+            headerRt.anchorMin = new Vector2(0f, 1f);
+            headerRt.anchorMax = new Vector2(1f, 1f);
+            headerRt.pivot = new Vector2(0.5f, 1f);
+            headerRt.anchoredPosition = new Vector2(0f, -8f);
+            headerRt.sizeDelta = new Vector2(-36f, 26f);
+
+            Button prevBtn = BuildSmallChromeButton("PreviousPageButton", headerRt, chrome.DiamondButtonFrame, font, "<", GoldTextColor, 28f, 26f);
+            var prevRt = prevBtn.GetComponent<RectTransform>();
+            prevRt.anchorMin = new Vector2(0f, 0.5f);
+            prevRt.anchorMax = new Vector2(0f, 0.5f);
+            prevRt.pivot = new Vector2(0f, 0.5f);
+            prevRt.anchoredPosition = Vector2.zero;
+
+            TMP_Text pageTxt = CreateLabel("PageIndicatorText", headerRt, font, "1 / 1", 12f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, false);
+            var pageRt = pageTxt.rectTransform;
+            pageRt.anchorMin = new Vector2(0.3f, 0f);
+            pageRt.anchorMax = new Vector2(0.7f, 1f);
+            pageRt.offsetMin = Vector2.zero;
+            pageRt.offsetMax = Vector2.zero;
+
+            Button nextBtn = BuildSmallChromeButton("NextPageButton", headerRt, chrome.DiamondButtonFrame, font, ">", GoldTextColor, 28f, 26f);
+            var nextRt = nextBtn.GetComponent<RectTransform>();
+            nextRt.anchorMin = new Vector2(1f, 0.5f);
+            nextRt.anchorMax = new Vector2(1f, 0.5f);
+            nextRt.pivot = new Vector2(1f, 0.5f);
+            nextRt.anchoredPosition = Vector2.zero;
+
+            var scrollGo = CreateUiChild("SpellScrollView", dockRt, typeof(ScrollRect));
+            var scrollRt = scrollGo.GetComponent<RectTransform>();
+            scrollRt.anchorMin = Vector2.zero;
+            scrollRt.anchorMax = Vector2.one;
+            scrollRt.offsetMin = new Vector2(16f, 12f);
+            scrollRt.offsetMax = new Vector2(-16f, -32f);
+
+            var viewportGo = CreateUiChild("Viewport", scrollRt, typeof(Image), typeof(RectMask2D));
+            StretchFull(viewportGo, 0f);
+            var vpImg = viewportGo.GetComponent<Image>();
+            vpImg.color = new Color(0f, 0f, 0f, 0.004f);
+            vpImg.raycastTarget = true;
+
+            var contentGo = CreateUiChild("Content", viewportGo.transform, typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+            var contentRt = contentGo.GetComponent<RectTransform>();
+            contentRt.anchorMin = new Vector2(0f, 0f);
+            contentRt.anchorMax = new Vector2(0f, 1f);
+            contentRt.pivot = new Vector2(0f, 0.5f);
+            contentRt.anchoredPosition = Vector2.zero;
+            contentRt.sizeDelta = new Vector2(900f, 0f);
+
+            trackHlg = contentGo.GetComponent<HorizontalLayoutGroup>();
+            trackHlg.padding = new RectOffset(8, 8, 4, 4);
+            trackHlg.spacing = 14f;
+            trackHlg.childAlignment = TextAnchor.MiddleLeft;
+            trackHlg.childControlWidth = false;
+            trackHlg.childControlHeight = false;
+            trackHlg.childForceExpandWidth = false;
+            trackHlg.childForceExpandHeight = false;
+
+            var fitter = contentGo.GetComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
+
+            var scrollRect = scrollGo.GetComponent<ScrollRect>();
+            scrollRect.horizontal = true;
+            scrollRect.vertical = false;
+            scrollRect.movementType = ScrollRect.MovementType.Elastic;
+            scrollRect.scrollSensitivity = 36f;
+            scrollRect.viewport = viewportGo.GetComponent<RectTransform>();
+            scrollRect.content = contentRt;
+
+            var spellBar = dockGo.GetComponent<SpellBarController>();
+            var sbSo = new SerializedObject(spellBar);
+            sbSo.FindProperty("scrollRect").objectReferenceValue = scrollRect;
+            sbSo.FindProperty("buttonContainer").objectReferenceValue = contentRt;
+            sbSo.FindProperty("spellButtonPrefab").objectReferenceValue = spellSlotPrefab;
+            sbSo.FindProperty("previousPageButton").objectReferenceValue = prevBtn;
+            sbSo.FindProperty("nextPageButton").objectReferenceValue = nextBtn;
+            sbSo.FindProperty("pageIndicatorText").objectReferenceValue = pageTxt;
+            sbSo.FindProperty("spellsPerPage").intValue = 4;
+            sbSo.FindProperty("prewarmCount").intValue = 8;
+            sbSo.ApplyModifiedPropertiesWithoutUndo();
+
+            return spellBar;
+        }
+
+        private static SpellTooltipPanel BuildFantasySpellTooltipCard(
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            out RectTransform cardRt)
+        {
+            var cardGo = CreateUiChild("SpellTooltipPanel", parent, typeof(Image), typeof(CanvasGroup), typeof(SpellTooltipPanel));
+            cardRt = cardGo.GetComponent<RectTransform>();
+            cardRt.anchorMin = new Vector2(0.5f, 0f);
+            cardRt.anchorMax = new Vector2(0.5f, 0f);
+            cardRt.pivot = new Vector2(0.5f, 0f);
+            cardRt.anchoredPosition = new Vector2(0f, 232f);
+            cardRt.sizeDelta = new Vector2(440f, 356f);
+
+            var bg = cardGo.GetComponent<Image>();
+            bg.sprite = chrome.DetailCardFrame;
+            bg.type = Image.Type.Sliced;
+            bg.raycastTarget = false;
+
+            var accentGo = CreateUiChild("ElementAccentBar", cardRt, typeof(Image));
+            var accRt = accentGo.GetComponent<RectTransform>();
+            accRt.anchorMin = new Vector2(0.12f, 1f);
+            accRt.anchorMax = new Vector2(0.88f, 1f);
+            accRt.pivot = new Vector2(0.5f, 1f);
+            accRt.anchoredPosition = new Vector2(0f, -6f);
+            accRt.sizeDelta = new Vector2(0f, 5f);
+            var accentImg = accentGo.GetComponent<Image>();
+            accentImg.raycastTarget = false;
+
+            var iconHolder = CreateUiChild("TooltipIconFrame", cardRt, typeof(Image));
+            var holderRt = iconHolder.GetComponent<RectTransform>();
+            holderRt.anchorMin = new Vector2(0.5f, 1f);
+            holderRt.anchorMax = new Vector2(0.5f, 1f);
+            holderRt.pivot = new Vector2(0.5f, 0.5f);
+            holderRt.anchoredPosition = new Vector2(0f, -6f);
+            holderRt.sizeDelta = new Vector2(92f, 92f);
+            var hBg = iconHolder.GetComponent<Image>();
+            hBg.sprite = chrome.SpellCardFrame;
+            hBg.type = Image.Type.Sliced;
+            hBg.raycastTarget = false;
+
+            var iconGo = CreateUiChild("TooltipSpellIcon", holderRt, typeof(Image));
+            StretchFull(iconGo, 10f);
+            var iconImg = iconGo.GetComponent<Image>();
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+
+            var bodyGo = CreateUiChild("TooltipBody", cardRt, typeof(VerticalLayoutGroup));
+            var bodyRt = bodyGo.GetComponent<RectTransform>();
+            bodyRt.anchorMin = Vector2.zero;
+            bodyRt.anchorMax = Vector2.one;
+            bodyRt.offsetMin = new Vector2(26f, 18f);
+            bodyRt.offsetMax = new Vector2(-26f, -56f);
+            var vlg = bodyGo.GetComponent<VerticalLayoutGroup>();
+            vlg.spacing = 6f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = false;
+
+            TMP_Text nameTxt = CreateLabel("SpellNameText", bodyRt, font, "ARCANE BOLT", 22f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            nameTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
+
+            TMP_Text descTxt = CreateLabel("DescriptionText", bodyRt, font, "Spell effect summary.", 15f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Center, false);
+            descTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 50f;
+            descTxt.enableAutoSizing = true;
+            descTxt.fontSizeMin = 12f;
+            descTxt.fontSizeMax = 15f;
+
+            BuildIconStatRow("TooltipCostRow", bodyRt, chrome.OrbIcon, font, "Cost: 30 EN", out TMP_Text costTxt);
+            BuildIconStatRow("TooltipCooldownRow", bodyRt, chrome.HourglassIcon, font, "Cooldown: 2t", out TMP_Text cdTxt);
+            TMP_Text powerTxt = CreateLabel("TooltipPowerText", bodyRt, font, "Power: 135 DMG", 15f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            powerTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
+
+            TMP_Text statusTxt = CreateLabel("StatusLineText", bodyRt, font, "Applies Chill (30%)", 13f, FontStyles.Italic, EnBarCyanColor, TextAlignmentOptions.Center, false);
+            statusTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
+
+            TMP_Text statsLineTxt = CreateLabel("StatsLineText", bodyRt, font, "Cost: 30 EN | CD: 2t", 12f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Center, false);
+            statsLineTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 18f;
+
+            var tooltip = cardGo.GetComponent<SpellTooltipPanel>();
+            var ttSo = new SerializedObject(tooltip);
+            ttSo.FindProperty("canvasGroup").objectReferenceValue = cardGo.GetComponent<CanvasGroup>();
+            ttSo.FindProperty("elementAccentBar").objectReferenceValue = accentImg;
+            ttSo.FindProperty("spellIconImage").objectReferenceValue = iconImg;
+            ttSo.FindProperty("spellNameText").objectReferenceValue = nameTxt;
+            ttSo.FindProperty("statsLineText").objectReferenceValue = statsLineTxt;
+            ttSo.FindProperty("costStatText").objectReferenceValue = costTxt;
+            ttSo.FindProperty("cooldownStatText").objectReferenceValue = cdTxt;
+            ttSo.FindProperty("powerStatText").objectReferenceValue = powerTxt;
+            ttSo.FindProperty("statusLineText").objectReferenceValue = statusTxt;
+            ttSo.FindProperty("descriptionText").objectReferenceValue = descTxt;
+            ttSo.ApplyModifiedPropertiesWithoutUndo();
+
+            return tooltip;
+        }
+
+        private static BattleResultModalUI BuildFantasyBattleResultModal(
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font)
+        {
+            var overlay = CreateUiChild("BattleResultModal", parent, typeof(Image), typeof(CanvasGroup), typeof(BattleResultModalUI));
+            StretchFull(overlay, 0f);
+            var overlayImg = overlay.GetComponent<Image>();
+            overlayImg.color = new Color(0.02f, 0.04f, 0.07f, 0.72f);
+            overlayImg.raycastTarget = true;
+
+            var cardGo = CreateUiChild("ModalCard", overlay.transform, typeof(Image));
+            var cardRt = cardGo.GetComponent<RectTransform>();
+            cardRt.anchorMin = new Vector2(0.5f, 0.5f);
+            cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRt.pivot = new Vector2(0.5f, 0.5f);
+            cardRt.sizeDelta = new Vector2(580f, 390f);
+            var cardImg = cardGo.GetComponent<Image>();
+            cardImg.sprite = chrome.ObsidianPanelFrame;
+            cardImg.type = Image.Type.Sliced;
+
+            var crest = CreateUiChild("ModalStarCrest", cardRt, typeof(Image));
+            var cRt = crest.GetComponent<RectTransform>();
+            cRt.anchorMin = new Vector2(0.5f, 1f);
+            cRt.anchorMax = new Vector2(0.5f, 1f);
+            cRt.pivot = new Vector2(0.5f, 0.5f);
+            cRt.sizeDelta = new Vector2(96f, 62f);
+            crest.GetComponent<Image>().sprite = chrome.StarCrestMedallion;
+
+            var vlgGo = CreateUiChild("Body", cardRt, typeof(VerticalLayoutGroup));
+            var bRt = vlgGo.GetComponent<RectTransform>();
+            bRt.anchorMin = Vector2.zero;
+            bRt.anchorMax = Vector2.one;
+            bRt.offsetMin = new Vector2(32f, 28f);
+            bRt.offsetMax = new Vector2(-32f, -38f);
+            var vlg = vlgGo.GetComponent<VerticalLayoutGroup>();
+            vlg.spacing = 14f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = false;
+
+            var banner = CreateUiChild("OutcomeBanner", bRt, typeof(Image));
+            banner.AddComponent<LayoutElement>().preferredHeight = 56f;
+            var bannerImg = banner.GetComponent<Image>();
+            bannerImg.sprite = chrome.HexStatusBanner;
+            bannerImg.type = Image.Type.Sliced;
+
+            TMP_Text titleTxt = CreateLabel("TitleText", banner.transform, font, "VICTORY", 30f, FontStyles.Bold, BannerEmeraldTextColor, TextAlignmentOptions.Center, false);
+            StretchFull(titleTxt.gameObject, 4f);
+
+            TMP_Text summaryTxt = CreateLabel("SummaryText", bRt, font, "Match Summary", 18f, FontStyles.Normal, Color.white, TextAlignmentOptions.Center, false);
+            summaryTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 90f;
+
+            Button rematchBtn = BuildEmeraldRunicButton("RematchButton", bRt, chrome, font, "REMATCH", 64f);
+            Button setupBtn = BuildOrangeActionButton("ChangeSetupButton", bRt, chrome, font, "CHANGE SETUP", 56f);
+
+            var modal = overlay.GetComponent<BattleResultModalUI>();
+            var mSo = new SerializedObject(modal);
+            mSo.FindProperty("canvasGroup").objectReferenceValue = overlay.GetComponent<CanvasGroup>();
+            mSo.FindProperty("titleText").objectReferenceValue = titleTxt;
+            mSo.FindProperty("summaryText").objectReferenceValue = summaryTxt;
+            mSo.FindProperty("headerBannerImage").objectReferenceValue = bannerImg;
+            mSo.FindProperty("rematchButton").objectReferenceValue = rematchBtn;
+            mSo.FindProperty("changeSetupButton").objectReferenceValue = setupBtn;
+            mSo.ApplyModifiedPropertiesWithoutUndo();
+
+            return modal;
+        }
+
+        private static void BuildCenteredBattleSettingsModal(
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            out GameObject dimmerGo,
+            out Button backdropCloseBtn,
+            out GameObject modalGo,
+            out RectTransform modalRt,
+            out Button closeBtn,
+            out TMP_Text headerTxt,
+            out TMP_Text bodyTxt,
+            out Image playerIcon,
+            out TMP_Text playerDetails,
+            out Image oppIcon,
+            out TMP_Text oppDetails,
+            out Image terrainImg,
+            out TMP_Text terrainDetails,
+            out Button pacingBtn,
+            out TMP_Text pacingTxt,
+            out Button resumeBtn,
+            out Button pauseBtn,
+            out TMP_Text pauseTxt,
+            out Button arControlsBtn,
+            out Button rematchBtn,
+            out Button leaveBtn,
+            out GameObject leaveConfirmGroup,
+            out Button confirmLeaveBtn,
+            out Button cancelLeaveBtn)
+        {
+            var overlayRoot = CreateUiChild("BattleSettingsOverlayLayer", parent);
+            StretchFull(overlayRoot, 0f);
+            AttachSubCanvas(overlayRoot, interactive: true, overrideSorting: true, sortingOrder: 24);
+            var overlayRt = overlayRoot.GetComponent<RectTransform>();
+
+            dimmerGo = CreateUiChild("BattleModalBackdrop", overlayRt, typeof(Image), typeof(Button));
+            StretchFull(dimmerGo, 0f);
+            dimmerGo.GetComponent<Image>().color = new Color(0.02f, 0.04f, 0.07f, 0.64f);
+            backdropCloseBtn = dimmerGo.GetComponent<Button>();
+            backdropCloseBtn.transition = Selectable.Transition.None;
+
+            modalGo = CreateUiChild("BattleSettingsModal", overlayRt, typeof(Image));
+            modalRt = modalGo.GetComponent<RectTransform>();
+            modalRt.anchorMin = new Vector2(0.5f, 0.5f);
+            modalRt.anchorMax = new Vector2(0.5f, 0.5f);
+            modalRt.pivot = new Vector2(0.5f, 0.5f);
+            modalRt.anchoredPosition = Vector2.zero;
+            modalRt.sizeDelta = new Vector2(1080f, 680f);
+            var bg = modalGo.GetComponent<Image>();
+            bg.sprite = chrome.ObsidianPanelFrame;
+            bg.type = Image.Type.Sliced;
+
+            var crest = CreateUiChild("Crest", modalRt, typeof(Image));
+            var cRt = crest.GetComponent<RectTransform>();
+            cRt.anchorMin = new Vector2(0.5f, 1f);
+            cRt.anchorMax = new Vector2(0.5f, 1f);
+            cRt.pivot = new Vector2(0.5f, 0.5f);
+            cRt.sizeDelta = new Vector2(100f, 64f);
+            crest.GetComponent<Image>().sprite = chrome.StarCrestMedallion;
+
+            // Header
+            var mhGo = CreateUiChild("Header", modalRt);
+            var mhRt = mhGo.GetComponent<RectTransform>();
+            mhRt.anchorMin = new Vector2(0f, 1f);
+            mhRt.anchorMax = new Vector2(1f, 1f);
+            mhRt.pivot = new Vector2(0.5f, 1f);
+            mhRt.offsetMin = new Vector2(28f, -72f);
+            mhRt.offsetMax = new Vector2(-28f, -18f);
+
+            headerTxt = CreateLabel("BattleModalHeader", mhRt, font, "BATTLE SETTINGS & NAVIGATION", 25f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var hRt = headerTxt.rectTransform;
+            hRt.anchorMin = Vector2.zero;
+            hRt.anchorMax = new Vector2(0.84f, 1f);
+            hRt.offsetMin = Vector2.zero;
+            hRt.offsetMax = Vector2.zero;
+            headerTxt.enableAutoSizing = true;
+            headerTxt.fontSizeMin = 17f;
+            headerTxt.fontSizeMax = 26f;
+
+            closeBtn = BuildSmallChromeButton("CloseBattleModalBtn", mhRt, chrome.DiamondButtonFrame, font, "X", Color.white, 50f, 50f);
+            var clRt = closeBtn.GetComponent<RectTransform>();
+            clRt.anchorMin = new Vector2(1f, 0.5f);
+            clRt.anchorMax = new Vector2(1f, 0.5f);
+            clRt.pivot = new Vector2(1f, 0.5f);
+            clRt.anchoredPosition = Vector2.zero;
+
+            // Vertical Scrollable Content Body
+            var scrollGo = CreateUiChild("BattleModalScroll", modalRt, typeof(ScrollRect));
+            var sRt = scrollGo.GetComponent<RectTransform>();
+            sRt.anchorMin = Vector2.zero;
+            sRt.anchorMax = Vector2.one;
+            sRt.offsetMin = new Vector2(24f, 102f);
+            sRt.offsetMax = new Vector2(-24f, -78f);
+
+            var vpGo = CreateUiChild("Viewport", sRt, typeof(Image), typeof(RectMask2D));
+            StretchFull(vpGo, 0f);
+            vpGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.004f);
+
+            var contentGo = CreateUiChild("Content", vpGo.transform, typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            var ctRt = contentGo.GetComponent<RectTransform>();
+            ctRt.anchorMin = new Vector2(0f, 1f);
+            ctRt.anchorMax = new Vector2(1f, 1f);
+            ctRt.pivot = new Vector2(0.5f, 1f);
+            var ctVlg = contentGo.GetComponent<VerticalLayoutGroup>();
+            ctVlg.padding = new RectOffset(6, 6, 4, 8);
+            ctVlg.spacing = 12f;
+            ctVlg.childControlWidth = true;
+            ctVlg.childControlHeight = false;
+            var ctFitter = contentGo.GetComponent<ContentSizeFitter>();
+            ctFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            ctFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var scroll = scrollGo.GetComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.viewport = vpGo.GetComponent<RectTransform>();
+            scroll.content = ctRt;
+
+            // Side-by-Side Duelists Row
+            var matchupRow = CreateUiChild("DuelistsMatchupRow", ctRt, typeof(HorizontalLayoutGroup));
+            matchupRow.AddComponent<LayoutElement>().preferredHeight = 122f;
+            var mHlg = matchupRow.GetComponent<HorizontalLayoutGroup>();
+            mHlg.spacing = 14f;
+            mHlg.childControlWidth = true;
+            mHlg.childControlHeight = true;
+            mHlg.childForceExpandWidth = true;
+
+            BuildCombatantSummaryBox("PlayerModalBox", matchupRow.transform, chrome, font, "PLAYER", out playerIcon, out playerDetails);
+            BuildCombatantSummaryBox("OpponentModalBox", matchupRow.transform, chrome, font, "OPPONENT", out oppIcon, out oppDetails);
+
+            // Arena & Settings Toggles Card
+            var arenaInfoBox = CreateUiChild("ModalTerrainCard", ctRt, typeof(Image), typeof(HorizontalLayoutGroup));
+            arenaInfoBox.AddComponent<LayoutElement>().preferredHeight = 110f;
+            arenaInfoBox.GetComponent<Image>().sprite = chrome.TopBadgeBacking;
+            arenaInfoBox.GetComponent<Image>().type = Image.Type.Sliced;
+            var aibHlg = arenaInfoBox.GetComponent<HorizontalLayoutGroup>();
+            aibHlg.padding = new RectOffset(14, 14, 10, 10);
+            aibHlg.spacing = 14f;
+            aibHlg.childAlignment = TextAnchor.MiddleLeft;
+            aibHlg.childControlWidth = true;
+            aibHlg.childControlHeight = false;
+            aibHlg.childForceExpandWidth = false;
+
+            var terrImgGo = CreateUiChild("TerrainThumb", arenaInfoBox.transform, typeof(Image));
+            var tiLe = terrImgGo.AddComponent<LayoutElement>();
+            tiLe.minWidth = 176f;
+            tiLe.preferredWidth = 176f;
+            tiLe.preferredHeight = 88f;
+            terrainImg = terrImgGo.GetComponent<Image>();
+            terrainImg.preserveAspect = true;
+
+            terrainDetails = CreateLabel("TerrainDesc", arenaInfoBox.transform, font, "Arena Overview", 15f, FontStyles.Normal, Color.white, TextAlignmentOptions.Left, false);
+            var tdLe = terrainDetails.gameObject.AddComponent<LayoutElement>();
+            tdLe.minWidth = 160f;
+            tdLe.flexibleWidth = 1f;
+            tdLe.preferredHeight = 88f;
+            terrainDetails.enableAutoSizing = true;
+            terrainDetails.fontSizeMin = 12f;
+            terrainDetails.fontSizeMax = 16f;
+
+            bodyTxt = CreateLabel("BattleInspectorBody", ctRt, font, "Combat Pacing: Turn-Based", 14f, FontStyles.Bold, MutedSlateTextColor, TextAlignmentOptions.Center, false);
+            bodyTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 24f;
+
+            // Toggles Row (Pacing, Pause state, AR Placement)
+            var togglesRow = CreateUiChild("BattleControlsRow", ctRt, typeof(HorizontalLayoutGroup));
+            togglesRow.AddComponent<LayoutElement>().preferredHeight = 56f;
+            var tHlg = togglesRow.GetComponent<HorizontalLayoutGroup>();
+            tHlg.spacing = 12f;
+            tHlg.childControlWidth = true;
+            tHlg.childControlHeight = true;
+            tHlg.childForceExpandWidth = true;
+
+            pacingBtn = BuildFlatChromePill("BattlePacingToggleButton", togglesRow.transform, chrome.TopBadgeBacking, font, "Mode: Turn-Based", 15f, 52f);
+            pacingTxt = pacingBtn.GetComponentInChildren<TMP_Text>();
+            arControlsBtn = BuildFlatChromePill("OpenArControlsBtn", togglesRow.transform, chrome.TopBadgeBacking, font, "AR PLACEMENT", 15f, 52f);
+            pauseBtn = BuildFlatChromePill("PauseButton", togglesRow.transform, chrome.TopBadgeBacking, font, "Paused", 15f, 52f);
+            pauseTxt = pauseBtn.GetComponentInChildren<TMP_Text>();
+
+            // Leave Battle Confirmation Strip (revealed when clicking LEAVE BATTLE!)
+            leaveConfirmGroup = CreateUiChild("LeaveConfirmPanel", ctRt, typeof(Image), typeof(HorizontalLayoutGroup));
+            leaveConfirmGroup.AddComponent<LayoutElement>().preferredHeight = 68f;
+            var lcBg = leaveConfirmGroup.GetComponent<Image>();
+            lcBg.sprite = chrome.TopBadgeBacking;
+            lcBg.type = Image.Type.Sliced;
+            lcBg.color = new Color(0.95f, 0.72f, 0.65f, 1f);
+            var lcHlg = leaveConfirmGroup.GetComponent<HorizontalLayoutGroup>();
+            lcHlg.padding = new RectOffset(14, 14, 8, 8);
+            lcHlg.spacing = 12f;
+            lcHlg.childControlWidth = true;
+            lcHlg.childControlHeight = true;
+            lcHlg.childForceExpandWidth = false;
+
+            TMP_Text confirmPrompt = CreateLabel("ConfirmLeavePrompt", leaveConfirmGroup.transform, font, "Leave active duel and return to Setup?", 16f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
+            var cpLe = confirmPrompt.gameObject.AddComponent<LayoutElement>();
+            cpLe.minWidth = 180f;
+            cpLe.flexibleWidth = 1f;
+            confirmLeaveBtn = BuildFixedOrangeActionButton("ConfirmLeaveBtn", leaveConfirmGroup.transform, chrome, font, "YES, LEAVE", 156f, 48f);
+            cancelLeaveBtn = BuildFixedChromePill("CancelLeaveBtn", leaveConfirmGroup.transform, chrome.TopBadgeBacking, font, "CANCEL", 14f, 128f, 48f);
+            leaveConfirmGroup.SetActive(false);
+
+            // Sticky Footer Row: RESUME BATTLE | RESTART | LEAVE BATTLE
+            var footerGo = CreateUiChild("BattleModalFooter", modalRt, typeof(HorizontalLayoutGroup));
+            var fRt = footerGo.GetComponent<RectTransform>();
+            fRt.anchorMin = new Vector2(0f, 0f);
+            fRt.anchorMax = new Vector2(1f, 0f);
+            fRt.pivot = new Vector2(0.5f, 0f);
+            fRt.offsetMin = new Vector2(24f, 16f);
+            fRt.offsetMax = new Vector2(-24f, 88f);
+            var fHlg = footerGo.GetComponent<HorizontalLayoutGroup>();
+            fHlg.spacing = 12f;
+            fHlg.childControlWidth = true;
+            fHlg.childControlHeight = true;
+            fHlg.childForceExpandWidth = true;
+
+            leaveBtn = BuildFlatChromePill("LeaveBattleButton", footerGo.transform, chrome.TopBadgeBacking, font, "LEAVE BATTLE", 16f, 62f);
+            rematchBtn = BuildOrangeActionButton("RematchQuickButton", footerGo.transform, chrome, font, "RESTART DUEL", 17f);
+            resumeBtn = BuildEmeraldRunicButton("ResumeBattleButton", footerGo.transform, chrome, font, "RESUME BATTLE", 64f);
+
+            modalGo.SetActive(false);
+            dimmerGo.SetActive(false);
+        }
+
+        private static void BuildCombatantSummaryBox(
+            string name,
+            Transform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            string fallbackLabel,
+            out Image iconOut,
+            out TMP_Text detailsOut)
+        {
+            var box = CreateUiChild(name, parent, typeof(Image), typeof(HorizontalLayoutGroup));
+            box.GetComponent<Image>().sprite = chrome.TopBadgeBacking;
+            box.GetComponent<Image>().type = Image.Type.Sliced;
+            var hlg = box.GetComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(12, 12, 10, 10);
+            hlg.spacing = 12f;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = false;
+            hlg.childForceExpandWidth = false;
+
+            BuildFixedSquareEmblemSlot("Emblem", box.transform, chrome, 84f, out iconOut, out _);
+
+            detailsOut = CreateLabel("Details", box.transform, font, fallbackLabel, 15f, FontStyles.Normal, Color.white, TextAlignmentOptions.Left, false);
+            var dLe = detailsOut.gameObject.AddComponent<LayoutElement>();
+            dLe.minWidth = 140f;
+            dLe.flexibleWidth = 1f;
+            dLe.preferredHeight = 92f;
+            detailsOut.enableAutoSizing = true;
+            detailsOut.fontSizeMin = 12f;
+            detailsOut.fontSizeMax = 16f;
+        }
+
+        private static ArenaHudBridge BuildSharedArPopoverControls(
+            RectTransform staticModalRt,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            ARArenaManager arenaMgr,
+            ArenaModeController arenaModeCtrl,
+            ArenaVisualController arenaVisuals,
+            VFXPoolManager vfxPoolMgr,
+            ARPersonTrackingController personTrackingCtrl,
+            BattleSessionController sessionCtrl,
+            out GameObject arPopoverRoot)
+        {
+            var bridgeGo = CreateUiChild("ArenaControlsStrip", staticModalRt, typeof(ArenaHudBridge));
+            var stripRt = bridgeGo.GetComponent<RectTransform>();
+            stripRt.anchorMin = new Vector2(1f, 1f);
+            stripRt.anchorMax = new Vector2(1f, 1f);
+            stripRt.pivot = new Vector2(1f, 1f);
+            stripRt.anchoredPosition = new Vector2(-14f, -104f);
+            stripRt.sizeDelta = new Vector2(330f, 340f);
+
+            arPopoverRoot = CreateUiChild("ArControlsPopover", stripRt, typeof(Image), typeof(VerticalLayoutGroup));
+            var popRt = arPopoverRoot.GetComponent<RectTransform>();
+            popRt.anchorMin = new Vector2(1f, 1f);
+            popRt.anchorMax = new Vector2(1f, 1f);
+            popRt.pivot = new Vector2(1f, 1f);
+            popRt.anchoredPosition = Vector2.zero;
+            popRt.sizeDelta = new Vector2(320f, 320f);
+            var popBg = arPopoverRoot.GetComponent<Image>();
+            popBg.sprite = chrome.ObsidianPanelFrame;
+            popBg.type = Image.Type.Sliced;
+
+            var popVlg = arPopoverRoot.GetComponent<VerticalLayoutGroup>();
+            popVlg.padding = new RectOffset(18, 18, 16, 16);
+            popVlg.spacing = 8f;
+            popVlg.childControlWidth = true;
+            popVlg.childControlHeight = false;
+
+            TMP_Text hintTxt = CreateLabel("PlacementHintText", popRt, font, "Tabletop AR Mode", 14f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, false);
+            hintTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
+
+            var expandedGroup = CreateUiChild("ExpandedControlsGroup", popRt, typeof(VerticalLayoutGroup));
+            expandedGroup.AddComponent<LayoutElement>().preferredHeight = 152f;
+            var expVlg = expandedGroup.GetComponent<VerticalLayoutGroup>();
+            expVlg.spacing = 8f;
+            expVlg.childControlWidth = true;
+            expVlg.childControlHeight = false;
+
+            Button resetBtn = BuildFlatChromePill("ResetArenaButton", expandedGroup.transform, chrome.TopBadgeBacking, font, "Reset Arena", 14f, 44f);
+            Button modeBtn = BuildFlatChromePill("ToggleModeButton", expandedGroup.transform, chrome.TopBadgeBacking, font, "AR Mode", 14f, 44f);
+            Button trackingBtn = BuildFlatChromePill("ToggleTrackingButton", expandedGroup.transform, chrome.TopBadgeBacking, font, "Track: Stand-In", 14f, 44f);
+
+            Button lockBtn = BuildOrangeActionButton("LockArenaButton", popRt, chrome, font, "Lock Arena", 48f);
+            TMP_Text lockBtnTxt = lockBtn.GetComponentInChildren<TMP_Text>();
+
+            var hudBridge = bridgeGo.GetComponent<ArenaHudBridge>();
+            var abSo = new SerializedObject(hudBridge);
+            abSo.FindProperty("battleSession").objectReferenceValue = sessionCtrl;
+            abSo.FindProperty("arenaManager").objectReferenceValue = arenaMgr;
+            abSo.FindProperty("arenaModeController").objectReferenceValue = arenaModeCtrl;
+            abSo.FindProperty("arenaVisualController").objectReferenceValue = arenaVisuals;
+            abSo.FindProperty("vfxPoolManager").objectReferenceValue = vfxPoolMgr;
+            abSo.FindProperty("personTrackingController").objectReferenceValue = personTrackingCtrl;
+            abSo.FindProperty("expandedControlsGroup").objectReferenceValue = expandedGroup;
+            abSo.FindProperty("lockArenaButton").objectReferenceValue = lockBtn;
+            abSo.FindProperty("lockArenaButtonText").objectReferenceValue = lockBtnTxt;
+            abSo.FindProperty("resetArenaButton").objectReferenceValue = resetBtn;
+            abSo.FindProperty("toggleModeButton").objectReferenceValue = modeBtn;
+            abSo.FindProperty("modeIndicatorText").objectReferenceValue = modeBtn.GetComponentInChildren<TMP_Text>();
+            abSo.FindProperty("togglePersonTrackingButton").objectReferenceValue = trackingBtn;
+            abSo.FindProperty("togglePersonTrackingText").objectReferenceValue = trackingBtn.GetComponentInChildren<TMP_Text>();
+            abSo.FindProperty("placementHintText").objectReferenceValue = hintTxt;
+            abSo.ApplyModifiedPropertiesWithoutUndo();
+
+            arPopoverRoot.SetActive(false);
+            return hudBridge;
+        }
+
+        private static AAOHFloatingUnitPlate BuildFloatingUnitPlate(
+            string name,
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            string defaultUnitName,
+            Vector2 fallbackPos,
+            Color barColor)
+        {
+            var plateGo = CreateUiChild(name, parent, typeof(CanvasGroup), typeof(AAOHFloatingUnitPlate));
+            var rt = plateGo.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0.5f, 0.5f);
+            rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.anchoredPosition = fallbackPos;
+            rt.sizeDelta = new Vector2(196f, 46f);
+
+            var nameTxt = CreateLabel("UnitName", rt, font, defaultUnitName, 17f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            var nRt = nameTxt.rectTransform;
+            nRt.anchorMin = new Vector2(0f, 1f);
+            nRt.anchorMax = new Vector2(1f, 1f);
+            nRt.pivot = new Vector2(0.5f, 1f);
+            nRt.anchoredPosition = Vector2.zero;
+            nRt.sizeDelta = new Vector2(0f, 24f);
+            nameTxt.outlineWidth = 0.25f;
+            nameTxt.outlineColor = new Color32(8, 12, 18, 235);
+
+            var trackGo = CreateUiChild("HpTrack", rt, typeof(Image));
+            var tRt = trackGo.GetComponent<RectTransform>();
+            tRt.anchorMin = new Vector2(0.5f, 0f);
+            tRt.anchorMax = new Vector2(0.5f, 0f);
+            tRt.pivot = new Vector2(0.5f, 0f);
+            tRt.anchoredPosition = new Vector2(0f, 4f);
+            tRt.sizeDelta = new Vector2(168f, 14f);
+            var tImg = trackGo.GetComponent<Image>();
+            tImg.sprite = chrome.BarTrack;
+            tImg.type = Image.Type.Sliced;
+            tImg.raycastTarget = false;
+
+            var fillGo = CreateUiChild("HpFill", tRt, typeof(Image));
+            StretchFull(fillGo, 1.5f);
+            var fImg = fillGo.GetComponent<Image>();
+            fImg.sprite = chrome.BarFill;
+            fImg.type = Image.Type.Filled;
+            fImg.fillMethod = Image.FillMethod.Horizontal;
+            fImg.color = barColor;
+            fImg.raycastTarget = false;
+
+            var plate = plateGo.GetComponent<AAOHFloatingUnitPlate>();
+            var pSo = new SerializedObject(plate);
+            pSo.FindProperty("canvasGroup").objectReferenceValue = plateGo.GetComponent<CanvasGroup>();
+            pSo.FindProperty("unitNameText").objectReferenceValue = nameTxt;
+            pSo.FindProperty("healthFillImage").objectReferenceValue = fImg;
+            pSo.FindProperty("anchoredFallbackPosition").vector2Value = fallbackPos;
+            pSo.ApplyModifiedPropertiesWithoutUndo();
+
+            return plate;
+        }
+
+        private static FloatingCombatTextPool BuildFloatingTextPool(
+            RectTransform fctRt,
+            FloatingCombatTextItem itemPrefab)
+        {
+            var pool = fctRt.gameObject.AddComponent<FloatingCombatTextPool>();
+            var pAnchor = CreateUiChild("PlayerPopupAnchor", fctRt).GetComponent<RectTransform>();
+            pAnchor.anchorMin = new Vector2(0.28f, 0.56f);
+            pAnchor.anchorMax = new Vector2(0.28f, 0.56f);
+
+            var oAnchor = CreateUiChild("OpponentPopupAnchor", fctRt).GetComponent<RectTransform>();
+            oAnchor.anchorMin = new Vector2(0.68f, 0.62f);
+            oAnchor.anchorMax = new Vector2(0.68f, 0.62f);
+
+            var so = new SerializedObject(pool);
+            so.FindProperty("itemPrefab").objectReferenceValue = itemPrefab;
+            so.FindProperty("spawnLayer").objectReferenceValue = fctRt;
+            so.FindProperty("initialPoolSize").intValue = 16;
+            so.FindProperty("playerPopupAnchor").objectReferenceValue = pAnchor;
+            so.FindProperty("opponentPopupAnchor").objectReferenceValue = oAnchor;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            return pool;
+        }
+
+        // --- UI Micro-Builders ---
+
+        private static void BuildFixedSquareEmblemSlot(
+            string name,
+            Transform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            float sizePx,
+            out Image iconOut,
+            out Image accentOut)
+        {
+            var slot = CreateUiChild(name, parent, typeof(Image), typeof(Mask));
+            slot.GetComponent<RectTransform>().sizeDelta = new Vector2(sizePx, sizePx);
+            var le = slot.AddComponent<LayoutElement>();
+            le.minWidth = sizePx;
+            le.minHeight = sizePx;
+            le.preferredWidth = sizePx;
+            le.preferredHeight = sizePx;
+            le.flexibleWidth = 0f;
+
+            var maskBg = slot.GetComponent<Image>();
+            maskBg.sprite = chrome.EmblemMask;
+            maskBg.color = new Color(0.08f, 0.11f, 0.16f, 1f);
+            maskBg.raycastTarget = false;
+            slot.GetComponent<Mask>().showMaskGraphic = true;
+
+            var iconGo = CreateUiChild("GuildIcon", slot.transform, typeof(Image));
+            StretchFull(iconGo, 8f);
+            iconOut = iconGo.GetComponent<Image>();
+            iconOut.preserveAspect = true;
+            iconOut.raycastTarget = false;
+
+            var ringGo = CreateUiChild("RingOverlay", slot.transform, typeof(Image));
+            StretchFull(ringGo, -1f);
+            accentOut = ringGo.GetComponent<Image>();
+            accentOut.sprite = chrome.EmblemRing;
+            accentOut.raycastTarget = false;
+        }
+
+        private static void BuildEmblemPortrait(
+            string name,
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            float sizePx,
+            out Image portraitImg)
+        {
+            var root = CreateUiChild(name, parent, typeof(Image), typeof(Mask));
+            var rt = root.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 0.5f);
+            rt.anchorMax = new Vector2(0f, 0.5f);
+            rt.pivot = new Vector2(0f, 0.5f);
+            rt.anchoredPosition = Vector2.zero;
+            rt.sizeDelta = new Vector2(sizePx, sizePx);
+
+            var maskBg = root.GetComponent<Image>();
+            maskBg.sprite = chrome.EmblemMask;
+            maskBg.color = new Color(0.08f, 0.11f, 0.16f, 1f);
+            maskBg.raycastTarget = false;
+            root.GetComponent<Mask>().showMaskGraphic = true;
+
+            var innerIcon = CreateUiChild("GuildIcon", rt, typeof(Image));
+            StretchFull(innerIcon, 8f);
+            portraitImg = innerIcon.GetComponent<Image>();
+            portraitImg.preserveAspect = true;
+            portraitImg.raycastTarget = false;
+
+            var ringGo = CreateUiChild("EmblemRingFrame", parent, typeof(Image));
+            var rRt = ringGo.GetComponent<RectTransform>();
+            rRt.anchorMin = rt.anchorMin;
+            rRt.anchorMax = rt.anchorMax;
+            rRt.pivot = rt.pivot;
+            rRt.anchoredPosition = rt.anchoredPosition;
+            rRt.sizeDelta = rt.sizeDelta;
+            var rImg = ringGo.GetComponent<Image>();
+            rImg.sprite = chrome.EmblemRing;
+            rImg.raycastTarget = false;
+        }
+
+        private static void BuildInspectorResourceBar(
+            string name,
+            Transform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            string prefix,
+            Color fillColor,
+            out Image fillImage,
+            out TMP_Text valueText)
+        {
+            var rowGo = CreateUiChild(name, parent, typeof(HorizontalLayoutGroup));
+            var rowLe = rowGo.AddComponent<LayoutElement>();
+            rowLe.preferredHeight = 28f;
+            rowLe.flexibleWidth = 1f;
+            var hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 8f;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+
+            TMP_Text lbl = CreateLabel("Prefix", rowGo.transform, font, prefix, 15f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var lblLe = lbl.gameObject.AddComponent<LayoutElement>();
+            lblLe.minWidth = 42f;
+            lblLe.preferredWidth = 42f;
+            lblLe.flexibleWidth = 0f;
+
+            var trackGo = CreateUiChild("Track", rowGo.transform, typeof(Image));
+            var trLe = trackGo.AddComponent<LayoutElement>();
+            trLe.minWidth = 150f;
+            trLe.preferredWidth = 280f;
+            trLe.flexibleWidth = 1f;
+            var trImg = trackGo.GetComponent<Image>();
+            trImg.sprite = chrome.BarTrack;
+            trImg.type = Image.Type.Sliced;
+            trImg.raycastTarget = false;
+
+            var fillGo = CreateUiChild("Fill", trackGo.transform, typeof(Image));
+            StretchFull(fillGo, 2f);
+            fillImage = fillGo.GetComponent<Image>();
+            fillImage.sprite = chrome.BarFill;
+            fillImage.type = Image.Type.Filled;
+            fillImage.fillMethod = Image.FillMethod.Horizontal;
+            fillImage.color = fillColor;
+            fillImage.raycastTarget = false;
+
+            valueText = CreateLabel("ValueText", trackGo.transform, font, "1000/1000", 14f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            StretchFull(valueText.gameObject, 0f);
+        }
+
+        private static void BuildSlimFilledBar(
+            string name,
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            Vector2 topLeftOffset,
+            float width,
+            float height,
+            string prefix,
+            Color fillColor,
+            out Image fillImage,
+            out TMP_Text valueText)
+        {
+            TMP_Text lbl = CreateLabel(name + "_Lbl", parent, font, prefix, 12f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var lRt = lbl.rectTransform;
+            lRt.anchorMin = new Vector2(0f, 1f);
+            lRt.anchorMax = new Vector2(0f, 1f);
+            lRt.pivot = new Vector2(0f, 1f);
+            lRt.anchoredPosition = topLeftOffset;
+            lRt.sizeDelta = new Vector2(30f, height);
+
+            var trackGo = CreateUiChild(name + "_Track", parent, typeof(Image));
+            var tRt = trackGo.GetComponent<RectTransform>();
+            tRt.anchorMin = new Vector2(0f, 1f);
+            tRt.anchorMax = new Vector2(0f, 1f);
+            tRt.pivot = new Vector2(0f, 1f);
+            tRt.anchoredPosition = new Vector2(topLeftOffset.x + 30f, topLeftOffset.y);
+            tRt.sizeDelta = new Vector2(width - 30f, height);
+            var tImg = trackGo.GetComponent<Image>();
+            tImg.sprite = chrome.BarTrack;
+            tImg.type = Image.Type.Sliced;
+            tImg.raycastTarget = false;
+
+            var fillGo = CreateUiChild("Fill", tRt, typeof(Image));
+            StretchFull(fillGo, 1.5f);
+            fillImage = fillGo.GetComponent<Image>();
+            fillImage.sprite = chrome.BarFill;
+            fillImage.type = Image.Type.Filled;
+            fillImage.fillMethod = Image.FillMethod.Horizontal;
+            fillImage.color = fillColor;
+            fillImage.raycastTarget = false;
+
+            valueText = CreateLabel("ValueText", tRt, font, "1000/1000", 11f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            StretchFull(valueText.gameObject, 0f);
+        }
+
+        private static Slider BuildNamedResourceSlider(
+            string sliderName,
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            Vector2 anchoredPos,
+            Vector2 size,
+            Color fillColor,
+            out TMP_Text valueText)
+        {
+            var go = CreateUiChild(sliderName, parent, typeof(Slider));
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = size;
+
+            var bgGo = CreateUiChild("Background", rt, typeof(Image));
+            StretchFull(bgGo, 0f);
+            var bgImg = bgGo.GetComponent<Image>();
+            bgImg.sprite = chrome.BarTrack;
+            bgImg.type = Image.Type.Sliced;
+            bgImg.raycastTarget = false;
+
+            var fillArea = CreateUiChild("Fill Area", rt);
+            StretchFull(fillArea, 2f);
+
+            var fillGo = CreateUiChild("Fill", fillArea.transform, typeof(Image));
+            StretchFull(fillGo, 0f);
+            var fillImg = fillGo.GetComponent<Image>();
+            fillImg.sprite = chrome.BarFill;
+            fillImg.type = Image.Type.Sliced;
+            fillImg.color = fillColor;
+            fillImg.raycastTarget = false;
+
+            var slider = go.GetComponent<Slider>();
+            slider.interactable = false;
+            slider.transition = Selectable.Transition.None;
+            slider.fillRect = fillGo.GetComponent<RectTransform>();
+            slider.minValue = 0f;
+            slider.maxValue = 1000f;
+            slider.value = 1000f;
+
+            valueText = CreateLabel("ValueText", rt, font, "1000/1000", 13f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            StretchFull(valueText.gameObject, 0f);
+
+            return slider;
+        }
+
+        private static StatusBadgeBarUI BuildStatusBadgeBar(
+            string name,
+            RectTransform parent,
+            StatusBadgeItemUI badgePrefab,
+            Vector2 anchoredPos,
+            float width)
+        {
+            var barGo = CreateUiChild(name, parent, typeof(HorizontalLayoutGroup), typeof(StatusBadgeBarUI));
+            var rt = barGo.GetComponent<RectTransform>();
+            rt.anchorMin = new Vector2(0f, 1f);
+            rt.anchorMax = new Vector2(0f, 1f);
+            rt.pivot = new Vector2(0f, 1f);
+            rt.anchoredPosition = anchoredPos;
+            rt.sizeDelta = new Vector2(width, 38f);
+
+            var hlg = barGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 6f;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+
+            var bar = barGo.GetComponent<StatusBadgeBarUI>();
+            var so = new SerializedObject(bar);
+            so.FindProperty("badgeContainer").objectReferenceValue = rt;
+            so.FindProperty("badgePrefab").objectReferenceValue = badgePrefab;
+            so.FindProperty("prewarmCount").intValue = 6;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            return bar;
+        }
+
+        private static void BuildIconStatRow(
+            string name,
+            RectTransform parent,
+            Sprite iconSprite,
+            TMP_FontAsset font,
+            string defaultText,
+            out TMP_Text textOut)
+        {
+            var rowGo = CreateUiChild(name, parent, typeof(HorizontalLayoutGroup));
+            rowGo.AddComponent<LayoutElement>().preferredHeight = 28f;
+            var hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = 10f;
+            hlg.childAlignment = TextAnchor.MiddleLeft;
+            hlg.childControlWidth = false;
+            hlg.childControlHeight = false;
+
+            textOut = CreateLabel("Label", rowGo.transform, font, defaultText, 16f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
+            var textLe = textOut.gameObject.AddComponent<LayoutElement>();
+            textLe.preferredWidth = 220f;
+            textLe.preferredHeight = 26f;
+
+            var iconGo = CreateUiChild("Icon", rowGo.transform, typeof(Image));
+            iconGo.GetComponent<RectTransform>().sizeDelta = new Vector2(26f, 26f);
+            iconGo.AddComponent<LayoutElement>().preferredWidth = 26f;
+            var iconImg = iconGo.GetComponent<Image>();
+            iconImg.sprite = iconSprite;
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+        }
+
+        private static Button BuildOrangeActionButton(
+            string name,
+            Transform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            string caption,
+            float height)
+        {
+            return BuildSlicedButton(name, parent, chrome.BtnOrangeChamfer, font, caption, 18f, Color.white, height);
+        }
+
+        private static Button BuildFixedOrangeActionButton(
+            string name,
+            Transform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            string caption,
+            float width,
+            float height)
+        {
+            Button btn = BuildSlicedButton(name, parent, chrome.BtnOrangeChamfer, font, caption, 17f, Color.white, height);
+            var le = btn.GetComponent<LayoutElement>();
+            le.minWidth = width;
+            le.preferredWidth = width;
+            le.flexibleWidth = 0f;
+            return btn;
+        }
+
+        private static Button BuildEmeraldRunicButton(
+            string name,
+            Transform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            string caption,
+            float height)
+        {
+            return BuildSlicedButton(name, parent, chrome.BtnEmeraldRunic, font, caption, 22f, Color.white, height);
+        }
+
+        private static Button BuildFixedEmeraldButton(
+            string name,
+            Transform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            string caption,
+            float width,
+            float height)
+        {
+            Button btn = BuildSlicedButton(name, parent, chrome.BtnEmeraldRunic, font, caption, 21f, Color.white, height);
+            var le = btn.GetComponent<LayoutElement>();
+            le.minWidth = width;
+            le.preferredWidth = width;
+            le.flexibleWidth = 0.25f;
+            return btn;
+        }
+
+        private static Button BuildFlatChromePill(
+            string name,
+            Transform parent,
+            Sprite sprite,
+            TMP_FontAsset font,
+            string caption,
+            float fontSize,
+            float height = 36f)
+        {
+            return BuildSlicedButton(name, parent, sprite, font, caption, fontSize, Color.white, height);
+        }
+
+        private static Button BuildFixedChromePill(
+            string name,
+            Transform parent,
+            Sprite sprite,
+            TMP_FontAsset font,
+            string caption,
+            float fontSize,
+            float width,
+            float height)
+        {
+            Button btn = BuildSlicedButton(name, parent, sprite, font, caption, fontSize, Color.white, height);
+            var le = btn.GetComponent<LayoutElement>();
+            le.minWidth = width;
+            le.preferredWidth = width;
+            le.flexibleWidth = 0f;
+            return btn;
+        }
+
+        private static Button BuildFixedChromeButton(
+            string name,
+            Transform parent,
+            Sprite sprite,
+            TMP_FontAsset font,
+            string caption,
+            Color textColor,
+            float w,
+            float h)
+        {
+            Button btn = BuildSmallChromeButton(name, parent, sprite, font, caption, textColor, w, h);
+            var le = btn.GetComponent<LayoutElement>();
+            le.minWidth = w;
+            le.minHeight = h;
+            le.flexibleWidth = 0f;
+            return btn;
+        }
+
+        private static Button BuildSmallChromeButton(
+            string name,
+            Transform parent,
+            Sprite sprite,
+            TMP_FontAsset font,
+            string caption,
+            Color textColor,
+            float w = 40f,
+            float h = 40f)
+        {
+            var go = CreateUiChild(name, parent, typeof(Image), typeof(Button));
+            go.GetComponent<RectTransform>().sizeDelta = new Vector2(w, h);
+            var le = go.AddComponent<LayoutElement>();
+            le.preferredWidth = w;
+            le.preferredHeight = h;
+
+            var img = go.GetComponent<Image>();
+            img.sprite = sprite;
+            img.type = sprite != null && sprite.border.sqrMagnitude > 0.01f ? Image.Type.Sliced : Image.Type.Simple;
+
+            TMP_Text txt = CreateLabel("Label", go.transform, font, caption, 20f, FontStyles.Bold, textColor, TextAlignmentOptions.Center, false);
+            StretchFull(txt.gameObject, 2f);
+            return go.GetComponent<Button>();
+        }
+
+        private static Button BuildSlicedButton(
+            string name,
+            Transform parent,
+            Sprite sprite,
+            TMP_FontAsset font,
+            string caption,
+            float fontSize,
+            Color textColor,
+            float height)
+        {
+            var go = CreateUiChild(name, parent, typeof(Image), typeof(Button));
+            go.GetComponent<RectTransform>().sizeDelta = new Vector2(200f, height);
+            var le = go.AddComponent<LayoutElement>();
+            le.preferredHeight = height;
+            le.minHeight = height;
+            le.flexibleWidth = 1f;
+
+            var img = go.GetComponent<Image>();
+            img.sprite = sprite;
+            img.type = sprite != null && sprite.border.sqrMagnitude > 0.01f ? Image.Type.Sliced : Image.Type.Simple;
+
+            TMP_Text txt = CreateLabel("Text", go.transform, font, caption, fontSize, FontStyles.Bold, textColor, TextAlignmentOptions.Center, false);
+            StretchFull(txt.gameObject, 6f);
+            txt.enableAutoSizing = true;
+            txt.fontSizeMin = Mathf.Max(11f, fontSize - 6f);
+            txt.fontSizeMax = fontSize;
+
+            return go.GetComponent<Button>();
+        }
+
+        private static void AttachSubCanvas(GameObject go, bool interactive, bool overrideSorting, int sortingOrder)
+        {
+            Canvas canvas = go.GetComponent<Canvas>();
+            if (canvas == null)
+            {
+                canvas = go.AddComponent<Canvas>();
+            }
+            canvas.overrideSorting = overrideSorting;
+            canvas.sortingOrder = sortingOrder;
+
+            GraphicRaycaster existingRaycaster = go.GetComponent<GraphicRaycaster>();
+            if (interactive && existingRaycaster == null)
+            {
+                go.AddComponent<GraphicRaycaster>();
+            }
+            else if (!interactive && existingRaycaster != null)
+            {
+                UnityEngine.Object.DestroyImmediate(existingRaycaster);
+            }
+        }
+
+        private static RectTransform CreatePanelRect(string name, Transform parent)
+        {
+            var go = CreateUiChild(name, parent);
+            StretchFull(go, 0f);
+            return go.GetComponent<RectTransform>();
+        }
+
+        private static GameObject CreateUiChild(string name, Transform parent, params Type[] extraComponents)
+        {
+            var types = new Type[extraComponents.Length + 1];
+            types[0] = typeof(RectTransform);
+            for (int i = 0; i < extraComponents.Length; i++)
+            {
+                types[i + 1] = extraComponents[i];
+            }
+
+            var go = new GameObject(name, types);
+            go.transform.SetParent(parent, false);
+            return go;
+        }
+
+        private static TMP_Text CreateLabel(
+            string name,
+            Transform parent,
+            TMP_FontAsset font,
+            string text,
+            float size,
+            FontStyles style,
+            Color color,
+            TextAlignmentOptions align,
+            bool raycast)
+        {
+            var go = CreateUiChild(name, parent, typeof(TextMeshProUGUI));
+            var tmp = go.GetComponent<TextMeshProUGUI>();
+            if (font != null)
+            {
+                tmp.font = font;
+            }
+            tmp.text = text;
+            tmp.fontSize = size;
+            tmp.fontStyle = style;
+            tmp.color = color;
+            tmp.alignment = align;
+            tmp.raycastTarget = raycast;
+            return tmp;
+        }
+
+        private static void StretchFull(GameObject go, float inset)
+        {
+            var rt = go.GetComponent<RectTransform>();
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.offsetMin = new Vector2(inset, inset);
+            rt.offsetMax = new Vector2(-inset, -inset);
+        }
+    }
+}

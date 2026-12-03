@@ -63,6 +63,7 @@ namespace AAOH.UI.Editor
             Sprite wizardHitboxPrefabSprite = TempOpponentSpritePostprocessor.EnsureWizardSpriteImported();
             _ = wizardHitboxPrefabSprite;
 
+            AAOHFantasyArChromeBuilder.EnsureAllChromeAssets();
             AAOHUISpriteAtlasConfigurator.ConfigureAndPackUIAtlas();
 
             TMP_FontAsset font = ResolveDefaultTmpFont();
@@ -300,20 +301,12 @@ namespace AAOH.UI.Editor
             safeRt.SetParent(canvasGo.transform, false);
             StretchFull(safeRt);
 
-            // Static/Modal Sub-Canvas (Arena Controls, Pre-Battle Setup, Result Modal)
-            RectTransform staticModalRt = CreateUiPanel("StaticModalCanvas", safeRt, new Color(0f, 0f, 0f, 0f), null);
-            StretchFull(staticModalRt);
-            AttachSubCanvas(staticModalRt.gameObject, interactive: true, overrideSorting: true, sortingOrder: 25);
-
-            // Compact AR / Tabletop Top Strip
-            BuildArenaControlsStrip(staticModalRt, cardSprite, font, hudBridge);
-
-            // 5. Battle HUD (Static Backgrounds, Dynamic Vitals/Timer, Move List, Floating Combat Text)
-            BattleHUDController battleHud = BuildBattleHudPanel(
-                safeRt, staticModalRt, rectSprite, cardSprite, font, spellSlotPrefab, badgePrefab, floatingTextPrefab);
-
-            // 6. Pre-Battle Setup Screen (Guild, Path, Terrain, Mode & Move Preview)
-            PreBattleSetupUI setupUi = BuildPreBattleSetupPanel(staticModalRt, rectSprite, cardSprite, font, spellSlotPrefab);
+            // Static/Modal Sub-Canvas, AR Fantasy Top Chrome, Collapsible Inspector, Horizontal Docks & HUD
+            var fantasyUiCtx = AAOHFantasyUILayoutBuilder.BuildFromActiveScene(
+                safeRt, rectSprite, circleSprite, font, spellSlotPrefab, badgePrefab, floatingTextPrefab, ref hudBridge);
+            BattleHUDController battleHud = fantasyUiCtx.BattleHud;
+            PreBattleSetupUI setupUi = fantasyUiCtx.SetupUi;
+            AAOHUISpriteAtlasConfigurator.ConfigureAndPackUIAtlas();
 
             // 7. Wire Session & Arena Bridge
             SetPrivateField(sessionCtrl, "setupUI", setupUi);
