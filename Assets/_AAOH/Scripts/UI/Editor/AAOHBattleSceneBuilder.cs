@@ -126,10 +126,10 @@ namespace AAOH.UI.Editor
             Camera mainCam = camGo.GetComponent<Camera>();
             mainCam.clearFlags = CameraClearFlags.SolidColor;
             mainCam.backgroundColor = new Color(0.06f, 0.08f, 0.12f, 1f);
-            mainCam.fieldOfView = 55f;
+            mainCam.fieldOfView = 60f;
             mainCam.nearClipPlane = 0.05f;
             mainCam.farClipPlane = 30f;
-            camGo.transform.SetPositionAndRotation(new Vector3(0f, 1.55f, -2.85f), Quaternion.Euler(18f, 0f, 0f));
+            camGo.transform.SetPositionAndRotation(new Vector3(0f, 1.85f, -3.50f), Quaternion.Euler(14f, 0f, 0f));
 
             xrOrigin.CameraFloorOffsetObject = cameraOffsetGo;
             xrOrigin.Camera = mainCam;
@@ -163,24 +163,31 @@ namespace AAOH.UI.Editor
 
             // 2. Arena Root, Tabletop Visuals & Opponent Hitbox Stand-In
             var arenaRoot = new GameObject("ArenaRoot").transform;
-            arenaRoot.position = new Vector3(0f, 0f, 0.5f);
+            arenaRoot.position = Vector3.zero;
+            arenaRoot.rotation = Quaternion.identity;
 
             var terrainMount = new GameObject("TerrainMount").transform;
             terrainMount.SetParent(arenaRoot, false);
 
             var playerAnchor = new GameObject("PlayerAnchor").transform;
             playerAnchor.SetParent(arenaRoot, false);
-            playerAnchor.localPosition = new Vector3(0f, 0.25f, -1.25f);
+            playerAnchor.localPosition = new Vector3(0f, 0.10f, -1.25f);
 
             var opponentAnchor = new GameObject("OpponentAnchor").transform;
             opponentAnchor.SetParent(arenaRoot, false);
-            opponentAnchor.localPosition = new Vector3(0f, 0.05f, 1.45f);
+            opponentAnchor.localPosition = new Vector3(0f, 0.05f, 1.65f);
+            opponentAnchor.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
             GameObject arenaPlatform = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             arenaPlatform.name = "ArenaTabletopPlatform";
             arenaPlatform.transform.SetParent(arenaRoot, false);
             arenaPlatform.transform.localPosition = new Vector3(0f, -0.05f, 0f);
-            arenaPlatform.transform.localScale = new Vector3(3.4f, 0.06f, 3.4f);
+            arenaPlatform.transform.localScale = new Vector3(4.5f, 0.06f, 4.5f);
+            Material defaultPlatformMat = GetOrCreateDefaultArenaPlatformMaterial();
+            if (defaultPlatformMat != null && arenaPlatform.TryGetComponent(out Renderer platformRenderer))
+            {
+                platformRenderer.sharedMaterial = defaultPlatformMat;
+            }
 
             GameObject spawnedHitbox = opponentHitboxPrefab != null
                 ? (GameObject)PrefabUtility.InstantiatePrefab(opponentHitboxPrefab, opponentAnchor)
@@ -210,8 +217,22 @@ namespace AAOH.UI.Editor
             SetPrivateField(modeCtrl, "trackedPoseDriver", trackedPoseDriver);
             SetPrivateField(modeCtrl, "arenaManager", arenaMgr);
             SetPrivateField(modeCtrl, "arenaRoot", arenaRoot);
+            SetPrivateField(modeCtrl, "requestedMode", ArenaPlayMode.NonARTabletop);
             SetPrivateField(modeCtrl, "forceNonArInEditor", true);
             SetPrivateField(modeCtrl, "autoPlaceInTabletopMode", true);
+            SetPrivateField(modeCtrl, "tabletopCameraPosition", new Vector3(0f, 1.85f, -3.50f));
+            SetPrivateField(modeCtrl, "tabletopCameraEuler", new Vector3(14f, 0f, 0f));
+            SetPrivateField(modeCtrl, "tabletopDistanceMeters", 3.50f);
+            SetPrivateField(modeCtrl, "tabletopHeightOffsetMeters", -1.85f);
+
+            // Default launch uses Normal (Non-AR) Mode cleanly; AR subsystems enable when the player switches to AR Camera.
+            arSession.enabled = false;
+            xrOrigin.enabled = false;
+            planeManager.enabled = false;
+            raycastManager.enabled = false;
+            arCameraManager.enabled = false;
+            arCameraBackground.enabled = false;
+            trackedPoseDriver.enabled = false;
 
             SetPrivateField(visualCtrl, "terrainMountPoint", terrainMount);
             SetPrivateField(visualCtrl, "playerAnchor", playerAnchor);
@@ -315,6 +336,7 @@ namespace AAOH.UI.Editor
             SetPrivateField(sessionCtrl, "vfxPoolManager", vfxMgr);
 
             SetPrivateField(hudBridge, "battleSession", sessionCtrl);
+            SetPrivateField(hudBridge, "preBattleSetupUI", setupUi);
             SetPrivateField(hudBridge, "arenaManager", arenaMgr);
             SetPrivateField(hudBridge, "arenaModeController", modeCtrl);
             SetPrivateField(hudBridge, "arenaVisualController", visualCtrl);
@@ -1643,6 +1665,10 @@ namespace AAOH.UI.Editor
             {
                 prop.boolValue = b;
             }
+            else if (prop.propertyType == SerializedPropertyType.Enum && value != null)
+            {
+                prop.intValue = System.Convert.ToInt32(value);
+            }
             else if (prop.propertyType == SerializedPropertyType.Integer && value is int iVal)
             {
                 prop.intValue = iVal;
@@ -1650,6 +1676,10 @@ namespace AAOH.UI.Editor
             else if (prop.propertyType == SerializedPropertyType.Float && value is float fVal)
             {
                 prop.floatValue = fVal;
+            }
+            else if (prop.propertyType == SerializedPropertyType.Vector3 && value is Vector3 v3)
+            {
+                prop.vector3Value = v3;
             }
             else if (prop.isArray && value is System.Collections.IList list)
             {
@@ -1662,6 +1692,46 @@ namespace AAOH.UI.Editor
             }
 
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Material GetOrCreateDefaultArenaPlatformMaterial()
+        {
+            const string matDir = "Assets/_AAOH/Art/Placeholders/Materials";
+            const string matPath = matDir + "/Mat_ArenaPlatformDefault.mat";
+            EnsureFolder("Assets/_AAOH", "Art");
+            EnsureFolder("Assets/_AAOH/Art", "Placeholders");
+            EnsureFolder("Assets/_AAOH/Art/Placeholders", "Materials");
+
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                Shader urpLit = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+                if (urpLit == null)
+                {
+                    return null;
+                }
+                mat = new Material(urpLit);
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+
+            if (mat.HasProperty("_BaseColor"))
+            {
+                mat.SetColor("_BaseColor", new Color(0.14f, 0.17f, 0.22f, 1f));
+            }
+            if (mat.HasProperty("_Color"))
+            {
+                mat.SetColor("_Color", new Color(0.14f, 0.17f, 0.22f, 1f));
+            }
+            if (mat.HasProperty("_Smoothness"))
+            {
+                mat.SetFloat("_Smoothness", 0.15f);
+            }
+            if (mat.HasProperty("_Metallic"))
+            {
+                mat.SetFloat("_Metallic", 0f);
+            }
+            EditorUtility.SetDirty(mat);
+            return mat;
         }
 
         private static void EnsureFolders()
