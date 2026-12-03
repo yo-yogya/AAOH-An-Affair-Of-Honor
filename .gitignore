@@ -77,3 +77,6 @@ ENV/
 
 # IL2CPP native build cache
 .utmp/
+
+# graft's local graph cache — regenerable, not committed (run `graft build`).
+/graft/
