@@ -80,14 +80,16 @@ namespace AAOH.AR
 
         private void Update()
         {
-            if (_placementState == ArenaPlacementState.Locked)
+            if (_placementState == ArenaPlacementState.Locked || _activePlayMode == ArenaPlayMode.NonARTabletop)
             {
+                _isDraggingSingleFinger = false;
+                _wasTwoFingerGestureActive = false;
                 return;
             }
 
             ProcessTouchGestures();
 
-            if (Application.isEditor || _activePlayMode == ArenaPlayMode.NonARTabletop)
+            if (Application.isEditor)
             {
                 ProcessEditorMouseFallback();
             }
@@ -435,10 +437,11 @@ namespace AAOH.AR
                 return Quaternion.identity;
             }
 
-            Vector3 toCam = activeCamera.transform.position - worldPoint;
-            toCam.y = 0f;
-            return toCam.sqrMagnitude > 0.0001f
-                ? Quaternion.LookRotation(toCam.normalized, Vector3.up)
+            // Orient the arena lane away from the player camera (+Z toward OpponentAnchor, -Z toward PlayerAnchor).
+            Vector3 awayFromCam = worldPoint - activeCamera.transform.position;
+            awayFromCam.y = 0f;
+            return awayFromCam.sqrMagnitude > 0.0001f
+                ? Quaternion.LookRotation(awayFromCam.normalized, Vector3.up)
                 : Quaternion.identity;
         }
 
