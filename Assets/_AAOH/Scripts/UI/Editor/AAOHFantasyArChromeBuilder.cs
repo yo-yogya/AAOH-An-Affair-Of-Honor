@@ -908,8 +908,8 @@ namespace AAOH.UI.Editor
                         float sq2 = Mathf.Max(Mathf.Abs(rx), Mathf.Abs(ry)) - 0.53f;
                         alpha += Mathf.Exp(-Mathf.Pow(sq1 / 0.015f, 2f)) * 0.55f;
                         alpha += Mathf.Exp(-Mathf.Pow(sq2 / 0.015f, 2f)) * 0.55f;
-                        // Soft ambient floor glow
-                        alpha += Mathf.Clamp01(1f - r / 0.95f) * 0.16f;
+                        // Soft ambient floor glow (subtle so floor texture & rune rings remain crisp)
+                        alpha += Mathf.Clamp01(1f - r / 0.95f) * 0.04f;
                     }
 
                     alpha = Mathf.Clamp01(alpha);
@@ -961,7 +961,19 @@ namespace AAOH.UI.Editor
             }
             if (mat.HasProperty("_Blend"))
             {
-                mat.SetFloat("_Blend", 1f); // Additive
+                mat.SetFloat("_Blend", 0f); // Alpha blend (prevents additive whiteout)
+            }
+            if (mat.HasProperty("_SrcBlend"))
+            {
+                mat.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            }
+            if (mat.HasProperty("_DstBlend"))
+            {
+                mat.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            }
+            if (mat.HasProperty("_ZWrite"))
+            {
+                mat.SetFloat("_ZWrite", 0f);
             }
             if (mat.HasProperty("_BaseMap"))
             {
@@ -973,8 +985,11 @@ namespace AAOH.UI.Editor
             }
             if (mat.HasProperty("_BaseColor"))
             {
-                mat.SetColor("_BaseColor", new Color(1f, 0.96f, 0.88f, 0.85f));
+                mat.SetColor("_BaseColor", new Color(1f, 0.96f, 0.88f, 0.72f));
             }
+            mat.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            mat.DisableKeyword("_ADDITIVE");
             mat.renderQueue = 3000;
             EditorUtility.SetDirty(mat);
             return mat;

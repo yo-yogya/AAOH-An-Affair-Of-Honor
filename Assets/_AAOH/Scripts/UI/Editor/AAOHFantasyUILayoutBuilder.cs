@@ -157,8 +157,8 @@ namespace AAOH.UI.Editor
                 return;
             }
 
-            CreateOrUpdateAnchorRune(playerAnchor, "PlayerArcaneRune", 1.35f, new Color(0.62f, 0.86f, 1.00f, 0.85f), runeMaterial);
-            CreateOrUpdateAnchorRune(opponentAnchor, "OpponentArcaneRune", 1.15f, new Color(1.00f, 0.68f, 0.34f, 0.80f), runeMaterial);
+            CreateOrUpdateAnchorRune(playerAnchor, "PlayerArcaneRune", 1.35f, new Color(0.36f, 0.68f, 0.92f, 0.52f), runeMaterial);
+            CreateOrUpdateAnchorRune(opponentAnchor, "OpponentArcaneRune", 1.15f, new Color(0.92f, 0.56f, 0.26f, 0.56f), runeMaterial);
         }
 
         private static void CreateOrUpdateAnchorRune(
@@ -2375,7 +2375,7 @@ namespace AAOH.UI.Editor
             popRt.anchorMax = new Vector2(1f, 1f);
             popRt.pivot = new Vector2(1f, 1f);
             popRt.anchoredPosition = Vector2.zero;
-            popRt.sizeDelta = new Vector2(320f, 320f);
+            popRt.sizeDelta = new Vector2(320f, 300f);
             var popBg = arPopoverRoot.GetComponent<Image>();
             popBg.sprite = chrome.ObsidianPanelFrame;
             popBg.type = Image.Type.Sliced;
@@ -2386,18 +2386,19 @@ namespace AAOH.UI.Editor
             popVlg.childControlWidth = true;
             popVlg.childControlHeight = false;
 
-            TMP_Text hintTxt = CreateLabel("PlacementHintText", popRt, font, "Tabletop AR Mode", 14f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, false);
+            TMP_Text hintTxt = CreateLabel("PlacementHintText", popRt, font, "Normal Mode (No Camera)", 14f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, false);
             hintTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
 
+            Button modeBtn = BuildFlatChromePill("ToggleModeButton", popRt, chrome.TopBadgeBacking, font, "Switch to AR Camera", 14f, 44f);
+
             var expandedGroup = CreateUiChild("ExpandedControlsGroup", popRt, typeof(VerticalLayoutGroup));
-            expandedGroup.AddComponent<LayoutElement>().preferredHeight = 152f;
+            expandedGroup.AddComponent<LayoutElement>().preferredHeight = 100f;
             var expVlg = expandedGroup.GetComponent<VerticalLayoutGroup>();
             expVlg.spacing = 8f;
             expVlg.childControlWidth = true;
             expVlg.childControlHeight = false;
 
             Button resetBtn = BuildFlatChromePill("ResetArenaButton", expandedGroup.transform, chrome.TopBadgeBacking, font, "Reset Arena", 14f, 44f);
-            Button modeBtn = BuildFlatChromePill("ToggleModeButton", expandedGroup.transform, chrome.TopBadgeBacking, font, "AR Mode", 14f, 44f);
             Button trackingBtn = BuildFlatChromePill("ToggleTrackingButton", expandedGroup.transform, chrome.TopBadgeBacking, font, "Track: Stand-In", 14f, 44f);
 
             Button lockBtn = BuildOrangeActionButton("LockArenaButton", popRt, chrome, font, "Lock Arena", 48f);
