@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using AAOH.AR;
 using AAOH.Core;
 using AAOH.Data;
 using TMPro;
@@ -19,6 +20,7 @@ namespace AAOH.UI
         [Header("Core Setup Controller")]
         [SerializeField] private PreBattleSetupUI setupUI = null;
         [SerializeField] private SpellBarController previewSpellBar = null;
+        [SerializeField] private ArenaModeController arenaModeController = null;
 
         [Header("Centered Settings Modal & Triggers")]
         [SerializeField] private GameObject modalBackdropDimmer = null;
@@ -165,8 +167,15 @@ namespace AAOH.UI
 
             if (topStatusBannerText != null)
             {
-                string pacingShort = matchSetup.PacingMode == CombatPacingMode.RealTime ? "REAL-TIME DUEL" : "AR DUEL READY";
-                topStatusBannerText.text = pacingShort;
+                bool isArCamera = IsArCameraModeActive();
+                if (matchSetup.PacingMode == CombatPacingMode.RealTime)
+                {
+                    topStatusBannerText.text = isArCamera ? "AR REAL-TIME" : "REAL-TIME DUEL";
+                }
+                else
+                {
+                    topStatusBannerText.text = isArCamera ? "AR DUEL READY" : "DUEL READY";
+                }
             }
 
             if (playerGuild != null)
@@ -438,6 +447,12 @@ namespace AAOH.UI
                     }
                 }
             }
+
+            ArenaModeController modeCtrl = ResolveArenaModeController();
+            if (modeCtrl != null)
+            {
+                modeCtrl.OnActiveModeChanged += HandleArenaModeChanged;
+            }
         }
 
         private void UnbindListeners()
@@ -460,6 +475,11 @@ namespace AAOH.UI
 
             UnbindPreviewSlotListeners();
 
+            if (arenaModeController != null)
+            {
+                arenaModeController.OnActiveModeChanged -= HandleArenaModeChanged;
+            }
+
             if (selectorTriggerButtons != null)
             {
                 for (int i = 0; i < selectorTriggerButtons.Length; i++)
@@ -470,6 +490,26 @@ namespace AAOH.UI
                     }
                 }
             }
+        }
+
+        private ArenaModeController ResolveArenaModeController()
+        {
+            if (arenaModeController == null)
+            {
+                arenaModeController = FindFirstObjectByType<ArenaModeController>(FindObjectsInactive.Include);
+            }
+            return arenaModeController;
+        }
+
+        private bool IsArCameraModeActive()
+        {
+            ArenaModeController modeCtrl = ResolveArenaModeController();
+            return modeCtrl != null && !modeCtrl.IsNonARMode;
+        }
+
+        private void HandleArenaModeChanged(ArenaPlayMode _)
+        {
+            RefreshAllFromSetup(selectDefaultSpell: false);
         }
 
         private void SyncPreviewSlotStateAndListeners()

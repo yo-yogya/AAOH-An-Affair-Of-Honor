@@ -232,11 +232,18 @@ namespace AAOH.UI
             Camera cam = Camera.main;
             if (playerFloatingPlate != null)
             {
-                playerFloatingPlate.SetTargets(arenaVisuals.PlayerAnchor, cam, new Vector3(0f, 1.85f, 0f));
+                // First-person arena framing keeps the player's own stats in the top-left HUD bar
+                // so a projected floor plate never collides with the opponent plate across the lane.
+                playerFloatingPlate.SetTargets(null, cam, new Vector3(0f, 1.85f, 0f));
+                playerFloatingPlate.SetPlateVisible(false);
+                if (playerFloatingPlate.gameObject.activeSelf)
+                {
+                    playerFloatingPlate.gameObject.SetActive(false);
+                }
             }
             if (opponentFloatingPlate != null)
             {
-                opponentFloatingPlate.SetTargets(arenaVisuals.OpponentAnchor, cam, new Vector3(0f, 1.95f, 0f));
+                opponentFloatingPlate.SetTargets(arenaVisuals.OpponentAnchor, cam, new Vector3(0f, 1.98f, 0f));
             }
         }
 
@@ -258,7 +265,11 @@ namespace AAOH.UI
 
             if (playerFloatingPlate != null)
             {
-                playerFloatingPlate.RefreshUnit(state.Player, "Player");
+                playerFloatingPlate.SetPlateVisible(false);
+                if (playerFloatingPlate.gameObject.activeSelf)
+                {
+                    playerFloatingPlate.gameObject.SetActive(false);
+                }
             }
             if (opponentFloatingPlate != null)
             {
@@ -375,7 +386,11 @@ namespace AAOH.UI
 
             if (evt.Combatant == CombatantId.Player && playerFloatingPlate != null)
             {
-                playerFloatingPlate.RefreshUnit(_boundManager.State.Player, "Player");
+                playerFloatingPlate.SetPlateVisible(false);
+                if (playerFloatingPlate.gameObject.activeSelf)
+                {
+                    playerFloatingPlate.gameObject.SetActive(false);
+                }
             }
             else if (evt.Combatant == CombatantId.Opponent && opponentFloatingPlate != null)
             {
