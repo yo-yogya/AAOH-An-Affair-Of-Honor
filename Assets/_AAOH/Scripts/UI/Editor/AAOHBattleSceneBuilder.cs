@@ -152,10 +152,15 @@ namespace AAOH.UI.Editor
             var lightGo = new GameObject("Directional Light", typeof(Light));
             Light dirLight = lightGo.GetComponent<Light>();
             dirLight.type = LightType.Directional;
-            dirLight.intensity = 1.15f;
+            dirLight.intensity = 1.28f;
             dirLight.color = new Color(1f, 0.96f, 0.90f, 1f);
             dirLight.shadows = LightShadows.Soft;
-            lightGo.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            lightGo.transform.rotation = Quaternion.Euler(46f, -28f, 0f);
+
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = new Color(0.55f, 0.62f, 0.74f, 1f);
+            RenderSettings.ambientEquatorColor = new Color(0.32f, 0.36f, 0.44f, 1f);
+            RenderSettings.ambientGroundColor = new Color(0.14f, 0.15f, 0.19f, 1f);
 
             var eventSystemGo = new GameObject("EventSystem", typeof(EventSystem));
             var inputModule = eventSystemGo.AddComponent<InputSystemUIInputModule>();
@@ -182,7 +187,7 @@ namespace AAOH.UI.Editor
             arenaPlatform.name = "ArenaTabletopPlatform";
             arenaPlatform.transform.SetParent(arenaRoot, false);
             arenaPlatform.transform.localPosition = new Vector3(0f, -0.05f, 0f);
-            arenaPlatform.transform.localScale = new Vector3(4.5f, 0.06f, 4.5f);
+            arenaPlatform.transform.localScale = new Vector3(3.36f, 0.06f, 3.36f);
             Material defaultPlatformMat = GetOrCreateDefaultArenaPlatformMaterial();
             if (defaultPlatformMat != null && arenaPlatform.TryGetComponent(out Renderer platformRenderer))
             {
@@ -205,7 +210,11 @@ namespace AAOH.UI.Editor
             SetPrivateField(arenaMgr, "planeManager", planeManager);
             SetPrivateField(arenaMgr, "raycastManager", raycastManager);
             SetPrivateField(arenaMgr, "arenaRoot", arenaRoot);
+            SetPrivateField(arenaMgr, "playerAnchor", playerAnchor);
+            SetPrivateField(arenaMgr, "opponentAnchor", opponentAnchor);
             SetPrivateField(arenaMgr, "activeCamera", mainCam);
+            SetPrivateField(arenaMgr, "hideArenaUntilPlaced", false);
+            SetPrivateField(arenaMgr, "keepPlaneVisualsHiddenInAr", true);
 
             SetPrivateField(modeCtrl, "arSession", arSession);
             SetPrivateField(modeCtrl, "xrOrigin", xrOrigin);
@@ -216,14 +225,22 @@ namespace AAOH.UI.Editor
             SetPrivateField(modeCtrl, "arCameraBackground", arCameraBackground);
             SetPrivateField(modeCtrl, "trackedPoseDriver", trackedPoseDriver);
             SetPrivateField(modeCtrl, "arenaManager", arenaMgr);
+            SetPrivateField(modeCtrl, "arenaVisualController", visualCtrl);
             SetPrivateField(modeCtrl, "arenaRoot", arenaRoot);
             SetPrivateField(modeCtrl, "requestedMode", ArenaPlayMode.NonARTabletop);
+            SetPrivateField(modeCtrl, "resetPlacementWhenSwitchingToAr", false);
+            SetPrivateField(modeCtrl, "autoPlaceInArCameraView", true);
+            SetPrivateField(modeCtrl, "arArenaCenterDistanceMeters", 1.02f);
+            SetPrivateField(modeCtrl, "arCameraHeightOffsetMeters", -0.92f);
+            SetPrivateField(modeCtrl, "arArenaScale", 0.82f);
             SetPrivateField(modeCtrl, "forceNonArInEditor", true);
             SetPrivateField(modeCtrl, "autoPlaceInTabletopMode", true);
-            SetPrivateField(modeCtrl, "tabletopCameraPosition", new Vector3(0f, 1.85f, -3.50f));
-            SetPrivateField(modeCtrl, "tabletopCameraEuler", new Vector3(14f, 0f, 0f));
-            SetPrivateField(modeCtrl, "tabletopDistanceMeters", 3.50f);
-            SetPrivateField(modeCtrl, "tabletopHeightOffsetMeters", -1.85f);
+            SetPrivateField(modeCtrl, "tabletopCameraPosition", new Vector3(0f, 1.48f, -1.25f));
+            SetPrivateField(modeCtrl, "tabletopCameraEuler", new Vector3(15.5f, 0f, 0f));
+            SetPrivateField(modeCtrl, "tabletopDistanceMeters", 1.25f);
+            SetPrivateField(modeCtrl, "tabletopHeightOffsetMeters", -1.48f);
+            SetPrivateField(modeCtrl, "tabletopPortraitFov", 74f);
+            SetPrivateField(modeCtrl, "tabletopLandscapeFov", 66f);
 
             // Default launch uses Normal (Non-AR) Mode cleanly; AR subsystems enable when the player switches to AR Camera.
             arSession.enabled = false;
@@ -1716,19 +1733,19 @@ namespace AAOH.UI.Editor
 
             if (mat.HasProperty("_BaseColor"))
             {
-                mat.SetColor("_BaseColor", new Color(0.14f, 0.17f, 0.22f, 1f));
+                mat.SetColor("_BaseColor", new Color(0.11f, 0.13f, 0.18f, 1f));
             }
             if (mat.HasProperty("_Color"))
             {
-                mat.SetColor("_Color", new Color(0.14f, 0.17f, 0.22f, 1f));
+                mat.SetColor("_Color", new Color(0.11f, 0.13f, 0.18f, 1f));
             }
             if (mat.HasProperty("_Smoothness"))
             {
-                mat.SetFloat("_Smoothness", 0.15f);
+                mat.SetFloat("_Smoothness", 0.38f);
             }
             if (mat.HasProperty("_Metallic"))
             {
-                mat.SetFloat("_Metallic", 0f);
+                mat.SetFloat("_Metallic", 0.15f);
             }
             EditorUtility.SetDirty(mat);
             return mat;

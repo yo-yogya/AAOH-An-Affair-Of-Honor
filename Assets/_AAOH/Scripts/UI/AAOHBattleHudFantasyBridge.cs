@@ -243,7 +243,7 @@ namespace AAOH.UI
             }
             if (opponentFloatingPlate != null)
             {
-                opponentFloatingPlate.SetTargets(arenaVisuals.OpponentAnchor, cam, new Vector3(0f, 1.98f, 0f));
+                opponentFloatingPlate.SetTargets(arenaVisuals.OpponentAnchor, cam, new Vector3(0f, 1.92f, 0f));
             }
         }
 

@@ -67,8 +67,11 @@ namespace AAOH.UI
                 _parentRect = transform.parent as RectTransform;
             }
 
+            float anchorScaleY = Mathf.Max(0.25f, targetAnchor.lossyScale.y);
+            Vector3 scaledOffset = new Vector3(worldOffset.x, worldOffset.y * anchorScaleY, worldOffset.z);
+
             if (ProjectWorldToParent(
-                    targetAnchor.position + worldOffset,
+                    targetAnchor.position + scaledOffset,
                     targetCamera,
                     _parentRect,
                     _rootCanvas,

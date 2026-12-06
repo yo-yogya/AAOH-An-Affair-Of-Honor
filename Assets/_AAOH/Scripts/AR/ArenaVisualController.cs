@@ -51,6 +51,7 @@ namespace AAOH.AR
         private Vector3 _basePlayerAnchorLocalPos;
         private Vector3 _baseOpponentAnchorLocalPos;
         private bool _capturedBaseAnchors;
+        private bool _isArPassthroughStage;
 
         private struct ActiveProjectileVfx
         {
@@ -68,6 +69,7 @@ namespace AAOH.AR
         public TerrainSO CurrentTerrain => _currentTerrain;
         public Transform PlayerAnchor => playerAnchor;
         public Transform OpponentAnchor => opponentAnchor;
+        public bool IsArPassthroughStage => _isArPassthroughStage;
 
         private void Awake()
         {
@@ -147,10 +149,53 @@ namespace AAOH.AR
             _combatManager = null;
         }
 
+        /// <summary>
+        /// Toggles between full 3D tabletop stage visuals (Normal mode) and transparent Pokemon GO-style
+        /// AR passthrough (hides opaque floor disc/pillars and near player rune, keeps opponent rune ring).
+        /// </summary>
+        /// <summary>
+        /// Updates AR passthrough state while keeping the full sculpted 3D arena, runes,
+        /// and opponent visuals active so the entire dueling stadium renders cleanly over
+        /// the live camera feed in AR Mode as well as in Normal Mode.
+        /// </summary>
+        public void SetArPassthroughStageVisuals(bool arPassthrough)
+        {
+            _isArPassthroughStage = arPassthrough;
+
+            if (terrainMountPoint != null && !terrainMountPoint.gameObject.activeSelf)
+            {
+                terrainMountPoint.gameObject.SetActive(true);
+            }
+
+            if (fallbackSurfaceRenderer != null)
+            {
+                fallbackSurfaceRenderer.enabled = _spawnedTerrainInstance == null;
+            }
+
+            if (playerAnchor != null)
+            {
+                Transform playerRune = playerAnchor.Find("PlayerArcaneRune");
+                if (playerRune != null && !playerRune.gameObject.activeSelf)
+                {
+                    playerRune.gameObject.SetActive(true);
+                }
+            }
+
+            if (opponentAnchor != null)
+            {
+                Transform opponentRune = opponentAnchor.Find("OpponentArcaneRune");
+                if (opponentRune != null && !opponentRune.gameObject.activeSelf)
+                {
+                    opponentRune.gameObject.SetActive(true);
+                }
+            }
+        }
+
         public void ApplyTerrain(TerrainSO terrain)
         {
             if (_currentTerrain == terrain && (_spawnedTerrainInstance != null || terrain == null))
             {
+                SetArPassthroughStageVisuals(_isArPassthroughStage);
                 return;
             }
 
@@ -168,6 +213,7 @@ namespace AAOH.AR
                     }
                 }
                 TintFallbackSurface(Color.gray);
+                SetArPassthroughStageVisuals(_isArPassthroughStage);
                 return;
             }
 
@@ -202,6 +248,8 @@ namespace AAOH.AR
 
                 TintFallbackSurface(terrain.GroundMaterial != null ? Color.white : terrain.AmbientColor);
             }
+
+            SetArPassthroughStageVisuals(_isArPassthroughStage);
         }
 
         public void ApplyPathOffsets(CombatPathSO playerPath, CombatPathSO opponentPath)

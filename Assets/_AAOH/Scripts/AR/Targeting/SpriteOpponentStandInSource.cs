@@ -205,14 +205,22 @@ namespace AAOH.AR.Targeting
                 spriteRenderer.transform.localPosition = _baseVisualLocalPos;
             }
 
-            if (billboardYOnlyToCamera && targetCamera != null)
+            if (billboardYOnlyToCamera)
             {
-                Vector3 toCamera = targetCamera.transform.position - spriteRenderer.transform.position;
-                toCamera.y = 0f;
-                if (toCamera.sqrMagnitude > 0.0001f)
+                if (targetCamera == null)
                 {
-                    // Unity SpriteRenderer renders its un-mirrored front on -Z, so point +Z away from the camera.
-                    spriteRenderer.transform.rotation = Quaternion.LookRotation(-toCamera.normalized, Vector3.up);
+                    targetCamera = Camera.main;
+                }
+
+                if (targetCamera != null)
+                {
+                    Vector3 toCamera = targetCamera.transform.position - spriteRenderer.transform.position;
+                    toCamera.y = 0f;
+                    if (toCamera.sqrMagnitude > 0.0001f)
+                    {
+                        // Unity SpriteRenderer renders its un-mirrored front on -Z, so point +Z away from the camera.
+                        spriteRenderer.transform.rotation = Quaternion.LookRotation(-toCamera.normalized, Vector3.up);
+                    }
                 }
             }
         }

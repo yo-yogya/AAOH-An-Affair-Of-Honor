@@ -252,8 +252,92 @@ namespace AAOH.Tests.Editor
 
             float playerDist = Vector3.Distance(camGo.transform.position, playerAnchor.position);
             float opponentDist = Vector3.Distance(camGo.transform.position, opponentAnchor.position);
-            Assert.Greater(opponentDist, playerDist + 2.0f,
+            Vector2 camXZ = new Vector2(camGo.transform.position.x, camGo.transform.position.z);
+            Vector2 playerXZ = new Vector2(playerAnchor.position.x, playerAnchor.position.z);
+            Assert.LessOrEqual(Vector2.Distance(camXZ, playerXZ), 0.25f,
+                $"Normal mode POV must stand directly inside PlayerAnchor ({playerXZ}), cam was at {camXZ}.");
+            Assert.Greater(opponentDist, playerDist + 1.5f,
                 $"OpponentAnchor ({opponentDist:F2}m) must sit across the arena beyond PlayerAnchor ({playerDist:F2}m).");
+        }
+
+        [Test]
+        public void ArenaModeController_SwitchingToArCamera_ImmediatelyPlacesWizardVisibleInFrontOfCamera()
+        {
+            var camGo = Track(new GameObject("ArSpawnCam", typeof(Camera), typeof(ARCameraManager), typeof(ARCameraBackground)));
+            var cam = camGo.GetComponent<Camera>();
+            camGo.transform.SetPositionAndRotation(new Vector3(0f, 1.5f, 0f), Quaternion.identity);
+
+            var sessionGo = Track(new GameObject("ArSpawnSession", typeof(ARSession)));
+            var arenaRoot = Track(new GameObject("ArSpawnRoot")).transform;
+            var pAnchor = Track(new GameObject("PlayerAnchor")).transform;
+            var oAnchor = Track(new GameObject("OpponentAnchor")).transform;
+            var pRune = Track(new GameObject("PlayerArcaneRune")).transform;
+            var oRune = Track(new GameObject("OpponentArcaneRune")).transform;
+            var terrainMount = Track(new GameObject("TerrainMount")).transform;
+            var floorCube = Track(GameObject.CreatePrimitive(PrimitiveType.Cube));
+
+            pAnchor.SetParent(arenaRoot, false);
+            oAnchor.SetParent(arenaRoot, false);
+            terrainMount.SetParent(arenaRoot, false);
+            floorCube.transform.SetParent(arenaRoot, false);
+            pRune.SetParent(pAnchor, false);
+            oRune.SetParent(oAnchor, false);
+
+            pAnchor.localPosition = new Vector3(0f, 0.10f, -1.25f);
+            oAnchor.localPosition = new Vector3(0f, 0.05f, 1.65f);
+
+            var rigGo = Track(new GameObject("ArSpawnRig", typeof(ARArenaManager), typeof(ArenaModeController), typeof(ArenaVisualController)));
+            var arenaMgr = rigGo.GetComponent<ARArenaManager>();
+            var modeCtrl = rigGo.GetComponent<ArenaModeController>();
+            var visualCtrl = rigGo.GetComponent<ArenaVisualController>();
+
+            SetPrivateField(arenaMgr, "arenaRoot", arenaRoot);
+            SetPrivateField(arenaMgr, "playerAnchor", pAnchor);
+            SetPrivateField(arenaMgr, "opponentAnchor", oAnchor);
+            SetPrivateField(arenaMgr, "activeCamera", cam);
+
+            SetPrivateField(visualCtrl, "terrainMountPoint", terrainMount);
+            SetPrivateField(visualCtrl, "playerAnchor", pAnchor);
+            SetPrivateField(visualCtrl, "opponentAnchor", oAnchor);
+            SetPrivateField(visualCtrl, "fallbackSurfaceRenderer", floorCube.GetComponent<Renderer>());
+
+            SetPrivateField(modeCtrl, "arSession", sessionGo.GetComponent<ARSession>());
+            SetPrivateField(modeCtrl, "arCamera", cam);
+            SetPrivateField(modeCtrl, "arCameraManager", camGo.GetComponent<ARCameraManager>());
+            SetPrivateField(modeCtrl, "arCameraBackground", camGo.GetComponent<ARCameraBackground>());
+            SetPrivateField(modeCtrl, "arenaManager", arenaMgr);
+            SetPrivateField(modeCtrl, "arenaVisualController", visualCtrl);
+            SetPrivateField(modeCtrl, "arenaRoot", arenaRoot);
+            SetPrivateField(modeCtrl, "fallbackToTabletopWhenUnsupported", false);
+
+            modeCtrl.SetRequestedMode(ArenaPlayMode.NonARTabletop);
+            Assert.IsFalse(visualCtrl.IsArPassthroughStage);
+            Assert.IsTrue(floorCube.GetComponent<Renderer>().enabled);
+
+            modeCtrl.SetRequestedMode(ArenaPlayMode.ARFoundation);
+            Assert.AreEqual(ArenaPlayMode.ARFoundation, modeCtrl.ActiveMode);
+            Assert.IsTrue(arenaRoot.gameObject.activeSelf, "Full 3D arena must stay visible immediately in AR Mode.");
+            Assert.IsTrue(arenaMgr.IsArenaPlaced, "Arena and Wizard must be placed immediately in real 3D space without waiting for floor tap.");
+            Assert.IsTrue(visualCtrl.IsArPassthroughStage);
+            Assert.IsTrue(floorCube.GetComponent<Renderer>().enabled, "Fallback arena platform must remain visible in AR Mode when no terrain prefab is mounted.");
+            Assert.IsTrue(terrainMount.gameObject.activeSelf, "Terrain mount must stay active so the full 3D arena model renders in AR.");
+            Assert.IsTrue(pRune.gameObject.activeSelf, "Player-side arena rune must stay visible in AR.");
+            Assert.IsTrue(oRune.gameObject.activeSelf, "Ground ring under opponent must stay visible in AR.");
+
+            Vector2 camXZ = new Vector2(cam.transform.position.x, cam.transform.position.z);
+            Vector2 playerXZ = new Vector2(pAnchor.position.x, pAnchor.position.z);
+            Assert.LessOrEqual(Vector2.Distance(camXZ, playerXZ), 0.25f,
+                $"AR PlayerAnchor ({playerXZ}) must align under player camera POV ({camXZ}).");
+
+            float dotToOpponent = Vector3.Dot(cam.transform.forward, (oAnchor.position - cam.transform.position).normalized);
+            Assert.Greater(dotToOpponent, 0.8f, "OpponentAnchor must stand directly across the arena in front of the player's AR camera.");
+            Assert.Greater(Vector3.Distance(cam.transform.position, oAnchor.position), 2.0f, "Wizard must stand across the dueling lane (~2.4m), not overlapping camera.");
+
+            // Turning camera 180 degrees away and starting battle should bring the Wizard cleanly back into view while keeping POV at PlayerAnchor.
+            camGo.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            modeCtrl.EnsureOpponentInCameraViewIfOffscreen();
+            float dotAfterRecenter = Vector3.Dot(cam.transform.forward, (oAnchor.position - cam.transform.position).normalized);
+            Assert.Greater(dotAfterRecenter, 0.8f, "Offscreen AR opponent must recenter across the arena in front of camera on battle start.");
         }
 
         [Test]

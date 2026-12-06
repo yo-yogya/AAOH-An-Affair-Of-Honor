@@ -103,6 +103,11 @@ namespace AAOH.UI
                 preBattleSetupUI.OnSetupSelectionChanged += SyncPreviewArenaVisuals;
             }
 
+            if (battleSession != null && battleSession.CombatManager != null)
+            {
+                battleSession.CombatManager.OnBattleStarted += HandleBattleStartedEnsureArVisible;
+            }
+
             RefreshPersonTrackingLabel();
             SyncPreviewArenaVisuals();
         }
@@ -125,6 +130,11 @@ namespace AAOH.UI
             if (preBattleSetupUI != null)
             {
                 preBattleSetupUI.OnSetupSelectionChanged -= SyncPreviewArenaVisuals;
+            }
+
+            if (battleSession != null && battleSession.CombatManager != null)
+            {
+                battleSession.CombatManager.OnBattleStarted -= HandleBattleStartedEnsureArVisible;
             }
 
             if (arenaManager != null)
@@ -172,6 +182,14 @@ namespace AAOH.UI
             }
         }
 
+        private void HandleBattleStartedEnsureArVisible(BattleStartedEvent _)
+        {
+            if (arenaModeController != null && !arenaModeController.IsNonARMode)
+            {
+                arenaModeController.EnsureOpponentInCameraViewIfOffscreen();
+            }
+        }
+
         private void HandleLockArenaClicked()
         {
             arenaManager?.ToggleArenaLock();
@@ -179,6 +197,12 @@ namespace AAOH.UI
 
         private void HandleResetArenaClicked()
         {
+            if (arenaModeController != null && !arenaModeController.IsNonARMode)
+            {
+                arenaModeController.RecenterArArenaInFrontOfCamera();
+                return;
+            }
+
             arenaManager?.ResetPlacement();
         }
 
@@ -205,6 +229,12 @@ namespace AAOH.UI
 
         private void HandleModeChanged(ArenaPlayMode mode)
         {
+            bool isAr = mode == ArenaPlayMode.ARFoundation;
+            if (arenaVisualController != null)
+            {
+                arenaVisualController.SetArPassthroughStageVisuals(isAr);
+            }
+
             if (modeIndicatorText != null)
             {
                 modeIndicatorText.text = mode == ArenaPlayMode.NonARTabletop
@@ -265,16 +295,16 @@ namespace AAOH.UI
                 switch (state)
                 {
                     case ArenaPlacementState.SearchingPlane:
-                        placementHintText.text = "Scan a flat surface...";
+                        placementHintText.text = "AR Live • Aim or tap floor to orient Arena";
                         break;
                     case ArenaPlacementState.ReadyToPlace:
-                        placementHintText.text = "Tap surface to place Arena";
+                        placementHintText.text = "AR Live • Tap floor to orient Arena";
                         break;
                     case ArenaPlacementState.PlacedAdjustable:
-                        placementHintText.text = "Drag / Pinch / Twist to adjust, then Lock";
+                        placementHintText.text = "AR Live • Tap floor to orient, or Lock";
                         break;
                     case ArenaPlacementState.Locked:
-                        placementHintText.text = "Arena Locked";
+                        placementHintText.text = "AR Arena Locked";
                         break;
                 }
             }
