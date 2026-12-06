@@ -41,10 +41,20 @@ namespace AAOH.AR.Targeting
 
         private Vector3 _baseVisualLocalPos;
         private bool _hasCapturedBaseVisualPos;
+        private Vector3 _externalLocalOffset;
 
         public override string SourceId => "SPRITE_STAND_IN";
         public override bool IsRealTimePersonDetector => false;
         public SpriteRenderer SpriteRenderer => spriteRenderer;
+
+        public void SetExternalVisualOffsetLocal(Vector3 localOffset)
+        {
+            _externalLocalOffset = localOffset;
+            if (spriteRenderer != null && _hasCapturedBaseVisualPos)
+            {
+                spriteRenderer.transform.localPosition = _baseVisualLocalPos + _externalLocalOffset;
+            }
+        }
 
         private void Awake()
         {
@@ -198,11 +208,11 @@ namespace AAOH.AR.Targeting
             if (enableIdleBob && Application.isPlaying)
             {
                 float offsetY = Mathf.Sin(Time.time * idleBobSpeed) * idleBobAmplitude;
-                spriteRenderer.transform.localPosition = _baseVisualLocalPos + new Vector3(0f, offsetY, 0f);
+                spriteRenderer.transform.localPosition = _baseVisualLocalPos + _externalLocalOffset + new Vector3(0f, offsetY, 0f);
             }
             else if (_hasCapturedBaseVisualPos)
             {
-                spriteRenderer.transform.localPosition = _baseVisualLocalPos;
+                spriteRenderer.transform.localPosition = _baseVisualLocalPos + _externalLocalOffset;
             }
 
             if (billboardYOnlyToCamera)

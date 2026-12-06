@@ -61,6 +61,7 @@ namespace AAOH.UI
         private CombatPacingMode _lastPacingMode = (CombatPacingMode)(-1);
         private float _activeTurnTotalDuration = 20f;
         private float _realTimeUiSyncTimer;
+        private bool _externalInputLocked;
 
         private void Awake()
         {
@@ -150,10 +151,22 @@ namespace AAOH.UI
         {
             if (!visible)
             {
+                _externalInputLocked = false;
                 resultModal?.Hide();
             }
 
             gameObject.SetActive(visible);
+        }
+
+        public void SetExternalInputLock(bool locked)
+        {
+            if (_externalInputLocked == locked)
+            {
+                return;
+            }
+
+            _externalInputLocked = locked;
+            RefreshSpellBar();
         }
 
         public void TogglePacingMode()
@@ -415,6 +428,7 @@ namespace AAOH.UI
 
             CombatPacingMode mode = _combatManager.PacingMode;
             bool isPlayerTurn = _combatManager.IsMatchActive &&
+                                !_externalInputLocked &&
                                 (mode == CombatPacingMode.RealTime || _combatManager.State.ActiveCombatantId == CombatantId.Player);
             float secPerTurn = _combatManager.State.Config != null ? _combatManager.State.Config.StatusTickIntervalSeconds : 1.5f;
             spellBar.RefreshFromCombatant(_combatManager.State.Player, isPlayerTurn, mode, secPerTurn);

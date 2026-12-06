@@ -21,6 +21,12 @@ namespace AAOH.Core
         public BattleState State { get; private set; }
         public IRandomProvider Random { get; private set; }
 
+        /// <summary>
+        /// Single presentation continuation hook (§11.2): invoked only on Turn-Based damaging hits
+        /// after vitals settle. Return true if the FX sequencer took ownership of invoking continueTurn.
+        /// </summary>
+        public Func<HitFxDispatchInfo, Action, bool> OnHitFxPending { get; set; }
+
         public bool IsMatchActive => State != null && State.IsMatchActive;
         public CombatPacingMode PacingMode => State != null ? State.PacingMode : CombatPacingMode.TurnBased;
 
@@ -509,16 +515,25 @@ namespace AAOH.Core
             PublishVitals(actor);
             PublishVitals(target);
 
-            if (!CheckAndHandleMatchEnd("Combatant defeated by spell action."))
+            bool isDamagingHit = !calc.DidMiss && !calc.DodgedByBluff && damageDealt > 0;
+            bool deferredByHitFx = false;
+            if (isDamagingHit && State.PacingMode == CombatPacingMode.TurnBased && OnHitFxPending != null)
             {
-                if (State.PacingMode == CombatPacingMode.TurnBased)
+                try
                 {
-                    CompleteActorTurnAndAdvance(actor);
+                    var fxInfo = new HitFxDispatchInfo(
+                        actor.Id, target.Id, resolvedSpell, damageDealt, shieldAbsorbed, target.MaxHealth, calc.IsCritical);
+                    deferredByHitFx = OnHitFxPending(fxInfo, () => CompletePostSpellAction(actor));
                 }
-                else
+                catch
                 {
-                    State.TurnNumber++;
+                    deferredByHitFx = false;
                 }
+            }
+
+            if (!deferredByHitFx)
+            {
+                CompletePostSpellAction(actor);
             }
 
             result = new TurnActionResult(
@@ -537,6 +552,26 @@ namespace AAOH.Core
                 shieldAbsorbed: shieldAbsorbed);
 
             return result;
+        }
+
+        private void CompletePostSpellAction(CombatantState actor)
+        {
+            if (!IsMatchActive || actor == null)
+            {
+                return;
+            }
+
+            if (!CheckAndHandleMatchEnd("Combatant defeated by spell action."))
+            {
+                if (State.PacingMode == CombatPacingMode.TurnBased)
+                {
+                    CompleteActorTurnAndAdvance(actor);
+                }
+                else
+                {
+                    State.TurnNumber++;
+                }
+            }
         }
 
         private void TickRealTime(float deltaTime)

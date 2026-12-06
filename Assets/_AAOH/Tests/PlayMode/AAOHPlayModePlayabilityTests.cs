@@ -563,6 +563,7 @@ namespace AAOH.Tests.PlayMode
 
             // Cast the cooldown move!
             Time.timeScale = 10f;
+            int turnBeforeTap = session.CombatManager.State.TurnNumber;
             Assert.IsTrue(cdButton.SimulateTap(), "Cooldown move should be castable on Turn 1.");
 
             // Immediately after cast: radial sweep must be active at 100%, text = expectedMaxCd, and re-tap blocked
@@ -572,11 +573,13 @@ namespace AAOH.Tests.PlayMode
             Assert.AreEqual(expectedMaxCd.ToString(), cdCounterTxt.text);
             Assert.IsFalse(cdButton.SimulateTap(), "Cooldown move must reject taps while on cooldown.");
 
-            // Wait for Opponent AI turn to complete -> back to Player turn
+            // Wait for Player HitFX + Opponent AI turn + Opponent HitFX to complete -> back to Player turn
             float waitStart = Time.realtimeSinceStartup;
             while (session.CombatManager.IsMatchActive &&
-                   session.CombatManager.State.ActiveCombatantId != CombatantId.Player &&
-                   Time.realtimeSinceStartup - waitStart < 4f)
+                   (session.IsHitFxPlaying ||
+                    session.CombatManager.State.ActiveCombatantId != CombatantId.Player ||
+                    session.CombatManager.State.TurnNumber <= turnBeforeTap) &&
+                   Time.realtimeSinceStartup - waitStart < 6f)
             {
                 yield return null;
             }
@@ -612,6 +615,105 @@ namespace AAOH.Tests.PlayMode
             Assert.AreEqual($"{playerState.CurrentHealth}/{playerState.MaxHealth}", playerHpTxt.text);
             Assert.AreEqual($"{oppState.CurrentHealth}/{oppState.MaxHealth}", opponentHpTxt.text);
             Assert.LessOrEqual(opponentHpSlider.value, initialOppHp);
+        }
+
+        [UnityTest]
+        public IEnumerator BuiltBattleScene_HitFxPipeline_LocksInputAndRestoresDefenderVisuals()
+        {
+            const string scenePath = "Assets/_AAOH/Scenes/AAOH_Battle.unity";
+            AsyncOperation loadOp = EditorSceneManager.LoadSceneAsyncInPlayMode(
+                scenePath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+            _sceneToUnloadName = "AAOH_Battle";
+            while (!loadOp.isDone)
+            {
+                yield return null;
+            }
+
+            yield return null;
+            yield return null;
+
+            var session = Object.FindAnyObjectByType<BattleSessionController>(FindObjectsInactive.Include);
+            var setupUi = Object.FindAnyObjectByType<PreBattleSetupUI>(FindObjectsInactive.Include);
+            var hitFx = Object.FindAnyObjectByType<BattleHitFxCoordinator>(FindObjectsInactive.Include);
+            var standIn = Object.FindAnyObjectByType<SpriteOpponentStandInSource>(FindObjectsInactive.Include);
+            Assert.IsNotNull(session);
+            Assert.IsNotNull(setupUi);
+            Assert.IsNotNull(hitFx);
+            Assert.IsNotNull(standIn);
+            Assert.IsNotNull(standIn.SpriteRenderer);
+
+            Material originalSpriteMat = standIn.SpriteRenderer.sharedMaterial;
+
+            setupUi.CycleGuild(3); // Magma
+            setupUi.ConfirmAndStartBattle();
+            yield return null;
+
+            Time.timeScale = 10f;
+
+            // Ensure Player turn is ready before tapping
+            float readyWaitStart = Time.realtimeSinceStartup;
+            while (session.CombatManager.IsMatchActive &&
+                   (session.IsHitFxPlaying || session.CombatManager.State.ActiveCombatantId != CombatantId.Player) &&
+                   Time.realtimeSinceStartup - readyWaitStart < 4f)
+            {
+                yield return null;
+            }
+
+            var moveListBar = GameObject.Find("BottomMoveListPanel")?.GetComponent<SpellBarController>();
+            Assert.IsNotNull(moveListBar);
+
+            SpellButtonUI heavyStrike = null;
+            SpellButtonUI secondMove = null;
+            for (int i = 0; i < moveListBar.Slots.Count; i++)
+            {
+                SpellButtonUI slot = moveListBar.Slots[i];
+                if (!slot.gameObject.activeSelf || slot.BoundSpell == null || slot.BoundSpell.BaseDamage <= 0) continue;
+                if (heavyStrike == null && slot.BoundSpell.BaseDamage >= 200)
+                {
+                    heavyStrike = slot;
+                }
+                else if (secondMove == null && slot.BoundSpell.EnergyCost <= 30)
+                {
+                    secondMove = slot;
+                }
+            }
+
+            Assert.IsNotNull(heavyStrike, "Expected Heavy spell (>= 200 power) in Magma move list.");
+            Assert.IsNotNull(secondMove);
+            Assert.IsTrue(heavyStrike.SimulateTap());
+            Assert.IsTrue(session.IsHitFxPlaying, "Heavy damaging spell must trigger HitFX pipeline.");
+            Assert.AreEqual(AAOH.Presentation.HitFx.HitFxStage.Strike, hitFx.ActiveStage);
+            Assert.IsFalse(secondMove.SimulateTap(), "Follow-up tap must be locked while HitFX is active.");
+
+            bool sawOverlay = false;
+            bool sawBlink = false;
+            float fxStart = Time.realtimeSinceStartup;
+            while (session.IsHitFxPlaying && Time.realtimeSinceStartup - fxStart < 4f)
+            {
+                if (hitFx.ActiveStage == AAOH.Presentation.HitFx.HitFxStage.Overlay) sawOverlay = true;
+                if (hitFx.ActiveStage == AAOH.Presentation.HitFx.HitFxStage.Blink) sawBlink = true;
+                yield return null;
+            }
+
+            Assert.IsFalse(session.IsHitFxPlaying, "HitFX sequence should complete cleanly within 4s real time at 10x speed.");
+            Assert.IsTrue(sawOverlay, "HitFX should visit Stage 2 Overlay.");
+            Assert.IsTrue(sawBlink, "HitFX should visit Stage 3 Blink.");
+            Assert.AreSame(originalSpriteMat, standIn.SpriteRenderer.sharedMaterial, "Original sprite material must be restored.");
+            Assert.IsTrue(standIn.SpriteRenderer.enabled, "Opponent SpriteRenderer must remain enabled after Blink cleanup.");
+
+            // Wait through Opponent's AI turn -> Wizard attack must NEVER run HitFX or mutate the Wizard's material/sprite
+            int turnAfterPlayerHit = session.CombatManager.State.TurnNumber;
+            float oppWaitStart = Time.realtimeSinceStartup;
+            while (session.CombatManager.IsMatchActive &&
+                   session.CombatManager.State.TurnNumber == turnAfterPlayerHit &&
+                   Time.realtimeSinceStartup - oppWaitStart < 4f)
+            {
+                Assert.IsFalse(session.IsHitFxPlaying, "Opponent attack must not trigger HitFX on Wizard or screen.");
+                Assert.AreSame(originalSpriteMat, standIn.SpriteRenderer.sharedMaterial, "Wizard material must stay untouched on Opponent turn.");
+                Assert.IsTrue(standIn.SpriteRenderer.enabled);
+                yield return null;
+            }
         }
 #endif
     }

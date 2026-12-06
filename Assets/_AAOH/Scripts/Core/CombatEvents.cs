@@ -361,6 +361,35 @@ namespace AAOH.Core
         }
     }
 
+    public readonly struct HitFxDispatchInfo
+    {
+        public readonly CombatantId Attacker;
+        public readonly CombatantId Defender;
+        public readonly SpellSO ResolvedSpell;
+        public readonly int DamageDealt;
+        public readonly int ShieldAbsorbed;
+        public readonly int DefenderMaxHealth;
+        public readonly bool IsCritical;
+
+        public HitFxDispatchInfo(
+            CombatantId attacker,
+            CombatantId defender,
+            SpellSO resolvedSpell,
+            int damageDealt,
+            int shieldAbsorbed,
+            int defenderMaxHealth,
+            bool isCritical)
+        {
+            Attacker = attacker;
+            Defender = defender;
+            ResolvedSpell = resolvedSpell;
+            DamageDealt = damageDealt;
+            ShieldAbsorbed = shieldAbsorbed;
+            DefenderMaxHealth = defenderMaxHealth;
+            IsCritical = isCritical;
+        }
+    }
+
     /// <summary>
     /// Pure C# per-match event bus isolating combat broadcasts from UI, Audio, VFX, and AR listeners.
     /// </summary>

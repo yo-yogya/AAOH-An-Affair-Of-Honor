@@ -344,6 +344,12 @@ namespace AAOH.Presentation
 
         private void HandleSpellCast(SpellCastEvent evt)
         {
+            // Opponent self-casts (e.g. Bluff) should never leave a projectile orb floating over the Wizard model
+            if (evt.Caster == CombatantId.Opponent && evt.Target == CombatantId.Opponent)
+            {
+                return;
+            }
+
             GameObject prefab = ResolveCastVfxPrefab(evt.ResolvedSpell, out bool hasElementalOrCustomPrefab);
 
             if (prefab == null)
@@ -352,21 +358,49 @@ namespace AAOH.Presentation
             }
 
             Vector3 startPos = GetAnchorPosition(evt.Caster);
-            Vector3 endPos = GetAnchorPosition(evt.Target);
-            if (evt.DidMiss)
-            {
-                // Offset missed projectile slightly past target
-                endPos += new Vector3(0.45f, 0.25f, 0f);
-            }
+            Vector3 endPos = ResolveCastTargetPosition(evt.Target, evt.DidMiss);
 
             Color? tint = (!hasElementalOrCustomPrefab && evt.ResolvedSpell != null)
                 ? (Color?)evt.ResolvedSpell.AccentColor
                 : null;
-            SpawnTravelingVfx(prefab, startPos, endPos, tintColor: tint);
+            float totalDur = evt.Target == CombatantId.Player
+                ? projectileFlightSeconds + 0.15f
+                : -1f;
+            SpawnTravelingVfx(prefab, startPos, endPos, totalSeconds: totalDur, tintColor: tint);
+        }
+
+        private Vector3 ResolveCastTargetPosition(CombatantId target, bool didMiss)
+        {
+            if (target == CombatantId.Player)
+            {
+                Camera cam = Camera.main;
+                if (cam != null)
+                {
+                    Vector3 sceneTarget = cam.transform.position + cam.transform.forward * 0.55f - cam.transform.up * 0.14f;
+                    if (didMiss)
+                    {
+                        sceneTarget += cam.transform.right * 0.36f + cam.transform.up * 0.14f;
+                    }
+                    return sceneTarget;
+                }
+            }
+
+            Vector3 endPos = GetAnchorPosition(target);
+            if (didMiss)
+            {
+                endPos += new Vector3(0.45f, 0.25f, 0f);
+            }
+            return endPos;
         }
 
         private void HandleDamageDealt(DamageDealtEvent evt)
         {
+            // When the Opponent hits the Player, show only the thrown projectile towards the player view
+            if (evt.Defender == CombatantId.Player)
+            {
+                return;
+            }
+
             Vector3 pos = GetAnchorPosition(evt.Defender);
 
             if (evt.ShieldAbsorbed > 0)
@@ -405,6 +439,14 @@ namespace AAOH.Presentation
 
         private void HandleStatusApplied(StatusAppliedEvent evt)
         {
+            // Do not display status pulse orbs over the Opponent Wizard during the Wizard's own turn
+            if (evt.Target == CombatantId.Opponent &&
+                _combatManager?.State != null &&
+                _combatManager.State.ActiveCombatantId == CombatantId.Opponent)
+            {
+                return;
+            }
+
             bool hasCustom = evt.StatusEffect != null && evt.StatusEffect.VfxPrefab != null;
             GameObject prefab = hasCustom
                 ? evt.StatusEffect.VfxPrefab

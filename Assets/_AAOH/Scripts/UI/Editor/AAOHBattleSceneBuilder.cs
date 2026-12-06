@@ -287,10 +287,12 @@ namespace AAOH.UI.Editor
                 typeof(AudioManager),
                 typeof(VFXPoolManager),
                 typeof(BattleSessionController),
+                typeof(BattleHitFxCoordinator),
                 typeof(ArenaHudBridge));
             var audioMgr = coordGo.GetComponent<AudioManager>();
             var vfxMgr = coordGo.GetComponent<VFXPoolManager>();
             var sessionCtrl = coordGo.GetComponent<BattleSessionController>();
+            var hitFxCoord = coordGo.GetComponent<BattleHitFxCoordinator>();
             var hudBridge = coordGo.GetComponent<ArenaHudBridge>();
 
             SetPrivateField(audioMgr, "sfxMixerGroup", audioAssets.SfxGroup);
@@ -346,11 +348,38 @@ namespace AAOH.UI.Editor
             PreBattleSetupUI setupUi = fantasyUiCtx.SetupUi;
             AAOHUISpriteAtlasConfigurator.ConfigureAndPackUIAtlas();
 
-            // 7. Wire Session & Arena Bridge
+            // 7. Wire Session, Hit FX Coordinator & Arena Bridge
+            BattleHitFxConfigSO hitFxCfg = EnsureBattleHitFxConfigAsset();
+            Shader spriteFxShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_AAOH/Shaders/AAOH_HitFxSprite.shader")
+                ?? Shader.Find("AAOH/HitFxSprite");
+            Shader backdropFxShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_AAOH/Shaders/AAOH_HitFxBackdrop.shader")
+                ?? Shader.Find("AAOH/HitFxBackdrop");
+
+            SetPrivateField(hitFxCoord, "config", hitFxCfg);
+            SetPrivateField(hitFxCoord, "spriteFxShader", spriteFxShader);
+            SetPrivateField(hitFxCoord, "backdropFxShader", backdropFxShader);
+            SetPrivateField(hitFxCoord, "battleCamera", mainCam);
+            SetPrivateField(hitFxCoord, "arenaRoot", arenaRoot);
+            SetPrivateField(hitFxCoord, "playerAnchor", playerAnchor);
+            SetPrivateField(hitFxCoord, "opponentAnchor", opponentAnchor);
+            SetPrivateField(hitFxCoord, "opponentHitbox", opponentHitbox);
+            SetPrivateField(hitFxCoord, "opponentStandIn", opponentHitbox != null ? opponentHitbox.GetComponent<SpriteOpponentStandInSource>() : null);
+            SetPrivateField(hitFxCoord, "sessionController", sessionCtrl);
+            SetPrivateField(hitFxCoord, "battleHud", battleHud);
+
             SetPrivateField(sessionCtrl, "setupUI", setupUi);
             SetPrivateField(sessionCtrl, "battleHud", battleHud);
             SetPrivateField(sessionCtrl, "audioManager", audioMgr);
             SetPrivateField(sessionCtrl, "vfxPoolManager", vfxMgr);
+            SetPrivateField(sessionCtrl, "hitFxCoordinator", hitFxCoord);
+
+            var battleBridge = fantasyUiCtx.BattleHud != null
+                ? fantasyUiCtx.BattleHud.GetComponent<AAOHBattleHudFantasyBridge>()
+                : null;
+            if (battleBridge != null)
+            {
+                SetPrivateField(battleBridge, "hitFxCoordinator", hitFxCoord);
+            }
 
             SetPrivateField(hudBridge, "battleSession", sessionCtrl);
             SetPrivateField(hudBridge, "preBattleSetupUI", setupUi);
@@ -1749,6 +1778,25 @@ namespace AAOH.UI.Editor
             }
             EditorUtility.SetDirty(mat);
             return mat;
+        }
+
+        private static BattleHitFxConfigSO EnsureBattleHitFxConfigAsset()
+        {
+            const string configDir = "Assets/_AAOH/DataAssets/Config";
+            const string configPath = configDir + "/BattleHitFxConfig.asset";
+            EnsureFolder("Assets/_AAOH", "DataAssets");
+            EnsureFolder("Assets/_AAOH/DataAssets", "Config");
+
+            BattleHitFxConfigSO existing = AssetDatabase.LoadAssetAtPath<BattleHitFxConfigSO>(configPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            BattleHitFxConfigSO created = ScriptableObject.CreateInstance<BattleHitFxConfigSO>();
+            AssetDatabase.CreateAsset(created, configPath);
+            EditorUtility.SetDirty(created);
+            return created;
         }
 
         private static void EnsureFolders()

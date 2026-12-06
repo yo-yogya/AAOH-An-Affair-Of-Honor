@@ -276,8 +276,13 @@ namespace AAOH.AR
             }
         }
 
-        public void PlaySpellVisual(CombatantId caster, CombatantId target, SpellSO spell)
+        public void PlaySpellVisual(CombatantId caster, CombatantId target, SpellSO spell, bool didMiss = false)
         {
+            if (caster == CombatantId.Opponent && target == CombatantId.Opponent)
+            {
+                return;
+            }
+
             GameObject prefab = ResolveProjectilePrefab(spell);
 
             if (prefab == null)
@@ -286,13 +291,19 @@ namespace AAOH.AR
             }
 
             Vector3 startPos = ResolveAnchorPosition(caster);
-            Vector3 endPos = ResolveAnchorPosition(target);
+            Vector3 endPos = target == CombatantId.Player
+                ? ResolveIncomingPlayerSceneTarget(didMiss)
+                : ResolveAnchorPosition(target);
 
             GameObject instance = RentVfx(prefab, startPos);
             if (instance == null)
             {
                 return;
             }
+
+            float lifetime = target == CombatantId.Player
+                ? projectileTravelSeconds + 0.15f
+                : projectileTravelSeconds + impactLingerSeconds;
 
             _activeVfx.Add(new ActiveProjectileVfx
             {
@@ -302,7 +313,7 @@ namespace AAOH.AR
                 EndWorldPos = endPos,
                 Elapsed = 0f,
                 TravelDuration = projectileTravelSeconds,
-                TotalLifetime = projectileTravelSeconds + impactLingerSeconds,
+                TotalLifetime = lifetime,
                 TriggeredImpact = false,
                 TargetId = target
             });
@@ -348,7 +359,24 @@ namespace AAOH.AR
 
         private void HandleSpellCast(SpellCastEvent evt)
         {
-            PlaySpellVisual(evt.Caster, evt.Target, evt.ResolvedSpell);
+            PlaySpellVisual(evt.Caster, evt.Target, evt.ResolvedSpell, evt.DidMiss);
+        }
+
+        private Vector3 ResolveIncomingPlayerSceneTarget(bool didMiss)
+        {
+            Camera cam = Camera.main;
+            if (cam != null)
+            {
+                Vector3 targetPos = cam.transform.position + cam.transform.forward * 0.55f - cam.transform.up * 0.14f;
+                if (didMiss)
+                {
+                    targetPos += cam.transform.right * 0.36f + cam.transform.up * 0.14f;
+                }
+                return targetPos;
+            }
+
+            Vector3 fallback = ResolveAnchorPosition(CombatantId.Player);
+            return didMiss ? fallback + new Vector3(0.45f, 0.25f, 0f) : fallback;
         }
 
         private Vector3 ResolveAnchorPosition(CombatantId id)

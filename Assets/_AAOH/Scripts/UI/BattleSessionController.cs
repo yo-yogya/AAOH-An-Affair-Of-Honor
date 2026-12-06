@@ -19,6 +19,7 @@ namespace AAOH.UI
         [Header("Optional Audio & VFX Presentation")]
         [SerializeField] private AudioManager audioManager = null;
         [SerializeField] private VFXPoolManager vfxPoolManager = null;
+        [SerializeField] private BattleHitFxCoordinator hitFxCoordinator = null;
 
         [Header("AI Settings")]
         [Min(0.1f)] [SerializeField] private float defaultAiThinkDelay = 0.85f;
@@ -31,9 +32,15 @@ namespace AAOH.UI
         private bool _waitingForAiMove;
 
         public CombatManager CombatManager => _combatManager;
+        public bool IsHitFxPlaying => hitFxCoordinator != null && hitFxCoordinator.IsPlaying;
 
         private void Awake()
         {
+            if (hitFxCoordinator == null)
+            {
+                TryGetComponent(out hitFxCoordinator);
+            }
+
             if (battleHud != null)
             {
                 battleHud.BindCombatManager(_combatManager, SubmitPlayerSpellCast, RestartLastMatch, ReturnToSetup);
@@ -47,6 +54,11 @@ namespace AAOH.UI
             if (vfxPoolManager != null)
             {
                 vfxPoolManager.BindCombatManager(_combatManager);
+            }
+
+            if (hitFxCoordinator != null)
+            {
+                hitFxCoordinator.BindCombatManager(_combatManager, this);
             }
 
             if (setupUI != null)
@@ -70,6 +82,8 @@ namespace AAOH.UI
                 setupUI.OnMatchSetupConfirmed -= StartMatchFromSetup;
             }
 
+            hitFxCoordinator?.AbortAndCleanup();
+            hitFxCoordinator?.UnbindCombatManager();
             audioManager?.UnbindCombatManager();
             vfxPoolManager?.UnbindCombatManager();
             _combatManager.OnTurnChanged -= HandleTurnChanged;
@@ -80,6 +94,11 @@ namespace AAOH.UI
         private void Update()
         {
             if (!_combatManager.IsMatchActive)
+            {
+                return;
+            }
+
+            if (IsHitFxPlaying)
             {
                 return;
             }
@@ -111,6 +130,7 @@ namespace AAOH.UI
 
         public void ShowSetupScreen()
         {
+            hitFxCoordinator?.AbortAndCleanup();
             _waitingForAiMove = false;
             if (setupUI != null)
             {
@@ -130,6 +150,7 @@ namespace AAOH.UI
                 return;
             }
 
+            hitFxCoordinator?.AbortAndCleanup();
             _lastMatchSetup = setup;
             _opponentAi = new AICombatController(
                 setup.RandomSeed.HasValue ? new SystemRandomProvider(setup.RandomSeed.Value + 97) : new SystemRandomProvider());
@@ -158,7 +179,7 @@ namespace AAOH.UI
 
         public bool SubmitPlayerSpellCast(SpellSO spell)
         {
-            if (!_combatManager.IsMatchActive || spell == null)
+            if (!_combatManager.IsMatchActive || spell == null || IsHitFxPlaying)
             {
                 return false;
             }

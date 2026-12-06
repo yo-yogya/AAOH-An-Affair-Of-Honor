@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a385fbc406cd7074dba28bd51d7a43ad, type: 3}
+  m_Name: BattleHitFxConfig
+  m_EditorClassIdentifier: AAOH.Data::AAOH.Data.BattleHitFxConfigSO
+  normalStrikeMs: 2000
+  normalOverlayMs: 2000
+  lightningStrikeMs: 2000
+  lightningOverlayMs: 3000
+  fireStrikeMs: 3000
+  fireOverlayMs: 3000
+  waterStrikeMs: 3000
+  waterOverlayMs: 3000
+  lightStrikeMs: 3000
+  lightOverlayMs: 3000
+  heavyOverlayMs: 4000
+  blinkTotalMs: 2000
+  blinkOffMs: 60
+  blinkOnMs: 60
+  heavyBlinkGlitchChance: 0.3
+  heavyBlinkNegativeChance: 0.1
+  heavyBlinkMaxConsecutiveGlitches: 2
+  heavyBlinkMaxSlices: 3
+  heavyBlinkSliceMinHeightPx: 2
+  heavyBlinkSliceMaxHeightPx: 6
+  heavyBlinkSliceMaxShiftPx: 6
+  reduceFlashingBlinkHz: 2
+  reduceFlashingBlinkMinAlpha: 0.3
+  fxTickHz: 15
+  maxParticles: 150
+  maxDtMs: 50
+  logicalShortAxisPx: 160
+  defenderVirtualTexels: {x: 32, y: 48}
+  worldMetersPerLogicalPixel: 0.028
+  normalShakePx: 3
+  lightningShakePx: 2
+  fireShakePx: 2
+  waterShakePx: 1
+  lightShakePx: 1
+  heavyShakePx: 5
+  playerAreaBlinkShakePx: 3
+  reduceFlashingMaxShakePx: 2
+  heavyDamageClassThreshold: 3
+  heavyPowerMin: 200
+  fallbackDamagePctOfMaxHp: 0.3
+  treatmentStepMs: 330
+  heavyParticleRateMultiplier: 1.5
+  heavyHoldEndFraction: 0.9
+  backdropBandsEnabled: 1
+  backdropBandPx: 3
+  backdropFadeMs: 150
+  backdropWaveAmpPx: 2
+  backdropWaveHz: 0.8
+  backdropBandColorA: {r: 0.5647059, g: 0.5686275, b: 0.5803922, a: 1}
+  backdropBandColorB: {r: 0.5019608, g: 0.47843137, b: 0.5294118, a: 1}
+  backdropElementTintMix: 0.18
+  fireBackdropTint: {r: 1, g: 0.47843137, b: 0.14117648, a: 1}
+  waterBackdropTint: {r: 0.2509804, g: 0.5647059, b: 1, a: 1}
+  lightBackdropTint: {r: 1, g: 0.98039216, b: 0.9019608, a: 1}
+  maxBackdropPulseLift: 0.15
+  lightBackdropMaxLift: 0.3
+  blackoutBackdropColor: {r: 0.019607844, g: 0.019607844, b: 0.019607844, a: 1}
+  blackoutScanlineColor: {r: 0.12156863, g: 0.15294118, b: 0.09803922, a: 1}
+  blackoutScanlinePeriodRows: 3
+  blackoutPlatformColor: {r: 0.039215688, g: 0.02745098, b: 0.03137255, a: 1}
+  blackoutPlatformRimColor: {r: 0.18039216, g: 0.039215688, b: 0.047058824, a: 1}
+  applyToPlayerAsDefender: 0
+  reduceFlashing: 0
+  normalPalette:
+  - {r: 1, g: 1, b: 1, a: 1}
+  - {r: 0.972549, g: 0.972549, b: 0.84705883, a: 1}
+  - {r: 0.6901961, g: 0.6901961, b: 0.72156864, a: 1}
+  - {r: 0.2509804, g: 0.2509804, b: 0.28235295, a: 1}
+  lightningPalette:
+  - {r: 1, g: 0.972549, b: 0.6901961, a: 1}
+  - {r: 0.93333334, g: 0.8627451, b: 0.0627451, a: 1}
+  - {r: 0.84705883, g: 0.65882355, b: 0.15686275, a: 1}
+  lightningHotspotRamp:
+  - {r: 0.1882353, g: 0.83137256, b: 0.6431373, a: 1}
+  - {r: 0.35686275, g: 0.8352941, b: 0.5686275, a: 1}
+  - {r: 0.6117647, g: 0.83137256, b: 0.48235294, a: 1}
+  - {r: 0.9411765, g: 0.7529412, b: 0.3137255, a: 1}
+  - {r: 0.9098039, g: 0.3764706, b: 0.6117647, a: 1}
+  firePalette:
+  - {r: 0.84705883, g: 0.22745098, b: 0.078431375, a: 1}
+  - {r: 0.93333334, g: 0.49019608, b: 0.23529412, a: 1}
+  - {r: 0.96862745, g: 0.627451, b: 0.31764707, a: 1}
+  - {r: 1, g: 0.85490197, b: 0.48235294, a: 1}
+  - {r: 1, g: 0.94509804, b: 0.6901961, a: 1}
+  waterPalette:
+  - {r: 1, g: 1, b: 1, a: 1}
+  - {r: 0.9098039, g: 0.95686275, b: 1, a: 1}
+  - {r: 0.65882355, g: 0.8156863, b: 0.972549, a: 1}
+  - {r: 0.28235295, g: 0.5647059, b: 0.8784314, a: 1}
+  - {r: 0.10980392, g: 0.34509805, b: 0.7529412, a: 1}
+  lightPalette:
+  - {r: 1, g: 1, b: 1, a: 1}
+  - {r: 1, g: 0.972549, b: 0.84705883, a: 1}
+  - {r: 0.972549, g: 0.8784314, b: 0.4392157, a: 1}
+  - {r: 0.9098039, g: 0.6901961, b: 0.1882353, a: 1}
+  pseudocolourRamp:
+  - {r: 0.047058824, g: 0.047058824, b: 0.1254902, a: 1}
+  - {r: 0.05882353, g: 0.16862746, b: 0.37254903, a: 1}
+  - {r: 0.34901962, g: 0.41568628, b: 0.67058825, a: 1}
+  - {r: 0.5411765, g: 0.36078432, b: 0.84705883, a: 1}
+  - {r: 0.6156863, g: 0.69411767, b: 0.8627451, a: 1}
+  - {r: 0.972549, g: 0.972549, b: 0.84705883, a: 1}
+  heavyOutlineColor: {r: 0.972549, g: 0.972549, b: 0.84705883, a: 1}

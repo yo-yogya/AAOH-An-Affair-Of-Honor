@@ -537,6 +537,8 @@ namespace AAOH.UI.Editor
                 out Button pauseBtn,
                 out TMP_Text pauseBtnTxt,
                 out Button openArFromSettingsBtn,
+                out Button reduceFlashingBtn,
+                out TMP_Text reduceFlashingBtnTxt,
                 out Button rematchQuickBtn,
                 out Button leaveBattleBtn,
                 out GameObject leaveConfirmGroup,
@@ -636,6 +638,8 @@ namespace AAOH.UI.Editor
             bbSo.FindProperty("pauseButton").objectReferenceValue = pauseBtn;
             bbSo.FindProperty("pauseButtonText").objectReferenceValue = pauseBtnTxt;
             bbSo.FindProperty("openArControlsButton").objectReferenceValue = openArFromSettingsBtn;
+            bbSo.FindProperty("reduceFlashingButton").objectReferenceValue = reduceFlashingBtn;
+            bbSo.FindProperty("reduceFlashingButtonText").objectReferenceValue = reduceFlashingBtnTxt;
             bbSo.FindProperty("rematchQuickButton").objectReferenceValue = rematchQuickBtn;
             bbSo.FindProperty("leaveBattleButton").objectReferenceValue = leaveBattleBtn;
             bbSo.FindProperty("leaveConfirmGroup").objectReferenceValue = leaveConfirmGroup;
@@ -1426,6 +1430,8 @@ namespace AAOH.UI.Editor
             out Button pauseBtn,
             out TMP_Text pauseBtnTxt,
             out Button openArFromSettingsBtn,
+            out Button reduceFlashingBtn,
+            out TMP_Text reduceFlashingBtnTxt,
             out Button rematchQuickBtn,
             out Button leaveBattleBtn,
             out GameObject leaveConfirmGroup,
@@ -1554,6 +1560,8 @@ namespace AAOH.UI.Editor
                 out pauseBtn,
                 out pauseBtnTxt,
                 out openArFromSettingsBtn,
+                out reduceFlashingBtn,
+                out reduceFlashingBtnTxt,
                 out rematchQuickBtn,
                 out leaveBattleBtn,
                 out leaveConfirmGroup,
@@ -2119,6 +2127,8 @@ namespace AAOH.UI.Editor
             out Button pauseBtn,
             out TMP_Text pauseTxt,
             out Button arControlsBtn,
+            out Button reduceFlashingBtn,
+            out TMP_Text reduceFlashingBtnTxt,
             out Button rematchBtn,
             out Button leaveBtn,
             out GameObject leaveConfirmGroup,
@@ -2270,6 +2280,8 @@ namespace AAOH.UI.Editor
             pacingBtn = BuildFlatChromePill("BattlePacingToggleButton", togglesRow.transform, chrome.TopBadgeBacking, font, "Mode: Turn-Based", 15f, 52f);
             pacingTxt = pacingBtn.GetComponentInChildren<TMP_Text>();
             arControlsBtn = BuildFlatChromePill("OpenArControlsBtn", togglesRow.transform, chrome.TopBadgeBacking, font, "AR PLACEMENT", 15f, 52f);
+            reduceFlashingBtn = BuildFlatChromePill("ReduceFlashingBtn", togglesRow.transform, chrome.TopBadgeBacking, font, "Flash FX: Auto", 14f, 52f);
+            reduceFlashingBtnTxt = reduceFlashingBtn.GetComponentInChildren<TMP_Text>();
             pauseBtn = BuildFlatChromePill("PauseButton", togglesRow.transform, chrome.TopBadgeBacking, font, "Paused", 15f, 52f);
             pauseTxt = pauseBtn.GetComponentInChildren<TMP_Text>();
 

@@ -18,6 +18,7 @@ namespace AAOH.UI
     {
         [Header("Scene Dependencies")]
         [SerializeField] private BattleSessionController battleSession = null;
+        [SerializeField] private BattleHitFxCoordinator hitFxCoordinator = null;
         [SerializeField] private ArenaVisualController arenaVisuals = null;
         [SerializeField] private ArenaModeController arenaModeController = null;
         [SerializeField] private ARArenaManager arenaManager = null;
@@ -54,6 +55,8 @@ namespace AAOH.UI
         [SerializeField] private Button pauseButton = null;
         [SerializeField] private TMP_Text pauseButtonText = null;
         [SerializeField] private Button openArControlsButton = null;
+        [SerializeField] private Button reduceFlashingButton = null;
+        [SerializeField] private TMP_Text reduceFlashingButtonText = null;
         [SerializeField] private Button rematchQuickButton = null;
         [SerializeField] private Button leaveBattleButton = null;
         [SerializeField] private GameObject leaveConfirmGroup = null;
@@ -152,6 +155,7 @@ namespace AAOH.UI
                 {
                     pauseButtonText.text = "Paused";
                 }
+                RefreshReduceFlashingLabel();
                 RefreshBattleInspectorStats();
             }
             else if (restoreTimeScale)
@@ -448,6 +452,7 @@ namespace AAOH.UI
             if (topLeaveQuickButton != null) topLeaveQuickButton.onClick.AddListener(PromptLeaveBattleFromTopBar);
             if (pauseButton != null) pauseButton.onClick.AddListener(HandlePauseClicked);
             if (openArControlsButton != null) openArControlsButton.onClick.AddListener(HandleOpenArControlsFromSettings);
+            if (reduceFlashingButton != null) reduceFlashingButton.onClick.AddListener(HandleReduceFlashingClicked);
             if (rematchQuickButton != null) rematchQuickButton.onClick.AddListener(HandleRematchQuickClicked);
             if (leaveBattleButton != null) leaveBattleButton.onClick.AddListener(HandleLeaveBattleRequested);
             if (confirmLeaveButton != null) confirmLeaveButton.onClick.AddListener(HandleConfirmLeaveClicked);
@@ -471,6 +476,7 @@ namespace AAOH.UI
             if (topLeaveQuickButton != null) topLeaveQuickButton.onClick.RemoveListener(PromptLeaveBattleFromTopBar);
             if (pauseButton != null) pauseButton.onClick.RemoveListener(HandlePauseClicked);
             if (openArControlsButton != null) openArControlsButton.onClick.RemoveListener(HandleOpenArControlsFromSettings);
+            if (reduceFlashingButton != null) reduceFlashingButton.onClick.RemoveListener(HandleReduceFlashingClicked);
             if (rematchQuickButton != null) rematchQuickButton.onClick.RemoveListener(HandleRematchQuickClicked);
             if (leaveBattleButton != null) leaveBattleButton.onClick.RemoveListener(HandleLeaveBattleRequested);
             if (confirmLeaveButton != null) confirmLeaveButton.onClick.RemoveListener(HandleConfirmLeaveClicked);
@@ -515,6 +521,38 @@ namespace AAOH.UI
             {
                 arPopoverRoot.SetActive(true);
             }
+        }
+
+        private void HandleReduceFlashingClicked()
+        {
+            if (hitFxCoordinator == null)
+            {
+                hitFxCoordinator = FindFirstObjectByType<BattleHitFxCoordinator>(FindObjectsInactive.Include);
+            }
+
+            hitFxCoordinator?.CycleReduceFlashingMode();
+            RefreshReduceFlashingLabel();
+        }
+
+        private void RefreshReduceFlashingLabel()
+        {
+            if (reduceFlashingButtonText == null)
+            {
+                return;
+            }
+
+            if (hitFxCoordinator == null)
+            {
+                hitFxCoordinator = FindFirstObjectByType<BattleHitFxCoordinator>(FindObjectsInactive.Include);
+            }
+
+            ReduceFlashingMode mode = hitFxCoordinator != null
+                ? hitFxCoordinator.ConfiguredReduceFlashingMode
+                : ReduceFlashingMode.Auto;
+            string label = mode == ReduceFlashingMode.On
+                ? "Flash FX: Safe"
+                : (mode == ReduceFlashingMode.Off ? "Flash FX: Full" : "Flash FX: Auto");
+            reduceFlashingButtonText.text = label;
         }
 
         private void HandleRematchQuickClicked()
