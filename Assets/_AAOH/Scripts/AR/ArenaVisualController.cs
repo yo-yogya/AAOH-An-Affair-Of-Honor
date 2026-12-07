@@ -70,6 +70,8 @@ namespace AAOH.AR
         public Transform PlayerAnchor => playerAnchor;
         public Transform OpponentAnchor => opponentAnchor;
         public bool IsArPassthroughStage => _isArPassthroughStage;
+        public float ProjectileTravelSeconds => projectileTravelSeconds;
+        public bool DeferTurnBasedSpellVfxToSequencer { get; set; }
 
         private void Awake()
         {
@@ -359,6 +361,13 @@ namespace AAOH.AR
 
         private void HandleSpellCast(SpellCastEvent evt)
         {
+            if (DeferTurnBasedSpellVfxToSequencer &&
+                _combatManager != null &&
+                _combatManager.PacingMode == CombatPacingMode.TurnBased)
+            {
+                return;
+            }
+
             PlaySpellVisual(evt.Caster, evt.Target, evt.ResolvedSpell, evt.DidMiss);
         }
 

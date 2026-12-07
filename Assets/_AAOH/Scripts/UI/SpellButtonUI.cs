@@ -97,6 +97,14 @@ namespace AAOH.UI
             EnforceMinimumTouchTarget();
         }
 
+        private void OnDisable()
+        {
+            _isPointerHeld = false;
+            _didTriggerInspect = false;
+            _pointerCanceledByDrag = false;
+            _pointerHoldElapsed = 0f;
+        }
+
         private void OnValidate()
         {
             targetWidthPx = Mathf.Max(MinimumTouchTargetSizePx, targetWidthPx);

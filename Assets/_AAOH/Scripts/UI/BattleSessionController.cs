@@ -20,6 +20,7 @@ namespace AAOH.UI
         [SerializeField] private AudioManager audioManager = null;
         [SerializeField] private VFXPoolManager vfxPoolManager = null;
         [SerializeField] private BattleHitFxCoordinator hitFxCoordinator = null;
+        [SerializeField] private BattleTurnSequenceDirector turnSequenceDirector = null;
 
         [Header("AI Settings")]
         [Min(0.1f)] [SerializeField] private float defaultAiThinkDelay = 0.85f;
@@ -33,12 +34,18 @@ namespace AAOH.UI
 
         public CombatManager CombatManager => _combatManager;
         public bool IsHitFxPlaying => hitFxCoordinator != null && hitFxCoordinator.IsPlaying;
+        public bool IsTurnSequencePlaying => turnSequenceDirector != null && turnSequenceDirector.IsSequencePlaying;
 
         private void Awake()
         {
             if (hitFxCoordinator == null)
             {
                 TryGetComponent(out hitFxCoordinator);
+            }
+
+            if (turnSequenceDirector == null)
+            {
+                TryGetComponent(out turnSequenceDirector);
             }
 
             if (battleHud != null)
@@ -59,6 +66,11 @@ namespace AAOH.UI
             if (hitFxCoordinator != null)
             {
                 hitFxCoordinator.BindCombatManager(_combatManager, this);
+            }
+
+            if (turnSequenceDirector != null)
+            {
+                turnSequenceDirector.BindCombatManager(_combatManager);
             }
 
             if (setupUI != null)
@@ -82,10 +94,14 @@ namespace AAOH.UI
                 setupUI.OnMatchSetupConfirmed -= StartMatchFromSetup;
             }
 
-            hitFxCoordinator?.AbortAndCleanup();
-            hitFxCoordinator?.UnbindCombatManager();
-            audioManager?.UnbindCombatManager();
-            vfxPoolManager?.UnbindCombatManager();
+            if (turnSequenceDirector != null) turnSequenceDirector.UnbindCombatManager();
+            if (hitFxCoordinator != null)
+            {
+                hitFxCoordinator.AbortAndCleanup();
+                hitFxCoordinator.UnbindCombatManager();
+            }
+            if (audioManager != null) audioManager.UnbindCombatManager();
+            if (vfxPoolManager != null) vfxPoolManager.UnbindCombatManager();
             _combatManager.OnTurnChanged -= HandleTurnChanged;
             _combatManager.OnPacingModeChanged -= HandlePacingModeChanged;
             _combatManager.OnBattleEnded -= HandleBattleEnded;
@@ -98,7 +114,7 @@ namespace AAOH.UI
                 return;
             }
 
-            if (IsHitFxPlaying)
+            if (IsHitFxPlaying || IsTurnSequencePlaying)
             {
                 return;
             }
@@ -130,7 +146,14 @@ namespace AAOH.UI
 
         public void ShowSetupScreen()
         {
-            hitFxCoordinator?.AbortAndCleanup();
+            if (turnSequenceDirector != null)
+            {
+                turnSequenceDirector.AbortAndCleanup(snapToLiveState: false, invokePendingContinuation: false);
+            }
+            if (hitFxCoordinator != null)
+            {
+                hitFxCoordinator.AbortAndCleanup();
+            }
             _waitingForAiMove = false;
             if (setupUI != null)
             {
@@ -150,7 +173,14 @@ namespace AAOH.UI
                 return;
             }
 
-            hitFxCoordinator?.AbortAndCleanup();
+            if (turnSequenceDirector != null)
+            {
+                turnSequenceDirector.AbortAndCleanup(snapToLiveState: false, invokePendingContinuation: false);
+            }
+            if (hitFxCoordinator != null)
+            {
+                hitFxCoordinator.AbortAndCleanup();
+            }
             _lastMatchSetup = setup;
             _opponentAi = new AICombatController(
                 setup.RandomSeed.HasValue ? new SystemRandomProvider(setup.RandomSeed.Value + 97) : new SystemRandomProvider());
@@ -179,9 +209,23 @@ namespace AAOH.UI
 
         public bool SubmitPlayerSpellCast(SpellSO spell)
         {
-            if (!_combatManager.IsMatchActive || spell == null || IsHitFxPlaying)
+            if (!_combatManager.IsMatchActive ||
+                spell == null ||
+                IsHitFxPlaying ||
+                IsTurnSequencePlaying ||
+                (battleHud != null && battleHud.IsPostExitInputGuardActive))
             {
                 return false;
+            }
+
+            if (turnSequenceDirector != null && _combatManager.PacingMode == CombatPacingMode.TurnBased)
+            {
+                if (_combatManager.State != null &&
+                    _combatManager.State.ActiveCombatantId == CombatantId.Player &&
+                    _combatManager.State.Player.CanCastSpell(spell, _combatManager.PacingMode, out _))
+                {
+                    turnSequenceDirector.NotifyPlayerActionSubmitted();
+                }
             }
 
             TurnActionResult result = _combatManager.TryExecuteAction(CombatantId.Player, spell);
@@ -285,6 +329,11 @@ namespace AAOH.UI
 
         private float GetAiThinkDelay()
         {
+            if (turnSequenceDirector != null && _combatManager != null && _combatManager.PacingMode == CombatPacingMode.TurnBased)
+            {
+                return 0.05f;
+            }
+
             return _combatManager.State != null && _combatManager.State.Config != null
                 ? Mathf.Max(0.15f, _combatManager.State.Config.AiThinkDelaySeconds)
                 : defaultAiThinkDelay;

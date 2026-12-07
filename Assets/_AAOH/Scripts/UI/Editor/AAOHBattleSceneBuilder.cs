@@ -288,11 +288,13 @@ namespace AAOH.UI.Editor
                 typeof(VFXPoolManager),
                 typeof(BattleSessionController),
                 typeof(BattleHitFxCoordinator),
+                typeof(BattleTurnSequenceDirector),
                 typeof(ArenaHudBridge));
             var audioMgr = coordGo.GetComponent<AudioManager>();
             var vfxMgr = coordGo.GetComponent<VFXPoolManager>();
             var sessionCtrl = coordGo.GetComponent<BattleSessionController>();
             var hitFxCoord = coordGo.GetComponent<BattleHitFxCoordinator>();
+            var turnDirector = coordGo.GetComponent<BattleTurnSequenceDirector>();
             var hudBridge = coordGo.GetComponent<ArenaHudBridge>();
 
             SetPrivateField(audioMgr, "sfxMixerGroup", audioAssets.SfxGroup);
@@ -348,8 +350,9 @@ namespace AAOH.UI.Editor
             PreBattleSetupUI setupUi = fantasyUiCtx.SetupUi;
             AAOHUISpriteAtlasConfigurator.ConfigureAndPackUIAtlas();
 
-            // 7. Wire Session, Hit FX Coordinator & Arena Bridge
+            // 7. Wire Session, Hit FX Coordinator, Turn Sequence Director & Arena Bridge
             BattleHitFxConfigSO hitFxCfg = EnsureBattleHitFxConfigAsset();
+            BattleLogConfigSO battleLogCfg = EnsureBattleLogConfigAsset();
             Shader spriteFxShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_AAOH/Shaders/AAOH_HitFxSprite.shader")
                 ?? Shader.Find("AAOH/HitFxSprite");
             Shader backdropFxShader = AssetDatabase.LoadAssetAtPath<Shader>("Assets/_AAOH/Shaders/AAOH_HitFxBackdrop.shader")
@@ -372,6 +375,16 @@ namespace AAOH.UI.Editor
             SetPrivateField(sessionCtrl, "audioManager", audioMgr);
             SetPrivateField(sessionCtrl, "vfxPoolManager", vfxMgr);
             SetPrivateField(sessionCtrl, "hitFxCoordinator", hitFxCoord);
+            SetPrivateField(sessionCtrl, "turnSequenceDirector", turnDirector);
+
+            SetPrivateField(turnDirector, "config", battleLogCfg);
+            SetPrivateField(turnDirector, "logPanel", fantasyUiCtx.BattleLogPanel);
+            SetPrivateField(turnDirector, "battleHud", battleHud);
+            SetPrivateField(turnDirector, "battleBridge", fantasyUiCtx.BattleFantasyBridge);
+            SetPrivateField(turnDirector, "hitFxCoordinator", hitFxCoord);
+            SetPrivateField(turnDirector, "arenaVisuals", visualCtrl);
+            SetPrivateField(turnDirector, "vfxPoolManager", vfxMgr);
+            SetPrivateField(turnDirector, "opponentStandIn", opponentHitbox != null ? opponentHitbox.GetComponent<SpriteOpponentStandInSource>() : null);
 
             var battleBridge = fantasyUiCtx.BattleHud != null
                 ? fantasyUiCtx.BattleHud.GetComponent<AAOHBattleHudFantasyBridge>()
@@ -1794,6 +1807,25 @@ namespace AAOH.UI.Editor
             }
 
             BattleHitFxConfigSO created = ScriptableObject.CreateInstance<BattleHitFxConfigSO>();
+            AssetDatabase.CreateAsset(created, configPath);
+            EditorUtility.SetDirty(created);
+            return created;
+        }
+
+        private static BattleLogConfigSO EnsureBattleLogConfigAsset()
+        {
+            const string configDir = "Assets/_AAOH/DataAssets/Config";
+            const string configPath = configDir + "/BattleLogConfig.asset";
+            EnsureFolder("Assets/_AAOH", "DataAssets");
+            EnsureFolder("Assets/_AAOH/DataAssets", "Config");
+
+            BattleLogConfigSO existing = AssetDatabase.LoadAssetAtPath<BattleLogConfigSO>(configPath);
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            BattleLogConfigSO created = ScriptableObject.CreateInstance<BattleLogConfigSO>();
             AssetDatabase.CreateAsset(created, configPath);
             EditorUtility.SetDirty(created);
             return created;

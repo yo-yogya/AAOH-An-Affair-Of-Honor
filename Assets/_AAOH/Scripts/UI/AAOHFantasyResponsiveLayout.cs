@@ -22,6 +22,7 @@ namespace AAOH.UI
         [SerializeField] private RectTransform quickSetupNavBarRect = null;
         [SerializeField] private RectTransform setupSpellDockRect = null;
         [SerializeField] private RectTransform bottomSpellDockRect = null;
+        [SerializeField] private RectTransform bottomBattleLogRect = null;
         [SerializeField] private RectTransform setupDetailCardRect = null;
         [SerializeField] private RectTransform tooltipDetailCardRect = null;
         [SerializeField] private HorizontalLayoutGroup spellTrackLayout = null;
@@ -65,6 +66,14 @@ namespace AAOH.UI
             }
 
             Vector2 currentSize = rootRect != null ? rootRect.rect.size : new Vector2(Screen.width, Screen.height);
+            if (rootRect != null &&
+                rootRect.anchorMin == Vector2.zero &&
+                rootRect.anchorMax == Vector2.one &&
+                rootRect.sizeDelta.x >= 300f &&
+                rootRect.sizeDelta.y >= 300f)
+            {
+                currentSize = rootRect.sizeDelta;
+            }
             if (currentSize.x <= 1f || currentSize.y <= 1f)
             {
                 currentSize = new Vector2(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height));
@@ -95,6 +104,7 @@ namespace AAOH.UI
             float dockMarginX = isLandscape ? Mathf.Clamp(currentSize.x * 0.06f, 24f, 140f) : 14f;
 
             ApplyDockRect(bottomSpellDockRect, dockMarginX, 12f, dockHeight);
+            ApplyDockRect(bottomBattleLogRect, dockMarginX, 12f, dockHeight);
             ApplyDockRect(setupSpellDockRect, dockMarginX, 12f, dockHeight);
 
             float quickBarHeight = isLandscape ? 82f : 94f;

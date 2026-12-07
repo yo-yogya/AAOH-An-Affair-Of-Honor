@@ -24,6 +24,7 @@ namespace AAOH.UI
         [SerializeField] private CanvasGroup canvasGroup = null;
         [SerializeField] private TMP_Text unitNameText = null;
         [SerializeField] private Image healthFillImage = null;
+        [SerializeField] private SmoothHpBar smoothHpBar = null;
 
         private RectTransform _selfRect;
         private RectTransform _parentRect;
@@ -102,6 +103,11 @@ namespace AAOH.UI
 
         public void RefreshUnit(CombatantState combatant, string fallbackTitle)
         {
+            RefreshUnit(combatant, fallbackTitle, immediateHp: smoothHpBar == null);
+        }
+
+        public void RefreshUnit(CombatantState combatant, string fallbackTitle, bool immediateHp)
+        {
             if (combatant == null)
             {
                 SetPlateVisible(false);
@@ -127,7 +133,18 @@ namespace AAOH.UI
             {
                 _lastHp = hp;
                 _lastMaxHp = maxHp;
-                if (healthFillImage != null)
+                if (smoothHpBar != null)
+                {
+                    if (immediateHp)
+                    {
+                        smoothHpBar.InitializeImmediate(hp, maxHp);
+                    }
+                    else
+                    {
+                        smoothHpBar.AnimateTo(hp, maxHp);
+                    }
+                }
+                else if (healthFillImage != null)
                 {
                     healthFillImage.fillAmount = Mathf.Clamp01((float)hp / maxHp);
                 }
@@ -137,6 +154,66 @@ namespace AAOH.UI
             {
                 _selfRect.anchoredPosition = anchoredFallbackPosition;
                 SetAlpha(1f);
+            }
+        }
+
+        public void RefreshUnitMetadataOnly(CombatantState combatant, string fallbackTitle)
+        {
+            if (combatant == null)
+            {
+                SetPlateVisible(false);
+                return;
+            }
+
+            _isPlateActive = true;
+            if (unitNameText != null)
+            {
+                string resolvedName = !string.IsNullOrEmpty(combatant.DisplayName)
+                    ? combatant.DisplayName
+                    : fallbackTitle;
+                if (!string.Equals(_lastName, resolvedName, System.StringComparison.Ordinal))
+                {
+                    _lastName = resolvedName;
+                    unitNameText.text = resolvedName;
+                }
+            }
+
+            if (targetAnchor == null && _selfRect != null)
+            {
+                _selfRect.anchoredPosition = anchoredFallbackPosition;
+                SetAlpha(1f);
+            }
+        }
+
+        public void AnimateHpTo(int targetHp, int maxHp, System.Action onComplete = null)
+        {
+            _lastHp = Mathf.Max(0, targetHp);
+            _lastMaxHp = Mathf.Max(1, maxHp);
+            if (smoothHpBar != null)
+            {
+                smoothHpBar.AnimateTo(_lastHp, _lastMaxHp, onComplete);
+            }
+            else
+            {
+                if (healthFillImage != null)
+                {
+                    healthFillImage.fillAmount = Mathf.Clamp01((float)_lastHp / _lastMaxHp);
+                }
+                onComplete?.Invoke();
+            }
+        }
+
+        public void SnapHpTo(int targetHp, int maxHp)
+        {
+            _lastHp = Mathf.Max(0, targetHp);
+            _lastMaxHp = Mathf.Max(1, maxHp);
+            if (smoothHpBar != null)
+            {
+                smoothHpBar.InitializeImmediate(_lastHp, _lastMaxHp);
+            }
+            else if (healthFillImage != null)
+            {
+                healthFillImage.fillAmount = Mathf.Clamp01((float)_lastHp / _lastMaxHp);
             }
         }
 

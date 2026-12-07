@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using AAOH.Core;
 using AAOH.Data;
 using TMPro;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace AAOH.UI
@@ -43,6 +45,10 @@ namespace AAOH.UI
 
         [Header("Bottom Thumb-Zone & Popups")]
         [SerializeField] private SpellBarController spellBar = null;
+        [SerializeField] private BattleLogPanelUI battleLogPanel = null;
+        [SerializeField] private BattleLogConfigSO battleLogConfig = null;
+        [SerializeField] private SmoothHpBar playerSmoothHpBar = null;
+        [SerializeField] private SmoothHpBar opponentSmoothHpBar = null;
         [SerializeField] private FloatingCombatTextPool floatingTextPool = null;
         [SerializeField] private BattleResultModalUI resultModal = null;
 
@@ -62,6 +68,37 @@ namespace AAOH.UI
         private float _activeTurnTotalDuration = 20f;
         private float _realTimeUiSyncTimer;
         private bool _externalInputLocked;
+        private bool _turnSequenceLocked;
+        private float _postExitInputGuardUntil;
+
+        public bool DeferHpDisplayToDirector { get; set; }
+        public bool DeferFloatingPopupsToDirector { get; set; }
+        public bool DeferStatusBadgeRefreshToDirector { get; set; }
+        public bool DeferResultModalToDirector { get; set; }
+
+        private bool ShouldDeferFloatingPopups()
+        {
+            return DeferFloatingPopupsToDirector &&
+                   _combatManager != null &&
+                   _combatManager.PacingMode == CombatPacingMode.TurnBased;
+        }
+        public bool IsPostExitInputGuardActive
+        {
+            get
+            {
+                if (Time.unscaledTime >= _postExitInputGuardUntil)
+                {
+                    return false;
+                }
+
+                // Only swallow lingering physical pointer release overlap; never block fresh programmatic or completed taps.
+                return UnityEngine.InputSystem.Pointer.current != null &&
+                       UnityEngine.InputSystem.Pointer.current.press.isPressed;
+            }
+        }
+        public BattleLogPanelUI BattleLogPanel => battleLogPanel;
+        public SmoothHpBar PlayerSmoothHpBar => playerSmoothHpBar;
+        public SmoothHpBar OpponentSmoothHpBar => opponentSmoothHpBar;
 
         private void Awake()
         {
@@ -152,7 +189,16 @@ namespace AAOH.UI
             if (!visible)
             {
                 _externalInputLocked = false;
-                resultModal?.Hide();
+                _turnSequenceLocked = false;
+                _postExitInputGuardUntil = 0f;
+                if (battleLogPanel != null)
+                {
+                    battleLogPanel.ExitLogModeImmediate();
+                }
+                if (resultModal != null)
+                {
+                    resultModal.Hide();
+                }
             }
 
             gameObject.SetActive(visible);
@@ -167,6 +213,172 @@ namespace AAOH.UI
 
             _externalInputLocked = locked;
             RefreshSpellBar();
+        }
+
+        public void SetTurnSequenceLock(bool locked)
+        {
+            if (_turnSequenceLocked == locked)
+            {
+                return;
+            }
+
+            _turnSequenceLocked = locked;
+            if (!locked)
+            {
+                float guardSec = battleLogConfig != null ? battleLogConfig.PostExitInputGuardSeconds : 0.08f;
+                _postExitInputGuardUntil = Time.unscaledTime + guardSec;
+                if (EventSystem.current != null)
+                {
+                    EventSystem.current.SetSelectedGameObject(null);
+                }
+            }
+
+            RefreshSpellBar();
+        }
+
+        public void SetCommandOrLogMode(bool logMode)
+        {
+            if (logMode)
+            {
+                if (spellBar != null)
+                {
+                    spellBar.SetPanelActiveAndInteractable(false);
+                }
+                if (battleLogPanel != null)
+                {
+                    battleLogPanel.EnterLogMode();
+                }
+            }
+            else
+            {
+                if (battleLogPanel != null)
+                {
+                    battleLogPanel.ExitLogModeImmediate();
+                }
+                if (spellBar != null)
+                {
+                    spellBar.SetPanelActiveAndInteractable(true);
+                }
+                RefreshSpellBar();
+            }
+        }
+
+        public bool AnimateHpTo(CombatantId combatant, int targetHp, int maxHp, Action onComplete = null)
+        {
+            SmoothHpBar bar = combatant == CombatantId.Player ? playerSmoothHpBar : opponentSmoothHpBar;
+            if (bar != null)
+            {
+                return bar.AnimateTo(targetHp, maxHp, onComplete);
+            }
+
+            Slider slider = combatant == CombatantId.Player ? playerHealthBar : opponentHealthBar;
+            TMP_Text txt = combatant == CombatantId.Player ? playerHealthText : opponentHealthText;
+            if (slider != null)
+            {
+                slider.maxValue = Mathf.Max(1, maxHp);
+                slider.value = targetHp;
+            }
+            if (txt != null)
+            {
+                txt.SetText("{0}/{1}", (float)targetHp, (float)maxHp);
+            }
+            onComplete?.Invoke();
+            return false;
+        }
+
+        public void SnapHpAndVitalsToState(BattleState state)
+        {
+            if (state == null)
+            {
+                return;
+            }
+
+            SnapSingleCombatant(
+                state.Player, playerSmoothHpBar, playerHealthBar, playerHealthText, playerShieldText, playerEnergyBar, playerEnergyText, playerStatusBar);
+            SnapSingleCombatant(
+                state.Opponent, opponentSmoothHpBar, opponentHealthBar, opponentHealthText, opponentShieldText, opponentEnergyBar, opponentEnergyText, opponentStatusBar);
+        }
+
+        public void ApplyStatusBadgeSnapshot(CombatantId combatant, ActiveStatusBadgeSnapshot[] snapshot)
+        {
+            StatusBadgeBarUI bar = combatant == CombatantId.Player ? playerStatusBar : opponentStatusBar;
+            if (bar == null)
+            {
+                return;
+            }
+
+            if (snapshot == null)
+            {
+                RefreshStatusBar(combatant);
+                return;
+            }
+
+            var temp = new List<ActiveStatusInstance>(snapshot.Length);
+            for (int i = 0; i < snapshot.Length; i++)
+            {
+                ActiveStatusBadgeSnapshot s = snapshot[i];
+                if (s.Definition == null || s.RemainingTurns <= 0)
+                {
+                    continue;
+                }
+
+                var inst = new ActiveStatusInstance(s.Definition, combatant, s.RemainingTurns, s.Stacks, s.Definition.RealTimeTickIntervalSeconds);
+                temp.Add(inst);
+            }
+            bar.Refresh(temp);
+        }
+
+        public void ShowDeferredBattleResult(in BattleEndedEvent evt)
+        {
+            RefreshSpellBar();
+            if (resultModal != null)
+            {
+                resultModal.Show(evt);
+            }
+        }
+
+        public void SpawnDamagePopupImmediate(CombatantId target, int damageAmount, int shieldAbsorbed, bool isCritical)
+        {
+            if (shieldAbsorbed > 0 && damageAmount <= 0)
+            {
+                SpawnPopup(target, $"-{shieldAbsorbed} SHIELD", shieldPopupColor, 1.0f);
+                return;
+            }
+
+            if (damageAmount <= 0)
+            {
+                return;
+            }
+
+            string shieldSuffix = shieldAbsorbed > 0 ? $" (-{shieldAbsorbed} SHD)" : string.Empty;
+            string text = isCritical
+                ? $"-{damageAmount} CRIT!{shieldSuffix}"
+                : $"-{damageAmount}{shieldSuffix}";
+            Color col = isCritical ? critPopupColor : damagePopupColor;
+            float scale = isCritical ? 1.25f : 1.0f;
+            SpawnPopup(target, text, col, scale);
+        }
+
+        public void SpawnHealPopupImmediate(CombatantId target, int healAmount)
+        {
+            if (healAmount > 0)
+            {
+                SpawnPopup(target, $"+{healAmount}", healPopupColor, 1.05f);
+            }
+        }
+
+        public void SpawnStatusPopupImmediate(CombatantId target, StatusEffectSO statusEffect)
+        {
+            if (statusEffect != null)
+            {
+                SpawnPopup(target, $"+{statusEffect.DisplayName}", statusPopupColor, 0.95f);
+            }
+        }
+
+        public void SpawnNotePopupImmediate(CombatantId target, string text, bool isStatusAccent = false)
+        {
+            Color col = isStatusAccent ? statusPopupColor : missPopupColor;
+            SpawnPopup(target, text, col, isStatusAccent ? 1.05f : 1.0f);
         }
 
         public void TogglePacingMode()
@@ -245,10 +457,10 @@ namespace AAOH.UI
             _lastDisplayedRound = -1;
             _lastPacingMode = (CombatPacingMode)(-1);
             _realTimeUiSyncTimer = 0f;
-            resultModal?.Hide();
-            floatingTextPool?.ReturnAll();
-            playerStatusBar?.Clear();
-            opponentStatusBar?.Clear();
+            if (resultModal != null) resultModal.Hide();
+            if (floatingTextPool != null) floatingTextPool.ReturnAll();
+            if (playerStatusBar != null) playerStatusBar.Clear();
+            if (opponentStatusBar != null) opponentStatusBar.Clear();
 
             if (playerHeaderText != null)
             {
@@ -273,6 +485,18 @@ namespace AAOH.UI
             }
 
             RefreshPacingToggleVisual(evt.PacingMode);
+
+            if (playerSmoothHpBar != null)
+            {
+                playerSmoothHpBar.InitializeImmediate(evt.PlayerMaxHealth, evt.PlayerMaxHealth, battleLogConfig);
+            }
+            if (opponentSmoothHpBar != null)
+            {
+                opponentSmoothHpBar.InitializeImmediate(evt.OpponentMaxHealth, evt.OpponentMaxHealth, battleLogConfig);
+            }
+
+            SetTurnSequenceLock(false);
+            SetCommandOrLogMode(logMode: false);
 
             if (spellBar != null && _combatManager?.State != null)
             {
@@ -331,30 +555,53 @@ namespace AAOH.UI
 
         private void HandleVitalsChanged(VitalsChangedEvent evt)
         {
+            bool isTurnBased = _combatManager != null && _combatManager.PacingMode == CombatPacingMode.TurnBased;
+            bool gateHp = DeferHpDisplayToDirector && isTurnBased;
+
             if (evt.Combatant == CombatantId.Player)
             {
                 UpdateVitalsWidgets(
-                    playerHealthBar, playerHealthText, playerShieldText, evt.Health, evt.MaxHealth, evt.Shield,
+                    gateHp ? null : (playerSmoothHpBar != null ? null : playerHealthBar),
+                    gateHp ? null : (playerSmoothHpBar != null ? null : playerHealthText),
+                    playerShieldText,
+                    evt.Health, evt.MaxHealth, evt.Shield,
                     playerEnergyBar, playerEnergyText, evt.Energy, evt.MaxEnergy);
+
+                if (!gateHp && playerSmoothHpBar != null)
+                {
+                    playerSmoothHpBar.AnimateTo(evt.Health, evt.MaxHealth);
+                }
+
                 RefreshSpellBar();
             }
             else
             {
                 UpdateVitalsWidgets(
-                    opponentHealthBar, opponentHealthText, opponentShieldText, evt.Health, evt.MaxHealth, evt.Shield,
+                    gateHp ? null : (opponentSmoothHpBar != null ? null : opponentHealthBar),
+                    gateHp ? null : (opponentSmoothHpBar != null ? null : opponentHealthText),
+                    opponentShieldText,
+                    evt.Health, evt.MaxHealth, evt.Shield,
                     opponentEnergyBar, opponentEnergyText, evt.Energy, evt.MaxEnergy);
+
+                if (!gateHp && opponentSmoothHpBar != null)
+                {
+                    opponentSmoothHpBar.AnimateTo(evt.Health, evt.MaxHealth);
+                }
             }
         }
 
         private void HandleSpellCast(SpellCastEvent evt)
         {
-            if (evt.DidMiss)
+            if (!ShouldDeferFloatingPopups())
             {
-                SpawnPopup(evt.Target, "MISS!", missPopupColor, 1.0f);
-            }
-            else if (evt.WasBluffTriggered && evt.ResolvedSpell != null)
-            {
-                SpawnPopup(evt.Caster, $"BLUFF: {evt.ResolvedSpell.DisplayName}", statusPopupColor, 1.05f);
+                if (evt.DidMiss)
+                {
+                    SpawnPopup(evt.Target, "MISS!", missPopupColor, 1.0f);
+                }
+                else if (evt.WasBluffTriggered && evt.ResolvedSpell != null)
+                {
+                    SpawnPopup(evt.Caster, $"BLUFF: {evt.ResolvedSpell.DisplayName}", statusPopupColor, 1.05f);
+                }
             }
 
             RefreshSpellBar();
@@ -362,61 +609,77 @@ namespace AAOH.UI
 
         private void HandleDamageDealt(DamageDealtEvent evt)
         {
-            if (evt.ShieldAbsorbed > 0 && evt.DamageAmount <= 0)
-            {
-                SpawnPopup(evt.Defender, $"-{evt.ShieldAbsorbed} SHIELD", shieldPopupColor, 1.0f);
-                return;
-            }
-
-            if (evt.DamageAmount <= 0)
+            if (ShouldDeferFloatingPopups())
             {
                 return;
             }
 
-            string shieldSuffix = evt.ShieldAbsorbed > 0 ? $" (-{evt.ShieldAbsorbed} SHD)" : string.Empty;
-            string text = evt.IsCritical
-                ? $"-{evt.DamageAmount} CRIT!{shieldSuffix}"
-                : $"-{evt.DamageAmount}{shieldSuffix}";
-            Color col = evt.IsCritical ? critPopupColor : damagePopupColor;
-            float scale = evt.IsCritical ? 1.25f : 1.0f;
-            SpawnPopup(evt.Defender, text, col, scale);
+            SpawnDamagePopupImmediate(evt.Defender, evt.DamageAmount, evt.ShieldAbsorbed, evt.IsCritical);
         }
 
         private void HandleHealApplied(HealAppliedEvent evt)
         {
-            if (evt.HealAmount > 0)
+            if (ShouldDeferFloatingPopups())
             {
-                SpawnPopup(evt.Target, $"+{evt.HealAmount}", healPopupColor, 1.05f);
+                return;
             }
+
+            SpawnHealPopupImmediate(evt.Target, evt.HealAmount);
         }
 
         private void HandleStatusApplied(StatusAppliedEvent evt)
         {
-            SpawnPopup(evt.Target, $"+{evt.StatusEffect.DisplayName}", statusPopupColor, 0.95f);
-            RefreshStatusBar(evt.Target);
+            if (!ShouldDeferFloatingPopups())
+            {
+                SpawnStatusPopupImmediate(evt.Target, evt.StatusEffect);
+            }
+            bool gateBadges = DeferStatusBadgeRefreshToDirector && _combatManager != null && _combatManager.PacingMode == CombatPacingMode.TurnBased;
+            if (!gateBadges)
+            {
+                RefreshStatusBar(evt.Target);
+            }
             RefreshSpellBar();
         }
 
         private void HandleStatusTicked(StatusTickedEvent evt)
         {
-            RefreshStatusBar(evt.Target);
+            bool gateBadges = DeferStatusBadgeRefreshToDirector && _combatManager != null && _combatManager.PacingMode == CombatPacingMode.TurnBased;
+            if (!gateBadges)
+            {
+                RefreshStatusBar(evt.Target);
+            }
         }
 
         private void HandleStatusExpired(StatusExpiredEvent evt)
         {
-            RefreshStatusBar(evt.Target);
+            bool gateBadges = DeferStatusBadgeRefreshToDirector && _combatManager != null && _combatManager.PacingMode == CombatPacingMode.TurnBased;
+            if (!gateBadges)
+            {
+                RefreshStatusBar(evt.Target);
+            }
             RefreshSpellBar();
         }
 
         private void HandleActionSkipped(ActionSkippedEvent evt)
         {
-            SpawnPopup(evt.Combatant, "SKIPPED!", missPopupColor, 1.1f);
+            if (!ShouldDeferFloatingPopups())
+            {
+                SpawnPopup(evt.Combatant, "SKIPPED!", missPopupColor, 1.1f);
+            }
         }
 
         private void HandleBattleEnded(BattleEndedEvent evt)
         {
             RefreshSpellBar();
-            resultModal?.Show(evt);
+            if (DeferResultModalToDirector && _combatManager != null && _combatManager.PacingMode == CombatPacingMode.TurnBased)
+            {
+                return;
+            }
+
+            if (resultModal != null)
+            {
+                resultModal.Show(evt);
+            }
         }
 
         private void RefreshSpellBar()
@@ -429,9 +692,36 @@ namespace AAOH.UI
             CombatPacingMode mode = _combatManager.PacingMode;
             bool isPlayerTurn = _combatManager.IsMatchActive &&
                                 !_externalInputLocked &&
+                                !_turnSequenceLocked &&
                                 (mode == CombatPacingMode.RealTime || _combatManager.State.ActiveCombatantId == CombatantId.Player);
             float secPerTurn = _combatManager.State.Config != null ? _combatManager.State.Config.StatusTickIntervalSeconds : 1.5f;
             spellBar.RefreshFromCombatant(_combatManager.State.Player, isPlayerTurn, mode, secPerTurn);
+        }
+
+        private static void SnapSingleCombatant(
+            CombatantState c,
+            SmoothHpBar smoothHp,
+            Slider hpBar,
+            TMP_Text hpText,
+            TMP_Text shieldText,
+            Slider enBar,
+            TMP_Text enText,
+            StatusBadgeBarUI statusBar)
+        {
+            if (c == null) return;
+            if (smoothHp != null)
+            {
+                smoothHp.InitializeImmediate(c.CurrentHealth, c.MaxHealth);
+                UpdateVitalsWidgets(null, null, shieldText, c.CurrentHealth, c.MaxHealth, c.CurrentShield, enBar, enText, c.CurrentEnergy, c.MaxEnergy);
+            }
+            else
+            {
+                UpdateVitalsWidgets(hpBar, hpText, shieldText, c.CurrentHealth, c.MaxHealth, c.CurrentShield, enBar, enText, c.CurrentEnergy, c.MaxEnergy);
+            }
+            if (statusBar != null)
+            {
+                statusBar.Refresh(c.ActiveStatuses);
+            }
         }
 
         private void RefreshStatusBar(CombatantId combatant)
@@ -443,7 +733,10 @@ namespace AAOH.UI
 
             CombatantState state = _combatManager.State.GetCombatant(combatant);
             StatusBadgeBarUI bar = combatant == CombatantId.Player ? playerStatusBar : opponentStatusBar;
-            bar?.Refresh(state.ActiveStatuses);
+            if (bar != null)
+            {
+                bar.Refresh(state.ActiveStatuses);
+            }
         }
 
         private void RefreshPacingToggleVisual(CombatPacingMode mode)

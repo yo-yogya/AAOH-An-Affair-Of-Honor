@@ -32,6 +32,8 @@ namespace AAOH.UI.Editor
         {
             public PreBattleSetupUI SetupUi;
             public BattleHUDController BattleHud;
+            public BattleLogPanelUI BattleLogPanel;
+            public BattleLogConfigSO BattleLogConfig;
             public ArenaHudBridge ArenaHudBridge;
             public AAOHSetupFantasyBridge SetupFantasyBridge;
             public AAOHBattleHudFantasyBridge BattleFantasyBridge;
@@ -80,6 +82,7 @@ namespace AAOH.UI.Editor
             CombatConfigSO combatConfig = LoadSingleAsset<CombatConfigSO>("t:CombatConfigSO");
             SpellDatabaseSO spellDatabase = LoadSingleAsset<SpellDatabaseSO>("t:SpellDatabaseSO");
             CombatPathConfigSO pathConfig = LoadSingleAsset<CombatPathConfigSO>("t:CombatPathConfigSO");
+            BattleLogConfigSO battleLogConfig = EnsureOrLoadBattleLogConfig();
             List<GuildSO> guilds = LoadSortedAssets<GuildSO>("t:GuildSO", g => g.GuildId);
             List<TerrainSO> terrains = LoadSortedAssets<TerrainSO>("t:TerrainSO", t => t.TerrainId);
 
@@ -95,6 +98,7 @@ namespace AAOH.UI.Editor
                 combatConfig,
                 spellDatabase,
                 pathConfig,
+                battleLogConfig,
                 guilds,
                 terrains,
                 sessionCtrl,
@@ -436,6 +440,7 @@ namespace AAOH.UI.Editor
             CombatConfigSO combatConfig,
             SpellDatabaseSO spellDatabase,
             CombatPathConfigSO pathConfig,
+            BattleLogConfigSO battleLogConfig,
             List<GuildSO> guilds,
             List<TerrainSO> terrains,
             BattleSessionController sessionCtrl,
@@ -539,11 +544,17 @@ namespace AAOH.UI.Editor
                 out Button openArFromSettingsBtn,
                 out Button reduceFlashingBtn,
                 out TMP_Text reduceFlashingBtnTxt,
+                out Button textSpeedBtn,
+                out TMP_Text textSpeedBtnTxt,
                 out Button rematchQuickBtn,
                 out Button leaveBattleBtn,
                 out GameObject leaveConfirmGroup,
                 out Button confirmLeaveBtn,
                 out Button cancelLeaveBtn);
+
+            SmoothHpBar playerSmoothHp = AttachSmoothHpBar(pHpSlider, pHpTxt, battleLogConfig, displayNumbers: true);
+            SmoothHpBar opponentSmoothHp = AttachSmoothHpBar(oHpSlider, oHpTxt, battleLogConfig, displayNumbers: true);
+            AttachSmoothHpBarToFloatingPlate(opponentPlate, battleLogConfig);
 
             // 2c. BottomMoveListPanel (Interactive Horizontal ScrollRect Spell Dock, sortingOrder = 20)
             SpellBarController spellBar = BuildHorizontalSpellDock(
@@ -557,6 +568,15 @@ namespace AAOH.UI.Editor
                 sortingOrder: 20,
                 out RectTransform bottomDockRt,
                 out HorizontalLayoutGroup battleTrackLayout);
+
+            // 2c-alt. BottomBattleLogPanel (Exact same bottom dock screen region, swaps with BottomMoveListPanel in Log mode)
+            BattleLogPanelUI battleLogPanel = BuildBottomBattleLogPanel(
+                hudPanelRt,
+                chrome,
+                font,
+                battleLogConfig,
+                sortingOrder: 20,
+                out RectTransform bottomLogRt);
 
             // 2d. FloatingCombatTextLayer (NON-interactive pooled popups canvas, sortingOrder = 22)
             RectTransform fctRt = CreatePanelRect("FloatingCombatTextLayer", hudPanelRt);
@@ -600,6 +620,10 @@ namespace AAOH.UI.Editor
             hudSo.FindProperty("pacingToggleButton").objectReferenceValue = pacingToggleBtn;
             hudSo.FindProperty("pacingToggleText").objectReferenceValue = pacingToggleTxt;
             hudSo.FindProperty("spellBar").objectReferenceValue = spellBar;
+            hudSo.FindProperty("battleLogPanel").objectReferenceValue = battleLogPanel;
+            hudSo.FindProperty("battleLogConfig").objectReferenceValue = battleLogConfig;
+            hudSo.FindProperty("playerSmoothHpBar").objectReferenceValue = playerSmoothHp;
+            hudSo.FindProperty("opponentSmoothHpBar").objectReferenceValue = opponentSmoothHp;
             hudSo.FindProperty("floatingTextPool").objectReferenceValue = fctPool;
             hudSo.FindProperty("resultModal").objectReferenceValue = modalUi;
             hudSo.ApplyModifiedPropertiesWithoutUndo();
@@ -612,6 +636,7 @@ namespace AAOH.UI.Editor
             var battleBridge = hudPanelRt.gameObject.AddComponent<AAOHBattleHudFantasyBridge>();
             var bbSo = new SerializedObject(battleBridge);
             bbSo.FindProperty("battleSession").objectReferenceValue = sessionCtrl;
+            bbSo.FindProperty("battleLogPanel").objectReferenceValue = battleLogPanel;
             bbSo.FindProperty("arenaVisuals").objectReferenceValue = arenaVisuals;
             bbSo.FindProperty("arenaModeController").objectReferenceValue = arenaModeCtrl;
             bbSo.FindProperty("arenaManager").objectReferenceValue = arenaMgr;
@@ -640,6 +665,8 @@ namespace AAOH.UI.Editor
             bbSo.FindProperty("openArControlsButton").objectReferenceValue = openArFromSettingsBtn;
             bbSo.FindProperty("reduceFlashingButton").objectReferenceValue = reduceFlashingBtn;
             bbSo.FindProperty("reduceFlashingButtonText").objectReferenceValue = reduceFlashingBtnTxt;
+            bbSo.FindProperty("textSpeedButton").objectReferenceValue = textSpeedBtn;
+            bbSo.FindProperty("textSpeedButtonText").objectReferenceValue = textSpeedBtnTxt;
             bbSo.FindProperty("rematchQuickButton").objectReferenceValue = rematchQuickBtn;
             bbSo.FindProperty("leaveBattleButton").objectReferenceValue = leaveBattleBtn;
             bbSo.FindProperty("leaveConfirmGroup").objectReferenceValue = leaveConfirmGroup;
@@ -664,6 +691,7 @@ namespace AAOH.UI.Editor
             rlSo.FindProperty("quickSetupNavBarRect").objectReferenceValue = quickNavBarRt;
             rlSo.FindProperty("setupSpellDockRect").objectReferenceValue = setupDockRt;
             rlSo.FindProperty("bottomSpellDockRect").objectReferenceValue = bottomDockRt;
+            rlSo.FindProperty("bottomBattleLogRect").objectReferenceValue = bottomLogRt;
             rlSo.FindProperty("setupDetailCardRect").objectReferenceValue = setupDetailCardRt;
             rlSo.FindProperty("tooltipDetailCardRect").objectReferenceValue = tooltipCardRt;
             rlSo.FindProperty("spellTrackLayout").objectReferenceValue = battleTrackLayout;
@@ -674,6 +702,8 @@ namespace AAOH.UI.Editor
 
             ctx.SetupUi = setupUi;
             ctx.BattleHud = battleHud;
+            ctx.BattleLogPanel = battleLogPanel;
+            ctx.BattleLogConfig = battleLogConfig;
             ctx.ArenaHudBridge = arenaHudBridge;
             ctx.SetupFantasyBridge = setupFantasyBridge;
             ctx.BattleFantasyBridge = battleBridge;
@@ -1432,6 +1462,8 @@ namespace AAOH.UI.Editor
             out Button openArFromSettingsBtn,
             out Button reduceFlashingBtn,
             out TMP_Text reduceFlashingBtnTxt,
+            out Button textSpeedBtn,
+            out TMP_Text textSpeedBtnTxt,
             out Button rematchQuickBtn,
             out Button leaveBattleBtn,
             out GameObject leaveConfirmGroup,
@@ -1445,7 +1477,7 @@ namespace AAOH.UI.Editor
                 "Player", new Vector2(-210f, 90f), HpBarEmeraldColor);
             opponentPlate = BuildFloatingUnitPlate(
                 "OpponentFloatingPlate", platesLayer.GetComponent<RectTransform>(), chrome, font,
-                "Opponent", new Vector2(180f, 210f), new Color(0.95f, 0.34f, 0.24f, 1f));
+                "Opponent", new Vector2(180f, 210f), HpBarEmeraldColor);
 
             var topStripGo = CreateUiChild("TopHudStrip", dynamicVitalsRt);
             battleTopStripRt = topStripGo.GetComponent<RectTransform>();
@@ -1562,6 +1594,8 @@ namespace AAOH.UI.Editor
                 out openArFromSettingsBtn,
                 out reduceFlashingBtn,
                 out reduceFlashingBtnTxt,
+                out textSpeedBtn,
+                out textSpeedBtnTxt,
                 out rematchQuickBtn,
                 out leaveBattleBtn,
                 out leaveConfirmGroup,
@@ -1718,7 +1752,7 @@ namespace AAOH.UI.Editor
 
             hpSlider = BuildNamedResourceSlider(
                 "HealthSlider", cardRt, chrome, font,
-                new Vector2(12f, -31f), new Vector2(276f, 21f), new Color(0.92f, 0.28f, 0.24f, 1f), out hpTxt);
+                new Vector2(12f, -31f), new Vector2(276f, 21f), HpBarEmeraldColor, out hpTxt);
 
             enSlider = BuildNamedResourceSlider(
                 "EnergySlider", cardRt, chrome, font,
@@ -1846,6 +1880,7 @@ namespace AAOH.UI.Editor
 
             if (overrideSorting)
             {
+                dockGo.AddComponent<CanvasGroup>();
                 AttachSubCanvas(dockGo, interactive: interactiveCanvas, overrideSorting: true, sortingOrder: sortingOrder);
             }
 
@@ -2129,6 +2164,8 @@ namespace AAOH.UI.Editor
             out Button arControlsBtn,
             out Button reduceFlashingBtn,
             out TMP_Text reduceFlashingBtnTxt,
+            out Button textSpeedBtn,
+            out TMP_Text textSpeedBtnTxt,
             out Button rematchBtn,
             out Button leaveBtn,
             out GameObject leaveConfirmGroup,
@@ -2282,6 +2319,8 @@ namespace AAOH.UI.Editor
             arControlsBtn = BuildFlatChromePill("OpenArControlsBtn", togglesRow.transform, chrome.TopBadgeBacking, font, "AR PLACEMENT", 15f, 52f);
             reduceFlashingBtn = BuildFlatChromePill("ReduceFlashingBtn", togglesRow.transform, chrome.TopBadgeBacking, font, "Flash FX: Auto", 14f, 52f);
             reduceFlashingBtnTxt = reduceFlashingBtn.GetComponentInChildren<TMP_Text>();
+            textSpeedBtn = BuildFlatChromePill("TextSpeedBtn", togglesRow.transform, chrome.TopBadgeBacking, font, "Text: Med", 14f, 52f);
+            textSpeedBtnTxt = textSpeedBtn.GetComponentInChildren<TMP_Text>();
             pauseBtn = BuildFlatChromePill("PauseButton", togglesRow.transform, chrome.TopBadgeBacking, font, "Paused", 15f, 52f);
             pauseTxt = pauseBtn.GetComponentInChildren<TMP_Text>();
 
@@ -3039,6 +3078,174 @@ namespace AAOH.UI.Editor
             rt.anchorMax = Vector2.one;
             rt.offsetMin = new Vector2(inset, inset);
             rt.offsetMax = new Vector2(-inset, -inset);
+        }
+
+        private static BattleLogConfigSO EnsureOrLoadBattleLogConfig()
+        {
+            const string assetPath = "Assets/_AAOH/DataAssets/Config/BattleLogConfig.asset";
+            BattleLogConfigSO cfg = AssetDatabase.LoadAssetAtPath<BattleLogConfigSO>(assetPath);
+            if (cfg != null)
+            {
+                return cfg;
+            }
+
+            if (!AssetDatabase.IsValidFolder("Assets/_AAOH/DataAssets"))
+            {
+                AssetDatabase.CreateFolder("Assets/_AAOH", "DataAssets");
+            }
+            if (!AssetDatabase.IsValidFolder("Assets/_AAOH/DataAssets/Config"))
+            {
+                AssetDatabase.CreateFolder("Assets/_AAOH/DataAssets", "Config");
+            }
+
+            cfg = ScriptableObject.CreateInstance<BattleLogConfigSO>();
+            AssetDatabase.CreateAsset(cfg, assetPath);
+            EditorUtility.SetDirty(cfg);
+            return cfg;
+        }
+
+        private static SmoothHpBar AttachSmoothHpBar(Slider slider, TMP_Text hpText, BattleLogConfigSO cfg, bool displayNumbers)
+        {
+            if (slider == null)
+            {
+                return null;
+            }
+
+            SmoothHpBar bar = slider.gameObject.AddComponent<SmoothHpBar>();
+            Image fill = slider.fillRect != null ? slider.fillRect.GetComponent<Image>() : null;
+            var so = new SerializedObject(bar);
+            so.FindProperty("config").objectReferenceValue = cfg;
+            so.FindProperty("targetSlider").objectReferenceValue = slider;
+            so.FindProperty("fillImage").objectReferenceValue = fill;
+            so.FindProperty("valueText").objectReferenceValue = hpText;
+            so.FindProperty("updateColorByThreshold").boolValue = true;
+            so.FindProperty("showNumericText").boolValue = displayNumbers;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            bar.InitializeImmediate(1000, 1000, cfg);
+            return bar;
+        }
+
+        private static void AttachSmoothHpBarToFloatingPlate(AAOHFloatingUnitPlate plate, BattleLogConfigSO cfg)
+        {
+            if (plate == null)
+            {
+                return;
+            }
+
+            var plateSo = new SerializedObject(plate);
+            var fillProp = plateSo.FindProperty("healthFillImage");
+            var fillImg = fillProp != null ? fillProp.objectReferenceValue as Image : null;
+            if (fillImg == null)
+            {
+                return;
+            }
+
+            SmoothHpBar bar = fillImg.gameObject.AddComponent<SmoothHpBar>();
+            var barSo = new SerializedObject(bar);
+            barSo.FindProperty("config").objectReferenceValue = cfg;
+            barSo.FindProperty("fillImage").objectReferenceValue = fillImg;
+            barSo.FindProperty("fillTrackRect").objectReferenceValue = fillImg.rectTransform.parent as RectTransform;
+            barSo.FindProperty("updateColorByThreshold").boolValue = true;
+            barSo.FindProperty("showNumericText").boolValue = false;
+            barSo.ApplyModifiedPropertiesWithoutUndo();
+            bar.InitializeImmediate(1000, 1000, cfg);
+
+            plateSo.FindProperty("smoothHpBar").objectReferenceValue = bar;
+            plateSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static BattleLogPanelUI BuildBottomBattleLogPanel(
+            RectTransform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font,
+            BattleLogConfigSO cfg,
+            int sortingOrder,
+            out RectTransform logRt)
+        {
+            var logGo = CreateUiChild("BottomBattleLogPanel", parent, typeof(Image), typeof(CanvasGroup), typeof(Button), typeof(BattleLogPanelUI));
+            logRt = logGo.GetComponent<RectTransform>();
+            logRt.anchorMin = new Vector2(0f, 0f);
+            logRt.anchorMax = new Vector2(1f, 0f);
+            logRt.pivot = new Vector2(0.5f, 0f);
+            logRt.offsetMin = new Vector2(24f, 12f);
+            logRt.offsetMax = new Vector2(-24f, 216f);
+
+            AttachSubCanvas(logGo, interactive: true, overrideSorting: true, sortingOrder: sortingOrder);
+
+            var bg = logGo.GetComponent<Image>();
+            bg.sprite = chrome.ObsidianPanelFrame;
+            bg.type = Image.Type.Sliced;
+            bg.color = Color.white;
+            bg.raycastTarget = true;
+
+            var btn = logGo.GetComponent<Button>();
+            btn.transition = Selectable.Transition.None;
+
+            var innerGo = CreateUiChild("InnerBacking", logRt, typeof(Image));
+            var innerRt = innerGo.GetComponent<RectTransform>();
+            innerRt.anchorMin = Vector2.zero;
+            innerRt.anchorMax = Vector2.one;
+            innerRt.offsetMin = new Vector2(18f, 16f);
+            innerRt.offsetMax = new Vector2(-18f, -16f);
+            var innerImg = innerGo.GetComponent<Image>();
+            innerImg.sprite = chrome.TopBadgeBacking;
+            innerImg.type = Image.Type.Sliced;
+            innerImg.color = new Color(0.11f, 0.15f, 0.22f, 0.90f);
+            innerImg.raycastTarget = false;
+
+            TMP_Text msgTxt = CreateLabel(
+                "BattleLogMessageText",
+                innerRt,
+                font,
+                string.Empty,
+                34f,
+                FontStyles.Bold,
+                new Color(0.95f, 0.96f, 0.98f, 1f),
+                TextAlignmentOptions.TopLeft,
+                raycast: false);
+            var msgRt = msgTxt.rectTransform;
+            msgRt.anchorMin = Vector2.zero;
+            msgRt.anchorMax = Vector2.one;
+            msgRt.offsetMin = new Vector2(28f, 16f);
+            msgRt.offsetMax = new Vector2(-64f, -20f);
+            msgTxt.textWrappingMode = TextWrappingModes.Normal;
+            msgTxt.overflowMode = TextOverflowModes.Overflow;
+            msgTxt.lineSpacing = 6f;
+
+            TMP_Text cursorTxt = CreateLabel(
+                "WaitCursorText",
+                innerRt,
+                font,
+                "▼",
+                30f,
+                FontStyles.Bold,
+                GoldTextColor,
+                TextAlignmentOptions.BottomRight,
+                raycast: false);
+            var curRt = cursorTxt.rectTransform;
+            curRt.anchorMin = new Vector2(1f, 0f);
+            curRt.anchorMax = new Vector2(1f, 0f);
+            curRt.pivot = new Vector2(1f, 0f);
+            curRt.anchoredPosition = new Vector2(-18f, 14f);
+            curRt.sizeDelta = new Vector2(36f, 36f);
+            cursorTxt.enabled = false;
+
+            var cg = logGo.GetComponent<CanvasGroup>();
+            cg.alpha = 0f;
+            cg.blocksRaycasts = false;
+            cg.interactable = false;
+
+            var panel = logGo.GetComponent<BattleLogPanelUI>();
+            var so = new SerializedObject(panel);
+            so.FindProperty("config").objectReferenceValue = cfg;
+            so.FindProperty("canvasGroup").objectReferenceValue = cg;
+            so.FindProperty("messageText").objectReferenceValue = msgTxt;
+            so.FindProperty("waitCursorText").objectReferenceValue = cursorTxt;
+            so.FindProperty("tapAdvanceButton").objectReferenceValue = btn;
+            so.ApplyModifiedPropertiesWithoutUndo();
+
+            logGo.SetActive(false);
+            return panel;
         }
     }
 }

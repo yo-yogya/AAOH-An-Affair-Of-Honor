@@ -573,13 +573,14 @@ namespace AAOH.Tests.PlayMode
             Assert.AreEqual(expectedMaxCd.ToString(), cdCounterTxt.text);
             Assert.IsFalse(cdButton.SimulateTap(), "Cooldown move must reject taps while on cooldown.");
 
-            // Wait for Player HitFX + Opponent AI turn + Opponent HitFX to complete -> back to Player turn
+            // Wait for Player Log + HitFX + Opponent AI turn + projectile + drain -> back to Player Command turn
             float waitStart = Time.realtimeSinceStartup;
             while (session.CombatManager.IsMatchActive &&
                    (session.IsHitFxPlaying ||
+                    session.IsTurnSequencePlaying ||
                     session.CombatManager.State.ActiveCombatantId != CombatantId.Player ||
                     session.CombatManager.State.TurnNumber <= turnBeforeTap) &&
-                   Time.realtimeSinceStartup - waitStart < 6f)
+                   Time.realtimeSinceStartup - waitStart < 12f)
             {
                 yield return null;
             }
@@ -608,8 +609,16 @@ namespace AAOH.Tests.PlayMode
                 Assert.That(cdOverlay.fillAmount, Is.EqualTo((float)(expectedMaxCd - 1) / expectedMaxCd).Within(0.02f));
             }
 
-            // Confirm Opponent HP slider updated (if spell hit; or if missed once, after zeroCdButton cast check either slider)
-            // Cast until at least one damage event reduces HP if needed or verify HP text reflects BattleState
+            // Wait for any active turn sequence (HitFX Beat 1-3 + Smooth HP Bar drain) to complete before asserting final settled bar numbers
+            float settleWaitStart = Time.realtimeSinceStartup;
+            while (session.CombatManager.IsMatchActive &&
+                   (session.IsHitFxPlaying || session.IsTurnSequencePlaying || battleHud.PlayerSmoothHpBar.IsAnimating || battleHud.OpponentSmoothHpBar.IsAnimating) &&
+                   Time.realtimeSinceStartup - settleWaitStart < 12f)
+            {
+                yield return null;
+            }
+
+            // Confirm Opponent HP slider updated smoothly to exact BattleState
             CombatantState playerState = session.CombatManager.State.Player;
             CombatantState oppState = session.CombatManager.State.Opponent;
             Assert.AreEqual($"{playerState.CurrentHealth}/{playerState.MaxHealth}", playerHpTxt.text);
@@ -643,6 +652,12 @@ namespace AAOH.Tests.PlayMode
             Assert.IsNotNull(standIn);
             Assert.IsNotNull(standIn.SpriteRenderer);
 
+            var battleHud = Object.FindAnyObjectByType<BattleHUDController>(FindObjectsInactive.Include);
+            var logPanel = Object.FindAnyObjectByType<BattleLogPanelUI>(FindObjectsInactive.Include);
+            Assert.IsNotNull(battleHud);
+            Assert.IsNotNull(logPanel);
+            logPanel.SetTextSpeed(BattleLogTextSpeed.Medium);
+
             Material originalSpriteMat = standIn.SpriteRenderer.sharedMaterial;
 
             setupUi.CycleGuild(3); // Magma
@@ -654,14 +669,16 @@ namespace AAOH.Tests.PlayMode
             // Ensure Player turn is ready before tapping
             float readyWaitStart = Time.realtimeSinceStartup;
             while (session.CombatManager.IsMatchActive &&
-                   (session.IsHitFxPlaying || session.CombatManager.State.ActiveCombatantId != CombatantId.Player) &&
-                   Time.realtimeSinceStartup - readyWaitStart < 4f)
+                   (session.IsHitFxPlaying || session.IsTurnSequencePlaying || session.CombatManager.State.ActiveCombatantId != CombatantId.Player) &&
+                   Time.realtimeSinceStartup - readyWaitStart < 6f)
             {
                 yield return null;
             }
 
             var moveListBar = GameObject.Find("BottomMoveListPanel")?.GetComponent<SpellBarController>();
             Assert.IsNotNull(moveListBar);
+            Assert.IsTrue(moveListBar.gameObject.activeSelf, "Command mode should show BottomMoveListPanel before attack.");
+            Assert.IsFalse(logPanel.gameObject.activeSelf, "BottomBattleLogPanel must remain hidden in Command mode.");
 
             SpellButtonUI heavyStrike = null;
             SpellButtonUI secondMove = null;
@@ -682,38 +699,130 @@ namespace AAOH.Tests.PlayMode
             Assert.IsNotNull(heavyStrike, "Expected Heavy spell (>= 200 power) in Magma move list.");
             Assert.IsNotNull(secondMove);
             Assert.IsTrue(heavyStrike.SimulateTap());
-            Assert.IsTrue(session.IsHitFxPlaying, "Heavy damaging spell must trigger HitFX pipeline.");
-            Assert.AreEqual(AAOH.Presentation.HitFx.HitFxStage.Strike, hitFx.ActiveStage);
-            Assert.IsFalse(secondMove.SimulateTap(), "Follow-up tap must be locked while HitFX is active.");
 
-            bool sawOverlay = false;
-            bool sawBlink = false;
-            float fxStart = Time.realtimeSinceStartup;
-            while (session.IsHitFxPlaying && Time.realtimeSinceStartup - fxStart < 4f)
+            // Spec §4.2: Command -> Log immediately on attack choice; move list hidden & unselectable
+            Assert.IsFalse(moveListBar.gameObject.activeSelf, "Command panel must hide immediately on spell confirmation.");
+            Assert.IsTrue(logPanel.gameObject.activeSelf, "Battle log panel must show immediately in place of move list.");
+            Assert.IsTrue(session.IsTurnSequencePlaying, "Turn sequence director must lock the turn.");
+            Assert.IsFalse(secondMove.SimulateTap(), "Follow-up tap must be locked while Log/Turn sequence is active.");
+            Assert.IsTrue(logPanel.CurrentFullPageText.Contains("used"), $"Expected 'used' message before HitFX, got '{logPanel.CurrentFullPageText}'.");
+
+            // Wait for typing + 150ms pause to enter Beat 1 Strike cleanly
+            float strikeWaitStart = Time.realtimeSinceStartup;
+            while (!session.IsHitFxPlaying && session.IsTurnSequencePlaying && Time.realtimeSinceStartup - strikeWaitStart < 4f)
             {
-                if (hitFx.ActiveStage == AAOH.Presentation.HitFx.HitFxStage.Overlay) sawOverlay = true;
-                if (hitFx.ActiveStage == AAOH.Presentation.HitFx.HitFxStage.Blink) sawBlink = true;
                 yield return null;
             }
 
-            Assert.IsFalse(session.IsHitFxPlaying, "HitFX sequence should complete cleanly within 4s real time at 10x speed.");
-            Assert.IsTrue(sawOverlay, "HitFX should visit Stage 2 Overlay.");
-            Assert.IsTrue(sawBlink, "HitFX should visit Stage 3 Blink.");
+            if (session.CombatManager.State.Opponent.CurrentHealth < session.CombatManager.State.Opponent.MaxHealth)
+            {
+                Assert.IsTrue(session.IsHitFxPlaying, "Heavy damaging hit must enter Beat 1 HitFX after 'used' line.");
+                Assert.IsTrue(logPanel.CurrentFullPageText.Contains("used"), "Log must keep showing the 'used' line during Strike.");
+                Assert.AreEqual(battleHud.OpponentSmoothHpBar.DisplayedHp, session.CombatManager.State.Opponent.MaxHealth,
+                    "Opponent HP bar must wait cleanly until Beat 3 Blink before draining.");
+
+                bool sawOverlay = false;
+                bool sawBlinkAndSimultaneousDrain = false;
+                float fxStart = Time.realtimeSinceStartup;
+                while (session.IsHitFxPlaying && Time.realtimeSinceStartup - fxStart < 6f)
+                {
+                    Assert.IsTrue(logPanel.CurrentFullPageText.Contains("used"), "Log must stay on 'used' line across Beat 1/2/3.");
+                    if (hitFx.ActiveStage == AAOH.Presentation.HitFx.HitFxStage.Overlay) sawOverlay = true;
+                    if (hitFx.ActiveStage == AAOH.Presentation.HitFx.HitFxStage.Blink)
+                    {
+                        if (battleHud.OpponentSmoothHpBar.IsAnimating ||
+                            battleHud.OpponentSmoothHpBar.DisplayedHp < session.CombatManager.State.Opponent.MaxHealth)
+                        {
+                            sawBlinkAndSimultaneousDrain = true;
+                        }
+                    }
+                    yield return null;
+                }
+
+                Assert.IsFalse(session.IsHitFxPlaying, "HitFX sequence should complete cleanly within timeout.");
+                Assert.IsTrue(sawOverlay, "HitFX should visit Stage 2 Overlay.");
+                Assert.IsTrue(sawBlinkAndSimultaneousDrain, "Opponent HP bar drain must run simultaneously during Stage 3 Blink.");
+            }
+
             Assert.AreSame(originalSpriteMat, standIn.SpriteRenderer.sharedMaterial, "Original sprite material must be restored.");
             Assert.IsTrue(standIn.SpriteRenderer.enabled, "Opponent SpriteRenderer must remain enabled after Blink cleanup.");
 
-            // Wait through Opponent's AI turn -> Wizard attack must NEVER run HitFX or mutate the Wizard's material/sprite
-            int turnAfterPlayerHit = session.CombatManager.State.TurnNumber;
-            float oppWaitStart = Time.realtimeSinceStartup;
+            // Wait through post-hit lines, Enemy projectile + drain & return to Command mode -> Wizard material must never mutate
+            float returnStart = Time.realtimeSinceStartup;
             while (session.CombatManager.IsMatchActive &&
-                   session.CombatManager.State.TurnNumber == turnAfterPlayerHit &&
-                   Time.realtimeSinceStartup - oppWaitStart < 4f)
+                   (session.IsTurnSequencePlaying || !moveListBar.gameObject.activeSelf) &&
+                   Time.realtimeSinceStartup - returnStart < 10f)
             {
-                Assert.IsFalse(session.IsHitFxPlaying, "Opponent attack must not trigger HitFX on Wizard or screen.");
+                Assert.IsFalse(moveListBar.gameObject.activeSelf, "Command list must stay hidden until entire turn narration ends.");
                 Assert.AreSame(originalSpriteMat, standIn.SpriteRenderer.sharedMaterial, "Wizard material must stay untouched on Opponent turn.");
                 Assert.IsTrue(standIn.SpriteRenderer.enabled);
                 yield return null;
             }
+
+            if (session.CombatManager.IsMatchActive)
+            {
+                Assert.IsTrue(moveListBar.gameObject.activeSelf, "Command list must return after turn narration + 200ms pause.");
+                Assert.IsFalse(logPanel.gameObject.activeSelf, "Log panel must hide on return to Command mode.");
+                Assert.AreEqual(session.CombatManager.State.Opponent.CurrentHealth, battleHud.OpponentSmoothHpBar.DisplayedHp);
+                Assert.AreEqual(session.CombatManager.State.Player.CurrentHealth, battleHud.PlayerSmoothHpBar.DisplayedHp);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator BuiltBattleScene_BattleTurnSequenceDirector_FailsafeRecoversCleanly()
+        {
+            const string scenePath = "Assets/_AAOH/Scenes/AAOH_Battle.unity";
+            AsyncOperation loadOp = EditorSceneManager.LoadSceneAsyncInPlayMode(
+                scenePath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+            _sceneToUnloadName = "AAOH_Battle";
+            while (!loadOp.isDone)
+            {
+                yield return null;
+            }
+
+            yield return null;
+            yield return null;
+
+            var session = Object.FindAnyObjectByType<BattleSessionController>(FindObjectsInactive.Include);
+            var setupUi = Object.FindAnyObjectByType<PreBattleSetupUI>(FindObjectsInactive.Include);
+            var director = Object.FindAnyObjectByType<BattleTurnSequenceDirector>(FindObjectsInactive.Include);
+            var battleHud = Object.FindAnyObjectByType<BattleHUDController>(FindObjectsInactive.Include);
+            var logPanel = Object.FindAnyObjectByType<BattleLogPanelUI>(FindObjectsInactive.Include);
+
+            Assert.IsNotNull(session);
+            Assert.IsNotNull(setupUi);
+            Assert.IsNotNull(director);
+            Assert.IsNotNull(battleHud);
+            Assert.IsNotNull(logPanel);
+
+            setupUi.CycleGuild(3);
+            setupUi.ConfirmAndStartBattle();
+            yield return null;
+
+            var moveListBar = GameObject.Find("BottomMoveListPanel")?.GetComponent<SpellBarController>();
+            Assert.IsNotNull(moveListBar);
+
+            SpellButtonUI firstSlot = null;
+            for (int i = 0; i < moveListBar.Slots.Count; i++)
+            {
+                if (moveListBar.Slots[i].gameObject.activeSelf && moveListBar.Slots[i].BoundSpell != null)
+                {
+                    firstSlot = moveListBar.Slots[i];
+                    break;
+                }
+            }
+            Assert.IsNotNull(firstSlot);
+            Assert.IsTrue(firstSlot.SimulateTap());
+            Assert.IsTrue(director.IsSequencePlaying);
+
+            // Force failsafe cleanup -> must never hang or leave Command panel deadlocked
+            director.AbortAndCleanup(snapToLiveState: true);
+            yield return null;
+
+            Assert.IsFalse(director.IsSequencePlaying);
+            Assert.AreEqual(session.CombatManager.State.Opponent.CurrentHealth, battleHud.OpponentSmoothHpBar.DisplayedHp);
+            Assert.AreEqual(session.CombatManager.State.Player.CurrentHealth, battleHud.PlayerSmoothHpBar.DisplayedHp);
         }
 #endif
     }

@@ -16,6 +16,7 @@ namespace AAOH.Core
         private readonly List<ActiveStatusInstance> _debuffScratch = new List<ActiveStatusInstance>(8);
 
         private float _realTimeRoundTimer;
+        private List<CombatLogEntry> _activeRecordingEntries;
 
         public CombatEventBus Events { get; } = new CombatEventBus();
         public BattleState State { get; private set; }
@@ -26,6 +27,19 @@ namespace AAOH.Core
         /// after vitals settle. Return true if the FX sequencer took ownership of invoking continueTurn.
         /// </summary>
         public Func<HitFxDispatchInfo, Action, bool> OnHitFxPending { get; set; }
+
+        /// <summary>
+        /// Optional turn-based action presentation hook covering used/miss/HitFX/drain/post-hit/faint.
+        /// Takes precedence over OnHitFxPending when assigned; falls back cleanly to OnHitFxPending if null.
+        /// </summary>
+        public Func<TurnActionPresentationBatch, Action, bool> OnActionPresentationPending { get; set; }
+
+        /// <summary>
+        /// Optional turn-based phase transition hook covering end-of-turn ticks, round hazards/heals, skips, and return to Command mode.
+        /// </summary>
+        public Func<TurnPhaseTransitionBatch, Action, bool> OnPhaseTransitionPresentationPending { get; set; }
+
+        private TurnPhaseTransitionBatch _recordingTransitionBatch;
 
         public bool IsMatchActive => State != null && State.IsMatchActive;
         public CombatPacingMode PacingMode => State != null ? State.PacingMode : CombatPacingMode.TurnBased;
@@ -112,6 +126,8 @@ namespace AAOH.Core
 
             Random = setup.CustomRandom ?? new SystemRandomProvider(setup.RandomSeed);
             _realTimeRoundTimer = 0f;
+            _activeRecordingEntries = null;
+            _recordingTransitionBatch = null;
 
             // Initialize provisional state first so speed-based initiative sees Guild + Terrain SPD bonuses.
             var provisional = new BattleState(setup, CombatantId.Player);
@@ -309,6 +325,51 @@ namespace AAOH.Core
                 wasBluffTriggered,
                 Random);
 
+            bool recordActionBatch = State.PacingMode == CombatPacingMode.TurnBased && OnActionPresentationPending != null;
+            TurnActionPresentationBatch actionBatch = recordActionBatch
+                ? new TurnActionPresentationBatch
+                {
+                    ActorId = actor.Id,
+                    ActorDisplayName = actor.DisplayName,
+                    TargetId = target.Id,
+                    TargetDisplayName = target.DisplayName,
+                    RequestedSpell = requestedSpell,
+                    ResolvedSpell = resolvedSpell,
+                    TargetHpBefore = target.CurrentHealth,
+                    TargetHpAfter = target.CurrentHealth,
+                    TargetMaxHp = target.MaxHealth
+                }
+                : null;
+            _activeRecordingEntries = actionBatch?.Entries;
+
+            if (recordActionBatch)
+            {
+                RecordEntry(new CombatLogEntry
+                {
+                    Kind = CombatLogEventKind.MoveUsed,
+                    ActorId = actor.Id,
+                    ActorDisplayName = actor.DisplayName,
+                    TargetId = target.Id,
+                    TargetDisplayName = target.DisplayName,
+                    RequestedSpell = requestedSpell,
+                    ResolvedSpell = resolvedSpell
+                });
+
+                if (wasBluffTriggered && resolvedSpell != requestedSpell)
+                {
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.BluffBecameMove,
+                        ActorId = actor.Id,
+                        ActorDisplayName = actor.DisplayName,
+                        TargetId = target.Id,
+                        TargetDisplayName = target.DisplayName,
+                        RequestedSpell = requestedSpell,
+                        ResolvedSpell = resolvedSpell
+                    });
+                }
+            }
+
             Events.PublishSpellCast(new SpellCastEvent(
                 State.RoundNumber,
                 actor.Id,
@@ -325,10 +386,16 @@ namespace AAOH.Core
             int healApplied = 0;
             int selfDamageDealt = 0;
             StatusEffectSO appliedStatus = null;
+            int countBeforeEffects = actionBatch != null ? actionBatch.Entries.Count : 0;
 
             if (calc.DodgedByBluff)
             {
-                ConsumeBluffDodge(target);
+                if (actionBatch != null)
+                {
+                    actionBatch.DidMiss = true;
+                    actionBatch.DodgedByBluff = true;
+                }
+                ConsumeBluffDodge(target, actor);
             }
             else if (!calc.DidMiss)
             {
@@ -337,7 +404,70 @@ namespace AAOH.Core
                 // 1. Direct spell damage (absorbed by Fire Cloak shield before HP)
                 if (calc.FinalDamage > 0)
                 {
+                    int targetHpBefore = target.CurrentHealth;
                     damageDealt = target.ApplyDamage(calc.FinalDamage, bypassShield: false, out shieldAbsorbed);
+                    if (actionBatch != null)
+                    {
+                        actionBatch.TargetHpBefore = targetHpBefore;
+                        actionBatch.TargetHpAfter = target.CurrentHealth;
+                        actionBatch.TargetMaxHp = target.MaxHealth;
+                        RecordEntry(new CombatLogEntry
+                        {
+                            Kind = CombatLogEventKind.TargetDamaged,
+                            ActorId = actor.Id,
+                            ActorDisplayName = actor.DisplayName,
+                            TargetId = target.Id,
+                            TargetDisplayName = target.DisplayName,
+                            ResolvedSpell = resolvedSpell,
+                            Amount = damageDealt,
+                            HasHpChange = damageDealt > 0,
+                            HpTargetId = target.Id,
+                            HpBefore = targetHpBefore,
+                            HpAfter = target.CurrentHealth,
+                            HpMax = target.MaxHealth,
+                            ShieldAfter = target.CurrentShield,
+                            ShieldMax = target.MaxShield
+                        });
+
+                        if (damageDealt == 0 && shieldAbsorbed > 0)
+                        {
+                            RecordEntry(new CombatLogEntry
+                            {
+                                Kind = CombatLogEventKind.ShieldAbsorbedAll,
+                                ActorId = actor.Id,
+                                ActorDisplayName = actor.DisplayName,
+                                TargetId = target.Id,
+                                TargetDisplayName = target.DisplayName,
+                                Amount = shieldAbsorbed
+                            });
+                        }
+
+                        if (damageDealt > 0 && calc.IsCritical)
+                        {
+                            RecordEntry(new CombatLogEntry
+                            {
+                                Kind = CombatLogEventKind.CriticalHit,
+                                ActorId = actor.Id,
+                                ActorDisplayName = actor.DisplayName,
+                                TargetId = target.Id,
+                                TargetDisplayName = target.DisplayName
+                            });
+                        }
+
+                        if (damageDealt > 0 && Math.Abs(calc.TypeEffectiveness - 1f) >= 0.05f)
+                        {
+                            RecordEntry(new CombatLogEntry
+                            {
+                                Kind = CombatLogEventKind.Effectiveness,
+                                ActorId = actor.Id,
+                                ActorDisplayName = actor.DisplayName,
+                                TargetId = target.Id,
+                                TargetDisplayName = target.DisplayName,
+                                TypeEffectiveness = calc.TypeEffectiveness
+                            });
+                        }
+                    }
+
                     Events.PublishDamageDealt(new DamageDealtEvent(
                         State.RoundNumber,
                         actor.Id,
@@ -359,9 +489,26 @@ namespace AAOH.Core
                     // Fire Cloak reactive Burn thorns when attacker hits defender
                     if (targetModsBeforeHit.ReactiveThornsDamage > 0 && target.IsAlive && actor.IsAlive)
                     {
+                        int actorHpBeforeThorns = actor.CurrentHealth;
                         int thornsDmg = actor.ApplyDamage(targetModsBeforeHit.ReactiveThornsDamage, bypassShield: false, out int actorShieldAbsorbed);
                         if (thornsDmg > 0 || actorShieldAbsorbed > 0)
                         {
+                            RecordEntry(new CombatLogEntry
+                            {
+                                Kind = thornsDmg > 0 ? CombatLogEventKind.ThornsDamage : CombatLogEventKind.ShieldAbsorbedAll,
+                                ActorId = actor.Id,
+                                ActorDisplayName = actor.DisplayName,
+                                TargetId = target.Id,
+                                TargetDisplayName = target.DisplayName,
+                                Amount = thornsDmg > 0 ? thornsDmg : actorShieldAbsorbed,
+                                HasHpChange = thornsDmg > 0,
+                                HpTargetId = actor.Id,
+                                HpBefore = actorHpBeforeThorns,
+                                HpAfter = actor.CurrentHealth,
+                                HpMax = actor.MaxHealth,
+                                ShieldAfter = actor.CurrentShield,
+                                ShieldMax = actor.MaxShield
+                            });
                             Events.PublishDamageDealt(new DamageDealtEvent(
                                 State.RoundNumber,
                                 target.Id,
@@ -389,9 +536,25 @@ namespace AAOH.Core
 
                 if (totalRawHeal > 0 && actor.IsAlive)
                 {
+                    int actorHpBeforeHeal = actor.CurrentHealth;
                     healApplied = actor.ApplyHeal(totalRawHeal);
                     if (healApplied > 0)
                     {
+                        RecordEntry(new CombatLogEntry
+                        {
+                            Kind = CombatLogEventKind.HealApplied,
+                            ActorId = actor.Id,
+                            ActorDisplayName = actor.DisplayName,
+                            TargetId = actor.Id,
+                            TargetDisplayName = actor.DisplayName,
+                            ResolvedSpell = resolvedSpell,
+                            Amount = healApplied,
+                            HasHpChange = true,
+                            HpTargetId = actor.Id,
+                            HpBefore = actorHpBeforeHeal,
+                            HpAfter = actor.CurrentHealth,
+                            HpMax = actor.MaxHealth
+                        });
                         Events.PublishHealApplied(new HealAppliedEvent(
                             State.RoundNumber,
                             actor.Id,
@@ -405,9 +568,25 @@ namespace AAOH.Core
                 // 3. Self-damage cost/recoil (Burn Life 80 HP, Struggle 20 HP) bypasses shield
                 if (calc.SelfDamage > 0 && actor.IsAlive)
                 {
+                    int actorHpBeforeRecoil = actor.CurrentHealth;
                     selfDamageDealt = actor.ApplyDamage(calc.SelfDamage, bypassShield: true, out _);
                     if (selfDamageDealt > 0)
                     {
+                        RecordEntry(new CombatLogEntry
+                        {
+                            Kind = calc.BluffBackfired ? CombatLogEventKind.BluffBackfire : CombatLogEventKind.SelfRecoilDamage,
+                            ActorId = actor.Id,
+                            ActorDisplayName = actor.DisplayName,
+                            TargetId = actor.Id,
+                            TargetDisplayName = actor.DisplayName,
+                            ResolvedSpell = resolvedSpell,
+                            Amount = selfDamageDealt,
+                            HasHpChange = true,
+                            HpTargetId = actor.Id,
+                            HpBefore = actorHpBeforeRecoil,
+                            HpAfter = actor.CurrentHealth,
+                            HpMax = actor.MaxHealth
+                        });
                         Events.PublishDamageDealt(new DamageDealtEvent(
                             State.RoundNumber,
                             actor.Id,
@@ -441,6 +620,16 @@ namespace AAOH.Core
                             resolvedSpell.SpellId + "_DEF_BUFF",
                             resolvedSpell.CasterDefenseBuffRatio,
                             resolvedSpell.CasterDefenseBuffTurns);
+                        RecordEntry(new CombatLogEntry
+                        {
+                            Kind = CombatLogEventKind.StatChanged,
+                            ActorId = actor.Id,
+                            ActorDisplayName = actor.DisplayName,
+                            TargetId = actor.Id,
+                            TargetDisplayName = actor.DisplayName,
+                            StatName = "Defense",
+                            StatStageDelta = resolvedSpell.CasterDefenseBuffRatio >= 0.25f ? 2 : 1
+                        });
                     }
                 }
 
@@ -457,6 +646,16 @@ namespace AAOH.Core
                             resolvedSpell.SpellId + "_DEF_DEBUFF",
                             -resolvedSpell.TargetDefenseDebuffRatio,
                             resolvedSpell.TargetDefenseDebuffTurns);
+                        RecordEntry(new CombatLogEntry
+                        {
+                            Kind = CombatLogEventKind.StatChanged,
+                            ActorId = actor.Id,
+                            ActorDisplayName = actor.DisplayName,
+                            TargetId = target.Id,
+                            TargetDisplayName = target.DisplayName,
+                            StatName = "Defense",
+                            StatStageDelta = resolvedSpell.TargetDefenseDebuffRatio >= 0.25f ? -2 : -1
+                        });
                     }
 
                     if (resolvedSpell.TriggersMoveSkip)
@@ -476,6 +675,16 @@ namespace AAOH.Core
                 {
                     CombatantState shieldTarget = resolvedSpell.StatusTarget == StatusTargetType.Opponent ? target : actor;
                     shieldTarget.GrantShield(resolvedSpell.BaseShield);
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.ShieldGranted,
+                        ActorId = actor.Id,
+                        ActorDisplayName = actor.DisplayName,
+                        TargetId = shieldTarget.Id,
+                        TargetDisplayName = shieldTarget.DisplayName,
+                        ShieldAfter = shieldTarget.CurrentShield,
+                        ShieldMax = shieldTarget.MaxShield
+                    });
                 }
 
                 // 6. Primary & Secondary Status Effect applications
@@ -496,6 +705,32 @@ namespace AAOH.Core
                     resolvedSpell.SecondaryStatusStacksToApply,
                     resolvedSpell);
                 if (appliedStatus == null && s2 != null) appliedStatus = s2;
+
+                if (actionBatch != null && resolvedSpell.BaseDamage == 0 && actionBatch.Entries.Count == countBeforeEffects)
+                {
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.MoveFailed,
+                        ActorId = actor.Id,
+                        ActorDisplayName = actor.DisplayName,
+                        TargetId = target.Id,
+                        TargetDisplayName = target.DisplayName,
+                        ResolvedSpell = resolvedSpell
+                    });
+                }
+            }
+            else if (actionBatch != null)
+            {
+                actionBatch.DidMiss = true;
+                RecordEntry(new CombatLogEntry
+                {
+                    Kind = CombatLogEventKind.Miss,
+                    ActorId = actor.Id,
+                    ActorDisplayName = actor.DisplayName,
+                    TargetId = target.Id,
+                    TargetDisplayName = target.DisplayName,
+                    ResolvedSpell = resolvedSpell
+                });
             }
 
             // Clear OnActionTaken statuses on the caster
@@ -512,26 +747,84 @@ namespace AAOH.Core
                 }
             }
 
+            if (actionBatch != null)
+            {
+                if (!target.IsAlive)
+                {
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.Faint,
+                        ActorId = actor.Id,
+                        ActorDisplayName = actor.DisplayName,
+                        TargetId = target.Id,
+                        TargetDisplayName = target.DisplayName,
+                        WaitForInput = true
+                    });
+                }
+
+                if (!actor.IsAlive)
+                {
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.Faint,
+                        ActorId = actor.Id,
+                        ActorDisplayName = actor.DisplayName,
+                        TargetId = actor.Id,
+                        TargetDisplayName = actor.DisplayName,
+                        WaitForInput = true
+                    });
+                }
+            }
+
             PublishVitals(actor);
             PublishVitals(target);
 
             bool isDamagingHit = !calc.DidMiss && !calc.DodgedByBluff && damageDealt > 0;
-            bool deferredByHitFx = false;
-            if (isDamagingHit && State.PacingMode == CombatPacingMode.TurnBased && OnHitFxPending != null)
+            bool deferredByPresentation = false;
+
+            if (actionBatch != null)
+            {
+                actionBatch.IsDamagingHit = isDamagingHit;
+                if (isDamagingHit)
+                {
+                    actionBatch.HitFxInfo = new HitFxDispatchInfo(
+                        actor.Id, target.Id, resolvedSpell, damageDealt, shieldAbsorbed, target.MaxHealth, calc.IsCritical);
+                    actionBatch.HasHitFxInfo = true;
+                }
+
+                _activeRecordingEntries = null;
+                bool completed = false;
+                try
+                {
+                    deferredByPresentation = OnActionPresentationPending(actionBatch, () =>
+                    {
+                        if (completed) return;
+                        completed = true;
+                        CompletePostSpellAction(actor);
+                    });
+                }
+                catch
+                {
+                    deferredByPresentation = false;
+                }
+            }
+            else if (isDamagingHit && State.PacingMode == CombatPacingMode.TurnBased && OnHitFxPending != null)
             {
                 try
                 {
                     var fxInfo = new HitFxDispatchInfo(
                         actor.Id, target.Id, resolvedSpell, damageDealt, shieldAbsorbed, target.MaxHealth, calc.IsCritical);
-                    deferredByHitFx = OnHitFxPending(fxInfo, () => CompletePostSpellAction(actor));
+                    deferredByPresentation = OnHitFxPending(fxInfo, () => CompletePostSpellAction(actor));
                 }
                 catch
                 {
-                    deferredByHitFx = false;
+                    deferredByPresentation = false;
                 }
             }
 
-            if (!deferredByHitFx)
+            _activeRecordingEntries = null;
+
+            if (!deferredByPresentation)
             {
                 CompletePostSpellAction(actor);
             }
@@ -708,6 +1001,16 @@ namespace AAOH.Core
                 {
                     CleanseDebuffs(recipient, statusSo.InstantCleanseDebuffCount, StatusRemovalReason.Cleansed);
                 }
+                RecordEntry(new CombatLogEntry
+                {
+                    Kind = CombatLogEventKind.StatusInflicted,
+                    ActorId = actor.Id,
+                    ActorDisplayName = actor.DisplayName,
+                    TargetId = recipient.Id,
+                    TargetDisplayName = recipient.DisplayName,
+                    StatusEffect = statusSo,
+                    SyncBadgesForSide = recipient.Id
+                });
                 Events.PublishStatusApplied(new StatusAppliedEvent(
                     State.RoundNumber,
                     recipient.Id,
@@ -735,6 +1038,18 @@ namespace AAOH.Core
 
             if (inst != null && (didChange || statusSo.ShieldAmount > 0))
             {
+                RecordEntry(new CombatLogEntry
+                {
+                    Kind = CombatLogEventKind.StatusInflicted,
+                    ActorId = actor.Id,
+                    ActorDisplayName = actor.DisplayName,
+                    TargetId = recipient.Id,
+                    TargetDisplayName = recipient.DisplayName,
+                    StatusEffect = statusSo,
+                    ShieldAfter = recipient.CurrentShield,
+                    ShieldMax = recipient.MaxShield,
+                    SyncBadgesForSide = recipient.Id
+                });
                 Events.PublishStatusApplied(new StatusAppliedEvent(
                     State.RoundNumber,
                     recipient.Id,
@@ -744,6 +1059,19 @@ namespace AAOH.Core
                     inst.RemainingTurns,
                     wasRefreshed));
                 return statusSo;
+            }
+
+            if (inst != null && wasRefreshed && !didChange)
+            {
+                RecordEntry(new CombatLogEntry
+                {
+                    Kind = CombatLogEventKind.StatusAlreadyActive,
+                    ActorId = actor.Id,
+                    ActorDisplayName = actor.DisplayName,
+                    TargetId = recipient.Id,
+                    TargetDisplayName = recipient.DisplayName,
+                    StatusEffect = statusSo
+                });
             }
 
             return null;
@@ -777,7 +1105,7 @@ namespace AAOH.Core
             return duration;
         }
 
-        private void ConsumeBluffDodge(CombatantState defender)
+        private void ConsumeBluffDodge(CombatantState defender, CombatantState attacker = null)
         {
             int energyGain = 0;
             for (int i = defender.ActiveStatuses.Count - 1; i >= 0; i--)
@@ -788,6 +1116,16 @@ namespace AAOH.Core
                     energyGain += inst.Definition.EnergyGainOnDodge;
                     StatusEffectSO def = inst.Definition;
                     defender.RemoveStatusAt(i);
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.NoEffect,
+                        ActorId = attacker != null ? attacker.Id : GetOtherId(defender.Id),
+                        ActorDisplayName = attacker != null ? attacker.DisplayName : State.GetCombatant(GetOtherId(defender.Id)).DisplayName,
+                        TargetId = defender.Id,
+                        TargetDisplayName = defender.DisplayName,
+                        StatusEffect = def,
+                        SyncBadgesForSide = defender.Id
+                    });
                     Events.PublishStatusExpired(new StatusExpiredEvent(
                         State.RoundNumber,
                         defender.Id,
@@ -798,12 +1136,29 @@ namespace AAOH.Core
 
             if (energyGain > 0)
             {
-                defender.AdjustEnergy(energyGain);
+                int gained = defender.AdjustEnergy(energyGain);
+                if (gained > 0)
+                {
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.EnergyGained,
+                        ActorId = defender.Id,
+                        ActorDisplayName = defender.DisplayName,
+                        TargetId = defender.Id,
+                        TargetDisplayName = defender.DisplayName,
+                        Amount = gained
+                    });
+                }
             }
         }
 
         private void CompleteActorTurnAndAdvance(CombatantState finishedActor)
         {
+            bool recordTransition = State.PacingMode == CombatPacingMode.TurnBased && OnPhaseTransitionPresentationPending != null;
+            TurnPhaseTransitionBatch transitionBatch = recordTransition ? new TurnPhaseTransitionBatch() : null;
+            _recordingTransitionBatch = transitionBatch;
+            _activeRecordingEntries = transitionBatch?.Entries;
+
             // End-of-turn status ticks & duration decay on the actor who just acted (excluding PreventsAction which decays after skip)
             ProcessStatusPhase(finishedActor, StatusTickTiming.OnTurnEnd, decayUntimedEffects: true, decayFreezeStatuses: false);
 
@@ -817,20 +1172,67 @@ namespace AAOH.Core
 
             PublishVitals(finishedActor);
 
-            if (CheckAndHandleMatchEnd("Combatant defeated by end-of-turn effect."))
+            if (!CheckAndHandleMatchEnd("Combatant defeated by end-of-turn effect."))
+            {
+                int terrainEnergyBonus = State.ActiveTerrain != null ? State.ActiveTerrain.EndOfTurnEnergyRegenBonus : 0;
+                int totalRegen = Math.Max(0, finishedActor.EnergyRegenPerTurn + terrainEnergyBonus);
+                if (totalRegen > 0)
+                {
+                    finishedActor.AdjustEnergy(totalRegen);
+                    PublishVitals(finishedActor);
+                }
+
+                AdvanceToNextTurn(consecutiveSkipCount: 0);
+            }
+
+            _activeRecordingEntries = null;
+            _recordingTransitionBatch = null;
+
+            if (transitionBatch != null)
+            {
+                bool shouldPresent = transitionBatch.HasPresentableEntries ||
+                                     (transitionBatch.NextIsPlayerTurn && transitionBatch.HasNextTurnEvent);
+                bool completed = false;
+                bool deferred = false;
+                if (shouldPresent)
+                {
+                    try
+                    {
+                        deferred = OnPhaseTransitionPresentationPending(transitionBatch, () =>
+                        {
+                            if (completed) return;
+                            completed = true;
+                            FinalizeTransitionBatch(transitionBatch);
+                        });
+                    }
+                    catch
+                    {
+                        deferred = false;
+                    }
+                }
+
+                if (!deferred)
+                {
+                    FinalizeTransitionBatch(transitionBatch);
+                }
+            }
+        }
+
+        private void FinalizeTransitionBatch(TurnPhaseTransitionBatch batch)
+        {
+            if (batch == null)
             {
                 return;
             }
 
-            int terrainEnergyBonus = State.ActiveTerrain != null ? State.ActiveTerrain.EndOfTurnEnergyRegenBonus : 0;
-            int totalRegen = Math.Max(0, finishedActor.EnergyRegenPerTurn + terrainEnergyBonus);
-            if (totalRegen > 0)
+            if (batch.EndEvent.HasValue)
             {
-                finishedActor.AdjustEnergy(totalRegen);
-                PublishVitals(finishedActor);
+                Events.PublishBattleEnded(batch.EndEvent.Value);
             }
-
-            AdvanceToNextTurn(consecutiveSkipCount: 0);
+            else if (batch.HasNextTurnEvent)
+            {
+                Events.PublishTurnChanged(batch.NextTurnEvent);
+            }
         }
 
         private void AdvanceToNextTurn(int consecutiveSkipCount)
@@ -853,14 +1255,24 @@ namespace AAOH.Core
 
             CombatantState nextActor = State.GetCombatant(nextId);
 
-            Events.PublishTurnChanged(new TurnChangedEvent(
+            var turnChangedEvt = new TurnChangedEvent(
                 State.RoundNumber,
                 State.TurnNumber,
                 nextId,
                 GetOtherId(nextId),
                 State.RemainingTurnSeconds,
                 nextActor.CurrentEnergy,
-                nextActor.MaxEnergy));
+                nextActor.MaxEnergy);
+
+            if (_recordingTransitionBatch != null)
+            {
+                _recordingTransitionBatch.HasNextTurnEvent = true;
+                _recordingTransitionBatch.NextTurnEvent = turnChangedEvt;
+            }
+            else
+            {
+                Events.PublishTurnChanged(turnChangedEvt);
+            }
 
             // Turn-start status ticks (Burn, Suffocate, Shock fumble). Leave Freeze intact until skip resolves!
             ProcessStatusPhase(nextActor, StatusTickTiming.OnTurnStart, decayUntimedEffects: false, decayFreezeStatuses: false);
@@ -877,6 +1289,7 @@ namespace AAOH.Core
 
             if (skipByMove || skipByStatus)
             {
+                StatusEffectSO blockingStatus = FindBlockingStatus(nextActor);
                 if (skipByMove)
                 {
                     nextActor.ConsumeMoveSkip();
@@ -885,6 +1298,15 @@ namespace AAOH.Core
                 nextActor.TickControlImmunity();
 
                 string skipReason = skipByMove ? "Staggered (Move Skipped)" : "Frozen (Action Skipped)";
+                RecordEntry(new CombatLogEntry
+                {
+                    Kind = CombatLogEventKind.ActionPrevented,
+                    ActorId = nextId,
+                    ActorDisplayName = nextActor.DisplayName,
+                    TargetId = nextId,
+                    TargetDisplayName = nextActor.DisplayName,
+                    StatusEffect = blockingStatus
+                });
                 Events.PublishActionSkipped(new ActionSkippedEvent(State.RoundNumber, nextId, skipReason));
 
                 // Now decrement/expire Freeze after it prevented this turn's action
@@ -1005,6 +1427,7 @@ namespace AAOH.Core
                     if (inst.IsExpired)
                     {
                         target.RemoveStatusAt(i);
+                        RecordStatusRemoved(target, def, StatusRemovalReason.Expired);
                         Events.PublishStatusExpired(new StatusExpiredEvent(
                             State.RoundNumber,
                             target.Id,
@@ -1039,10 +1462,29 @@ namespace AAOH.Core
                 }
 
                 int rounded = Math.Max(1, (int)Math.Round(rawDmg, MidpointRounding.AwayFromZero));
+                int hpBefore = target.CurrentHealth;
                 dmg = target.ApplyDamage(rounded, bypassShield: false, out int shieldAbsorbed);
 
                 if (dmg > 0 || shieldAbsorbed > 0)
                 {
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.StatusTickDamage,
+                        ActorId = target.Id,
+                        ActorDisplayName = target.DisplayName,
+                        TargetId = target.Id,
+                        TargetDisplayName = target.DisplayName,
+                        StatusEffect = def,
+                        Amount = dmg,
+                        HasHpChange = dmg > 0,
+                        HpTargetId = target.Id,
+                        HpBefore = hpBefore,
+                        HpAfter = target.CurrentHealth,
+                        HpMax = target.MaxHealth,
+                        ShieldAfter = target.CurrentShield,
+                        ShieldMax = target.MaxShield,
+                        SyncBadgesForSide = target.Id
+                    });
                     Events.PublishDamageDealt(new DamageDealtEvent(
                         State.RoundNumber,
                         inst.SourceCombatant,
@@ -1061,9 +1503,26 @@ namespace AAOH.Core
             int heal = 0;
             if (def.HealPerTick > 0 && target.IsAlive)
             {
+                int hpBeforeHeal = target.CurrentHealth;
                 heal = target.ApplyHeal(def.HealPerTick * inst.Stacks);
                 if (heal > 0)
                 {
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.StatusTickHeal,
+                        ActorId = target.Id,
+                        ActorDisplayName = target.DisplayName,
+                        TargetId = target.Id,
+                        TargetDisplayName = target.DisplayName,
+                        StatusEffect = def,
+                        Amount = heal,
+                        HasHpChange = true,
+                        HpTargetId = target.Id,
+                        HpBefore = hpBeforeHeal,
+                        HpAfter = target.CurrentHealth,
+                        HpMax = target.MaxHealth,
+                        SyncBadgesForSide = target.Id
+                    });
                     Events.PublishHealApplied(new HealAppliedEvent(
                         State.RoundNumber,
                         target.Id,
@@ -1083,7 +1542,21 @@ namespace AAOH.Core
             // Shock 20% chance to fumble (-10 EN)
             if (def.FumbleChance > 0f && def.FumbleEnergyLoss > 0 && Random.NextFloat01() < def.FumbleChance)
             {
-                energyDelta += target.AdjustEnergy(-def.FumbleEnergyLoss);
+                int fumbleDelta = target.AdjustEnergy(-def.FumbleEnergyLoss);
+                energyDelta += fumbleDelta;
+                if (fumbleDelta < 0)
+                {
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.StatusTickFumble,
+                        ActorId = target.Id,
+                        ActorDisplayName = target.DisplayName,
+                        TargetId = target.Id,
+                        TargetDisplayName = target.DisplayName,
+                        StatusEffect = def,
+                        Amount = Math.Abs(fumbleDelta)
+                    });
+                }
             }
 
             Events.PublishStatusTicked(new StatusTickedEvent(
@@ -1111,6 +1584,7 @@ namespace AAOH.Core
                 {
                     StatusEffectSO def = inst.Definition;
                     target.RemoveStatusAt(i);
+                    RecordStatusRemoved(target, def, StatusRemovalReason.Expired);
                     Events.PublishStatusExpired(new StatusExpiredEvent(
                         State.RoundNumber,
                         target.Id,
@@ -1130,6 +1604,7 @@ namespace AAOH.Core
                 {
                     StatusEffectSO def = inst.Definition;
                     target.RemoveStatusAt(i);
+                    RecordStatusRemoved(target, def, StatusRemovalReason.TriggeredClear);
                     Events.PublishStatusExpired(new StatusExpiredEvent(
                         State.RoundNumber,
                         target.Id,
@@ -1148,6 +1623,7 @@ namespace AAOH.Core
                 {
                     StatusEffectSO def = inst.Definition;
                     target.RemoveStatusAt(i);
+                    RecordStatusRemoved(target, def, StatusRemovalReason.TriggeredClear);
                     Events.PublishStatusExpired(new StatusExpiredEvent(
                         State.RoundNumber,
                         target.Id,
@@ -1166,6 +1642,7 @@ namespace AAOH.Core
                 {
                     StatusEffectSO def = inst.Definition;
                     target.RemoveStatusAt(i);
+                    RecordStatusRemoved(target, def, reason);
                     Events.PublishStatusExpired(new StatusExpiredEvent(
                         State.RoundNumber,
                         target.Id,
@@ -1186,6 +1663,7 @@ namespace AAOH.Core
                     StatusEffectSO def = inst.Definition;
                     target.RemoveStatusAt(i);
                     removed++;
+                    RecordStatusRemoved(target, def, reason);
                     Events.PublishStatusExpired(new StatusExpiredEvent(
                         State.RoundNumber,
                         target.Id,
@@ -1231,6 +1709,7 @@ namespace AAOH.Core
             if (idx >= 0)
             {
                 target.RemoveStatusAt(idx);
+                RecordStatusRemoved(target, picked.Definition, reason);
                 Events.PublishStatusExpired(new StatusExpiredEvent(
                     State.RoundNumber,
                     target.Id,
@@ -1250,6 +1729,7 @@ namespace AAOH.Core
                     StatusEffectSO def = inst.Definition;
                     target.RemoveStatusAt(i);
                     stripped++;
+                    RecordStatusRemoved(target, def, StatusRemovalReason.Dispelled);
                     Events.PublishStatusExpired(new StatusExpiredEvent(
                         State.RoundNumber,
                         target.Id,
@@ -1266,20 +1746,39 @@ namespace AAOH.Core
 
         private void ApplyEnvironmentalRoundHazard(int damageAmount)
         {
-            ApplySingleHazardDamage(State.Player, damageAmount);
-            ApplySingleHazardDamage(State.Opponent, damageAmount);
+            bool anyApplied = ApplySingleHazardDamage(State.Player, damageAmount);
+            anyApplied |= ApplySingleHazardDamage(State.Opponent, damageAmount);
+            _ = anyApplied;
         }
 
-        private void ApplySingleHazardDamage(CombatantState target, int damageAmount)
+        private bool ApplySingleHazardDamage(CombatantState target, int damageAmount)
         {
             if (!target.IsAlive || damageAmount <= 0)
             {
-                return;
+                return false;
             }
 
+            int hpBefore = target.CurrentHealth;
             int dealt = target.ApplyDamage(damageAmount, bypassShield: false, out int shieldAbsorbed);
             if (dealt > 0 || shieldAbsorbed > 0)
             {
+                RecordEntry(new CombatLogEntry
+                {
+                    Kind = CombatLogEventKind.TerrainHazard,
+                    ActorId = target.Id,
+                    ActorDisplayName = target.DisplayName,
+                    TargetId = target.Id,
+                    TargetDisplayName = target.DisplayName,
+                    TerrainName = State.ActiveTerrain != null ? State.ActiveTerrain.DisplayName : "Arena",
+                    Amount = dealt,
+                    HasHpChange = dealt > 0,
+                    HpTargetId = target.Id,
+                    HpBefore = hpBefore,
+                    HpAfter = target.CurrentHealth,
+                    HpMax = target.MaxHealth,
+                    ShieldAfter = target.CurrentShield,
+                    ShieldMax = target.MaxShield
+                });
                 Events.PublishDamageDealt(new DamageDealtEvent(
                     State.RoundNumber,
                     target.Id,
@@ -1293,7 +1792,10 @@ namespace AAOH.Core
                     isSelfDamage: false,
                     shieldAbsorbed: shieldAbsorbed));
                 PublishVitals(target);
+                return true;
             }
+
+            return false;
         }
 
         private void ApplyEnvironmentalRoundHeal(int healAmount)
@@ -1316,9 +1818,25 @@ namespace AAOH.Core
                 return;
             }
 
+            int hpBefore = target.CurrentHealth;
             int healed = target.ApplyHeal(adjusted);
             if (healed > 0)
             {
+                RecordEntry(new CombatLogEntry
+                {
+                    Kind = CombatLogEventKind.TerrainHeal,
+                    ActorId = target.Id,
+                    ActorDisplayName = target.DisplayName,
+                    TargetId = target.Id,
+                    TargetDisplayName = target.DisplayName,
+                    TerrainName = State.ActiveTerrain != null ? State.ActiveTerrain.DisplayName : "Arena",
+                    Amount = healed,
+                    HasHpChange = true,
+                    HpTargetId = target.Id,
+                    HpBefore = hpBefore,
+                    HpAfter = target.CurrentHealth,
+                    HpMax = target.MaxHealth
+                });
                 Events.PublishHealApplied(new HealAppliedEvent(
                     State.RoundNumber,
                     target.Id,
@@ -1435,14 +1953,128 @@ namespace AAOH.Core
         private void EndMatch(BattleOutcome outcome, CombatantId? winner, string reason)
         {
             State.Outcome = outcome;
-            Events.PublishBattleEnded(new BattleEndedEvent(
+            var endedEvt = new BattleEndedEvent(
                 outcome,
                 winner,
                 State.RoundNumber,
                 State.TurnNumber,
                 reason,
                 State.Player.CurrentHealth,
-                State.Opponent.CurrentHealth));
+                State.Opponent.CurrentHealth);
+
+            if (_recordingTransitionBatch != null)
+            {
+                if (!State.Player.IsAlive)
+                {
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.Faint,
+                        ActorId = CombatantId.Player,
+                        ActorDisplayName = State.Player.DisplayName,
+                        TargetId = CombatantId.Player,
+                        TargetDisplayName = State.Player.DisplayName,
+                        WaitForInput = true
+                    });
+                }
+                if (!State.Opponent.IsAlive)
+                {
+                    RecordEntry(new CombatLogEntry
+                    {
+                        Kind = CombatLogEventKind.Faint,
+                        ActorId = CombatantId.Opponent,
+                        ActorDisplayName = State.Opponent.DisplayName,
+                        TargetId = CombatantId.Opponent,
+                        TargetDisplayName = State.Opponent.DisplayName,
+                        WaitForInput = true
+                    });
+                }
+
+                _recordingTransitionBatch.EndEvent = endedEvt;
+                return;
+            }
+
+            Events.PublishBattleEnded(endedEvt);
+        }
+
+        private void RecordEntry(CombatLogEntry entry)
+        {
+            if (_activeRecordingEntries == null || entry == null || State == null || State.PacingMode != CombatPacingMode.TurnBased)
+            {
+                return;
+            }
+
+            if (entry.SyncBadgesForSide.HasValue)
+            {
+                CombatantState side = State.GetCombatant(entry.SyncBadgesForSide.Value);
+                if (side != null && side.ActiveStatuses != null)
+                {
+                    var arr = new ActiveStatusBadgeSnapshot[side.ActiveStatuses.Count];
+                    for (int i = 0; i < side.ActiveStatuses.Count; i++)
+                    {
+                        arr[i] = new ActiveStatusBadgeSnapshot(side.ActiveStatuses[i]);
+                    }
+                    entry.StatusSnapshotAfter = arr;
+                }
+            }
+
+            _activeRecordingEntries.Add(entry);
+        }
+
+        private void RecordStatusRemoved(CombatantState target, StatusEffectSO def, StatusRemovalReason reason)
+        {
+            if (_activeRecordingEntries == null || target == null || def == null)
+            {
+                return;
+            }
+
+            if (def.DodgesNextAttack && reason == StatusRemovalReason.TriggeredClear)
+            {
+                return;
+            }
+
+            CombatLogEventKind kind;
+            switch (reason)
+            {
+                case StatusRemovalReason.Cleansed:
+                    kind = CombatLogEventKind.StatusCured;
+                    break;
+                case StatusRemovalReason.Dispelled:
+                    kind = CombatLogEventKind.StatusDispelled;
+                    break;
+                default:
+                    kind = CombatLogEventKind.StatusExpired;
+                    break;
+            }
+
+            RecordEntry(new CombatLogEntry
+            {
+                Kind = kind,
+                ActorId = target.Id,
+                ActorDisplayName = target.DisplayName,
+                TargetId = target.Id,
+                TargetDisplayName = target.DisplayName,
+                StatusEffect = def,
+                SyncBadgesForSide = target.Id
+            });
+        }
+
+        private static StatusEffectSO FindBlockingStatus(CombatantState combatant)
+        {
+            if (combatant == null || combatant.ActiveStatuses == null)
+            {
+                return null;
+            }
+
+            for (int i = 0; i < combatant.ActiveStatuses.Count; i++)
+            {
+                ActiveStatusInstance inst = combatant.ActiveStatuses[i];
+                if (inst != null && !inst.IsExpired && inst.Definition != null && inst.Definition.PreventsAction)
+                {
+                    return inst.Definition;
+                }
+            }
+
+            return null;
         }
 
         private void PublishVitals(CombatantState combatant)

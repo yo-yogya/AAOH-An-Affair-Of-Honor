@@ -64,6 +64,14 @@ namespace AAOH.Presentation
 
         public int ActiveVfxCount => _active.Count;
         public bool IsBound => _combatManager != null;
+        public bool DeferTurnBasedVfxToDirector { get; set; }
+
+        private bool ShouldDeferTurnBasedVfx()
+        {
+            return DeferTurnBasedVfxToDirector &&
+                   _combatManager != null &&
+                   _combatManager.PacingMode == CombatPacingMode.TurnBased;
+        }
 
         private void Awake()
         {
@@ -344,26 +352,36 @@ namespace AAOH.Presentation
 
         private void HandleSpellCast(SpellCastEvent evt)
         {
-            // Opponent self-casts (e.g. Bluff) should never leave a projectile orb floating over the Wizard model
-            if (evt.Caster == CombatantId.Opponent && evt.Target == CombatantId.Opponent)
+            if (ShouldDeferTurnBasedVfx())
             {
                 return;
             }
 
-            GameObject prefab = ResolveCastVfxPrefab(evt.ResolvedSpell, out bool hasElementalOrCustomPrefab);
+            PlayCastVisual(evt.Caster, evt.Target, evt.ResolvedSpell, evt.DidMiss);
+        }
+
+        public void PlayCastVisual(CombatantId caster, CombatantId target, SpellSO resolvedSpell, bool didMiss)
+        {
+            // Opponent self-casts (e.g. Bluff) should never leave a projectile orb floating over the Wizard model
+            if (caster == CombatantId.Opponent && target == CombatantId.Opponent)
+            {
+                return;
+            }
+
+            GameObject prefab = ResolveCastVfxPrefab(resolvedSpell, out bool hasElementalOrCustomPrefab);
 
             if (prefab == null)
             {
                 return;
             }
 
-            Vector3 startPos = GetAnchorPosition(evt.Caster);
-            Vector3 endPos = ResolveCastTargetPosition(evt.Target, evt.DidMiss);
+            Vector3 startPos = GetAnchorPosition(caster);
+            Vector3 endPos = ResolveCastTargetPosition(target, didMiss);
 
-            Color? tint = (!hasElementalOrCustomPrefab && evt.ResolvedSpell != null)
-                ? (Color?)evt.ResolvedSpell.AccentColor
+            Color? tint = (!hasElementalOrCustomPrefab && resolvedSpell != null)
+                ? (Color?)resolvedSpell.AccentColor
                 : null;
-            float totalDur = evt.Target == CombatantId.Player
+            float totalDur = target == CombatantId.Player
                 ? projectileFlightSeconds + 0.15f
                 : -1f;
             SpawnTravelingVfx(prefab, startPos, endPos, totalSeconds: totalDur, tintColor: tint);
@@ -395,15 +413,25 @@ namespace AAOH.Presentation
 
         private void HandleDamageDealt(DamageDealtEvent evt)
         {
-            // When the Opponent hits the Player, show only the thrown projectile towards the player view
-            if (evt.Defender == CombatantId.Player)
+            if (ShouldDeferTurnBasedVfx())
             {
                 return;
             }
 
-            Vector3 pos = GetAnchorPosition(evt.Defender);
+            PlayDeferredDamageImpact(evt.Defender, evt.SourceSpell, evt.DamageAmount, evt.ShieldAbsorbed, evt.IsCritical);
+        }
 
-            if (evt.ShieldAbsorbed > 0)
+        public void PlayDeferredDamageImpact(CombatantId defender, SpellSO sourceSpell, int damageAmount, int shieldAbsorbed, bool isCritical)
+        {
+            // When the Opponent hits the Player, show only the thrown projectile towards the player view
+            if (defender == CombatantId.Player)
+            {
+                return;
+            }
+
+            Vector3 pos = GetAnchorPosition(defender);
+
+            if (shieldAbsorbed > 0)
             {
                 GameObject shieldPrefab = shieldBlockVfxPrefab != null ? shieldBlockVfxPrefab : standardImpactVfxPrefab;
                 if (shieldPrefab != null)
@@ -413,32 +441,47 @@ namespace AAOH.Presentation
                 }
             }
 
-            if (evt.DamageAmount <= 0)
+            if (damageAmount <= 0)
             {
                 return;
             }
 
-            GameObject prefab = evt.IsCritical && criticalImpactVfxPrefab != null
+            GameObject prefab = isCritical && criticalImpactVfxPrefab != null
                 ? criticalImpactVfxPrefab
                 : standardImpactVfxPrefab;
 
             if (prefab != null)
             {
-                Color? tint = evt.SourceSpell != null ? (Color?)evt.SourceSpell.AccentColor : null;
+                Color? tint = sourceSpell != null ? (Color?)sourceSpell.AccentColor : null;
                 SpawnOneShot(prefab, pos, tintColor: tint);
             }
         }
 
         private void HandleHealApplied(HealAppliedEvent evt)
         {
-            if (evt.HealAmount > 0 && healVfxPrefab != null)
+            if (ShouldDeferTurnBasedVfx())
             {
-                SpawnOneShot(healVfxPrefab, GetAnchorPosition(evt.Target), tintColor: new Color(0.28f, 0.92f, 0.52f, 1f));
+                return;
+            }
+
+            PlayDeferredHealVfx(evt.Target, evt.HealAmount);
+        }
+
+        public void PlayDeferredHealVfx(CombatantId target, int healAmount)
+        {
+            if (healAmount > 0 && healVfxPrefab != null)
+            {
+                SpawnOneShot(healVfxPrefab, GetAnchorPosition(target), tintColor: new Color(0.28f, 0.92f, 0.52f, 1f));
             }
         }
 
         private void HandleStatusApplied(StatusAppliedEvent evt)
         {
+            if (ShouldDeferTurnBasedVfx())
+            {
+                return;
+            }
+
             // Do not display status pulse orbs over the Opponent Wizard during the Wizard's own turn
             if (evt.Target == CombatantId.Opponent &&
                 _combatManager?.State != null &&
@@ -447,34 +490,35 @@ namespace AAOH.Presentation
                 return;
             }
 
-            bool hasCustom = evt.StatusEffect != null && evt.StatusEffect.VfxPrefab != null;
-            GameObject prefab = hasCustom
-                ? evt.StatusEffect.VfxPrefab
-                : defaultStatusVfxPrefab;
-
-            if (prefab != null)
-            {
-                Color? tint = (!hasCustom && evt.StatusEffect != null) ? (Color?)evt.StatusEffect.BadgeColor : null;
-                SpawnOneShot(prefab, GetAnchorPosition(evt.Target), tintColor: tint);
-            }
+            PlayDeferredStatusVfx(evt.Target, evt.StatusEffect, isTick: false);
         }
 
         private void HandleStatusTicked(StatusTickedEvent evt)
         {
+            if (ShouldDeferTurnBasedVfx())
+            {
+                return;
+            }
+
             if (evt.DamageDealt <= 0 && evt.HealAmount <= 0)
             {
                 return;
             }
 
-            bool hasCustom = evt.StatusEffect != null && evt.StatusEffect.VfxPrefab != null;
+            PlayDeferredStatusVfx(evt.Target, evt.StatusEffect, isTick: true);
+        }
+
+        public void PlayDeferredStatusVfx(CombatantId target, StatusEffectSO statusEffect, bool isTick = false)
+        {
+            bool hasCustom = statusEffect != null && statusEffect.VfxPrefab != null;
             GameObject prefab = hasCustom
-                ? evt.StatusEffect.VfxPrefab
+                ? statusEffect.VfxPrefab
                 : defaultStatusVfxPrefab;
 
             if (prefab != null)
             {
-                Color? tint = (!hasCustom && evt.StatusEffect != null) ? (Color?)evt.StatusEffect.BadgeColor : null;
-                SpawnOneShot(prefab, GetAnchorPosition(evt.Target), 0.7f, tint);
+                Color? tint = (!hasCustom && statusEffect != null) ? (Color?)statusEffect.BadgeColor : null;
+                SpawnOneShot(prefab, GetAnchorPosition(target), isTick ? 0.7f : defaultVfxDurationSeconds, tint);
             }
         }
 

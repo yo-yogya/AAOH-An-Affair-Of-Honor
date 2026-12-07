@@ -267,12 +267,36 @@ namespace AAOH.UI
 
         private void HandleSpellTapped(SpellSO spell)
         {
+            DismissTooltip();
+            _onCastRequested?.Invoke(spell);
+        }
+
+        public void DismissTooltip()
+        {
             if (tooltipPanel != null)
             {
                 tooltipPanel.Hide();
             }
+        }
 
-            _onCastRequested?.Invoke(spell);
+        public void SetPanelActiveAndInteractable(bool visibleAndInteractable)
+        {
+            if (!visibleAndInteractable)
+            {
+                DismissTooltip();
+            }
+
+            if (TryGetComponent(out CanvasGroup cg))
+            {
+                cg.alpha = visibleAndInteractable ? 1f : 0f;
+                cg.interactable = visibleAndInteractable;
+                cg.blocksRaycasts = visibleAndInteractable;
+            }
+
+            if (gameObject.activeSelf != visibleAndInteractable)
+            {
+                gameObject.SetActive(visibleAndInteractable);
+            }
         }
 
         private void HandleSpellInspectStarted(SpellSO spell, int remainingCooldown, int currentEnergy)

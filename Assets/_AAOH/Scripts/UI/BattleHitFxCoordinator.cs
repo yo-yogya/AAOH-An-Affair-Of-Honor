@@ -220,6 +220,37 @@ namespace AAOH.UI
             return StartHitSequence(req, onDone: null);
         }
 
+        public bool PlayHitSequenceForLog(
+            in HitFxDispatchInfo info,
+            Action onBlinkStarted,
+            Action onDone)
+        {
+            EnsureInitialized();
+
+            if (info.DamageDealt <= 0 ||
+                (info.Defender != CombatantId.Opponent && !ResolveConfig().ApplyToPlayerAsDefender))
+            {
+                onDone?.Invoke();
+                return false;
+            }
+
+            HitFxElement element = BattleHitFxSequencer.MapElement(info.ResolvedSpell);
+            bool heavy = _sequencer.ResolveIsHeavy(info.ResolvedSpell, info.DamageDealt, info.DefenderMaxHealth);
+
+            var req = new HitFxPlayRequest
+            {
+                Attacker = info.Attacker,
+                Defender = info.Defender,
+                Element = element,
+                Heavy = heavy,
+                SourceSpell = info.ResolvedSpell,
+                DamageDealt = info.DamageDealt,
+                DefenderMaxHealth = info.DefenderMaxHealth
+            };
+
+            return StartHitSequence(req, onDone, onBlinkStarted);
+        }
+
         private bool HandleCombatHitPending(HitFxDispatchInfo info, Action continueTurn)
         {
             EnsureInitialized();
@@ -251,7 +282,7 @@ namespace AAOH.UI
             return StartHitSequence(req, continueTurn);
         }
 
-        private bool StartHitSequence(HitFxPlayRequest req, Action onDone)
+        private bool StartHitSequence(HitFxPlayRequest req, Action onDone, Action onBlinkStarted = null)
         {
             BattleHitFxConfigSO cfg = ResolveConfig();
             if (_sequencer == null ||
@@ -291,7 +322,8 @@ namespace AAOH.UI
                         NotifyPlayingState(false);
                         onDone?.Invoke();
                     }
-                });
+                },
+                onBlinkStarted);
 
             if (!accepted)
             {
@@ -544,7 +576,10 @@ namespace AAOH.UI
         private void NotifyPlayingState(bool playing)
         {
             OnHitFxPlayingChanged?.Invoke(playing);
-            battleHud?.SetExternalInputLock(playing);
+            if (battleHud != null)
+            {
+                battleHud.SetExternalInputLock(playing);
+            }
         }
 
         private void ComputeScreenAnchors(

@@ -19,6 +19,7 @@ namespace AAOH.UI
         [Header("Scene Dependencies")]
         [SerializeField] private BattleSessionController battleSession = null;
         [SerializeField] private BattleHitFxCoordinator hitFxCoordinator = null;
+        [SerializeField] private BattleLogPanelUI battleLogPanel = null;
         [SerializeField] private ArenaVisualController arenaVisuals = null;
         [SerializeField] private ArenaModeController arenaModeController = null;
         [SerializeField] private ARArenaManager arenaManager = null;
@@ -57,6 +58,8 @@ namespace AAOH.UI
         [SerializeField] private Button openArControlsButton = null;
         [SerializeField] private Button reduceFlashingButton = null;
         [SerializeField] private TMP_Text reduceFlashingButtonText = null;
+        [SerializeField] private Button textSpeedButton = null;
+        [SerializeField] private TMP_Text textSpeedButtonText = null;
         [SerializeField] private Button rematchQuickButton = null;
         [SerializeField] private Button leaveBattleButton = null;
         [SerializeField] private GameObject leaveConfirmGroup = null;
@@ -68,6 +71,7 @@ namespace AAOH.UI
         private bool _isPaused;
         private float _savedTimeScale = 1f;
 
+        public bool DeferHpDisplayToDirector { get; set; }
         public bool IsBattleSettingsOpen => battleInspectorDrawer != null && battleInspectorDrawer.activeSelf;
         public bool IsLeaveConfirmVisible => leaveConfirmGroup != null && leaveConfirmGroup.activeSelf;
 
@@ -156,6 +160,7 @@ namespace AAOH.UI
                     pauseButtonText.text = "Paused";
                 }
                 RefreshReduceFlashingLabel();
+                RefreshTextSpeedLabel();
                 RefreshBattleInspectorStats();
             }
             else if (restoreTimeScale)
@@ -277,7 +282,14 @@ namespace AAOH.UI
             }
             if (opponentFloatingPlate != null)
             {
-                opponentFloatingPlate.RefreshUnit(state.Opponent, "Opponent");
+                if (DeferHpDisplayToDirector && _boundManager != null && _boundManager.PacingMode == CombatPacingMode.TurnBased)
+                {
+                    opponentFloatingPlate.RefreshUnitMetadataOnly(state.Opponent, "Opponent");
+                }
+                else
+                {
+                    opponentFloatingPlate.RefreshUnit(state.Opponent, "Opponent");
+                }
             }
 
             if (IsBattleSettingsOpen)
@@ -378,6 +390,10 @@ namespace AAOH.UI
             {
                 arPopoverRoot.SetActive(false);
             }
+            if (_boundManager?.State != null)
+            {
+                SnapFloatingPlatesToState(_boundManager.State);
+            }
             RefreshFromState(_boundManager?.State);
         }
 
@@ -387,6 +403,8 @@ namespace AAOH.UI
             {
                 return;
             }
+
+            bool gateHp = DeferHpDisplayToDirector && _boundManager.PacingMode == CombatPacingMode.TurnBased;
 
             if (evt.Combatant == CombatantId.Player && playerFloatingPlate != null)
             {
@@ -398,12 +416,36 @@ namespace AAOH.UI
             }
             else if (evt.Combatant == CombatantId.Opponent && opponentFloatingPlate != null)
             {
-                opponentFloatingPlate.RefreshUnit(_boundManager.State.Opponent, "Opponent");
+                if (gateHp)
+                {
+                    opponentFloatingPlate.RefreshUnitMetadataOnly(_boundManager.State.Opponent, "Opponent");
+                }
+                else
+                {
+                    opponentFloatingPlate.RefreshUnit(_boundManager.State.Opponent, "Opponent");
+                }
             }
 
             if (IsBattleSettingsOpen)
             {
                 RefreshBattleInspectorStats();
+            }
+        }
+
+        public void AnimateOpponentFloatingPlateHp(int targetHp, int maxHp, System.Action onComplete = null)
+        {
+            if (opponentFloatingPlate != null)
+            {
+                opponentFloatingPlate.AnimateHpTo(targetHp, maxHp, onComplete);
+            }
+        }
+
+        public void SnapFloatingPlatesToState(BattleState state)
+        {
+            if (state == null) return;
+            if (opponentFloatingPlate != null)
+            {
+                opponentFloatingPlate.RefreshUnit(_boundManager?.State?.Opponent ?? state.Opponent, "Opponent", immediateHp: true);
             }
         }
 
@@ -453,6 +495,7 @@ namespace AAOH.UI
             if (pauseButton != null) pauseButton.onClick.AddListener(HandlePauseClicked);
             if (openArControlsButton != null) openArControlsButton.onClick.AddListener(HandleOpenArControlsFromSettings);
             if (reduceFlashingButton != null) reduceFlashingButton.onClick.AddListener(HandleReduceFlashingClicked);
+            if (textSpeedButton != null) textSpeedButton.onClick.AddListener(HandleTextSpeedClicked);
             if (rematchQuickButton != null) rematchQuickButton.onClick.AddListener(HandleRematchQuickClicked);
             if (leaveBattleButton != null) leaveBattleButton.onClick.AddListener(HandleLeaveBattleRequested);
             if (confirmLeaveButton != null) confirmLeaveButton.onClick.AddListener(HandleConfirmLeaveClicked);
@@ -477,6 +520,7 @@ namespace AAOH.UI
             if (pauseButton != null) pauseButton.onClick.RemoveListener(HandlePauseClicked);
             if (openArControlsButton != null) openArControlsButton.onClick.RemoveListener(HandleOpenArControlsFromSettings);
             if (reduceFlashingButton != null) reduceFlashingButton.onClick.RemoveListener(HandleReduceFlashingClicked);
+            if (textSpeedButton != null) textSpeedButton.onClick.RemoveListener(HandleTextSpeedClicked);
             if (rematchQuickButton != null) rematchQuickButton.onClick.RemoveListener(HandleRematchQuickClicked);
             if (leaveBattleButton != null) leaveBattleButton.onClick.RemoveListener(HandleLeaveBattleRequested);
             if (confirmLeaveButton != null) confirmLeaveButton.onClick.RemoveListener(HandleConfirmLeaveClicked);
@@ -527,10 +571,13 @@ namespace AAOH.UI
         {
             if (hitFxCoordinator == null)
             {
-                hitFxCoordinator = FindFirstObjectByType<BattleHitFxCoordinator>(FindObjectsInactive.Include);
+                hitFxCoordinator = FindAnyObjectByType<BattleHitFxCoordinator>(FindObjectsInactive.Include);
             }
 
-            hitFxCoordinator?.CycleReduceFlashingMode();
+            if (hitFxCoordinator != null)
+            {
+                hitFxCoordinator.CycleReduceFlashingMode();
+            }
             RefreshReduceFlashingLabel();
         }
 
@@ -543,7 +590,7 @@ namespace AAOH.UI
 
             if (hitFxCoordinator == null)
             {
-                hitFxCoordinator = FindFirstObjectByType<BattleHitFxCoordinator>(FindObjectsInactive.Include);
+                hitFxCoordinator = FindAnyObjectByType<BattleHitFxCoordinator>(FindObjectsInactive.Include);
             }
 
             ReduceFlashingMode mode = hitFxCoordinator != null
@@ -553,6 +600,37 @@ namespace AAOH.UI
                 ? "Flash FX: Safe"
                 : (mode == ReduceFlashingMode.Off ? "Flash FX: Full" : "Flash FX: Auto");
             reduceFlashingButtonText.text = label;
+        }
+
+        private void HandleTextSpeedClicked()
+        {
+            if (battleLogPanel == null)
+            {
+                battleLogPanel = FindAnyObjectByType<BattleLogPanelUI>(FindObjectsInactive.Include);
+            }
+
+            if (battleLogPanel != null)
+            {
+                battleLogPanel.CycleTextSpeed();
+            }
+            RefreshTextSpeedLabel();
+        }
+
+        private void RefreshTextSpeedLabel()
+        {
+            if (textSpeedButtonText == null)
+            {
+                return;
+            }
+
+            if (battleLogPanel == null)
+            {
+                battleLogPanel = FindAnyObjectByType<BattleLogPanelUI>(FindObjectsInactive.Include);
+            }
+
+            textSpeedButtonText.text = battleLogPanel != null
+                ? battleLogPanel.GetTextSpeedShortLabel()
+                : "Text: Med";
         }
 
         private void HandleRematchQuickClicked()

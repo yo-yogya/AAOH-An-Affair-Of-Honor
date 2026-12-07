@@ -1,0 +1,102 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e0997d558f26ab40b1edb85398538b9, type: 3}
+  m_Name: BattleLogConfig
+  m_EditorClassIdentifier: AAOH.Data::AAOH.Data.BattleLogConfigSO
+  defaultTextSpeed: 1
+  slowMsPerChar: 50
+  slowAutoHoldMs: 1000
+  mediumMsPerChar: 30
+  mediumAutoHoldMs: 800
+  fastMsPerChar: 15
+  fastAutoHoldMs: 500
+  instantMsPerChar: 0
+  instantAutoHoldMs: 300
+  maxVisibleLines: 2
+  preAnimationPauseMs: 150
+  panelSwapPauseMs: 200
+  waitCursorBlinkHz: 2.2
+  failsafeTurnTimeoutSeconds: 20
+  maxFrameDtSeconds: 0.05
+  postExitInputGuardSeconds: 0.08
+  foePrefix: 'Foe '
+  uppercaseNamesAndMoves: 1
+  simplifyDefaultCombatantLabels: 1
+  fallbackFoeName: Wizard
+  superEffectiveMinMultiplier: 1.05
+  notVeryEffectiveMaxMultiplier: 0.95
+  hpDrainBaseMs: 600
+  hpDrainScaleMs: 2400
+  hpDrainMaxMs: 1800
+  fallbackPixelWidthSteps: 96
+  hpGreenAboveRatio: 0.5
+  hpYellowAboveRatio: 0.2
+  hpGreenColor: {r: 0.18, g: 0.88, b: 0.44, a: 1}
+  hpYellowColor: {r: 0.96, g: 0.78, b: 0.22, a: 1}
+  hpRedColor: {r: 0.92, g: 0.28, b: 0.24, a: 1}
+  messages:
+    moveUsedTemplate: '{A} used {MOVE}!'
+    bluffBecameMoveTemplate: It became {MOVE}!
+    missTemplate: '{A}''s attack missed!'
+    noEffectTemplate: It doesn't affect {T}...
+    moveFailedTemplate: But it failed!
+    criticalHitTemplate: A critical hit!
+    superEffectiveTemplate: It's super effective!
+    notVeryEffectiveTemplate: It's not very effective...
+    preventedMoveFrozenTemplate: '{A} is frozen solid! It can''t move!'
+    preventedMoveGenericTemplate: '{A} is incapacitated! It can''t move!'
+    shieldAbsorbedTemplate: '{T}''s shield absorbed the hit!'
+    shieldGrantedTemplate: '{T} raised a protective shield!'
+    recoilDamageTemplate: '{A} is damaged by recoil!'
+    thornsDamageTemplate: '{A} was hurt by {T}''s Fire Cloak!'
+    bluffBackfireTemplate: Bluff backfired on {A}!
+    energyGainedTemplate: '{T} gained {AMOUNT} Energy!'
+    burnInflictedTemplate: '{T} was burned!'
+    burnAlreadyHasTemplate: '{T} is already burned!'
+    burnTickTemplate: '{T} is hurt by its burn!'
+    burnCuredTemplate: '{T} was cured of its burn!'
+    freezeInflictedTemplate: '{T} was frozen solid!'
+    freezeAlreadyHasTemplate: '{T} is already frozen!'
+    freezeBrokenTemplate: '{T} thawed out!'
+    chillInflictedTemplate: '{T} was chilled!'
+    chillAlreadyHasTemplate: '{T} is already chilled!'
+    shockInflictedTemplate: '{T} was shocked!'
+    shockAlreadyHasTemplate: '{T} is already shocked!'
+    shockFumbleTemplate: '{T} lost focus from shock!'
+    blindInflictedTemplate: '{T} was blinded!'
+    blindAlreadyHasTemplate: '{T} is already blinded!'
+    suffocateInflictedTemplate: '{T} began suffocating!'
+    suffocateAlreadyHasTemplate: '{T} is already suffocating!'
+    suffocateTickTemplate: '{T} is hurt by suffocation!'
+    rootInflictedTemplate: '{T} was rooted in place!'
+    rootAlreadyHasTemplate: '{T} is already rooted!'
+    bluffReadyTemplate: '{T} prepared a tricky Bluff!'
+    fireCloakTemplate: '{T} became cloaked in flames!'
+    purifyCleanseTemplate: '{T} was purified!'
+    genericStatusInflictedTemplate: '{T} was afflicted with {EFFECT}!'
+    genericStatusAlreadyHasTemplate: '{T} is already affected by {EFFECT}!'
+    genericStatusTickTemplate: '{T} is hurt by {EFFECT}!'
+    genericStatusCuredTemplate: '{T} was cured of its {EFFECT}!'
+    genericStatusDispelledTemplate: '{T}''s {EFFECT} was dispelled!'
+    effectExpiredTemplate: '{T}''s {EFFECT} wore off!'
+    statRoseTemplate: '{T}''s {STAT} rose!'
+    statSharplyRoseTemplate: '{T}''s {STAT} sharply rose!'
+    statFellTemplate: '{T}''s {STAT} fell!'
+    statHarshlyFellTemplate: '{T}''s {STAT} harshly fell!'
+    statMaxedTemplate: '{T}''s {STAT} won''t go higher!'
+    statMinnedTemplate: '{T}''s {STAT} won''t go lower!'
+    terrainStartsTemplate: '{TERRAIN} surges with power!'
+    terrainHealTemplate: '{TERRAIN} restores health!'
+    terrainHazardTemplate: '{TERRAIN} batters the arena!'
+    terrainEndsTemplate: The {TERRAIN} effect subsided.
+    healTemplate: '{T} regained health!'
+    faintTemplate: '{T} fainted!'

@@ -20,6 +20,7 @@ namespace AAOH.Presentation.HitFx
 
         private BattleHitFxConfigSO _config;
         private Action _onSequenceComplete;
+        private Action _onBlinkStarted;
         private Action<HitFxStage, double, double> _onStageTelemetry;
         private IHitFxStageEffect _activeEffect;
         private HitFxPlayRequest _activeRequest;
@@ -147,6 +148,17 @@ namespace AAOH.Presentation.HitFx
             bool reduceFlashing,
             Action onComplete)
         {
+            return Play(request, defenderHasSprite, attackerHasSprite, reduceFlashing, onComplete, onBlinkStarted: null);
+        }
+
+        public bool Play(
+            HitFxPlayRequest request,
+            bool defenderHasSprite,
+            bool attackerHasSprite,
+            bool reduceFlashing,
+            Action onComplete,
+            Action onBlinkStarted)
+        {
             if (request.DamageDealt <= 0)
             {
                 onComplete?.Invoke();
@@ -166,6 +178,7 @@ namespace AAOH.Presentation.HitFx
 
             _activeRequest = request;
             _onSequenceComplete = onComplete;
+            _onBlinkStarted = onBlinkStarted;
             _isPlaying = true;
             _particles.Clear();
             _defenderState.Reset();
@@ -254,6 +267,7 @@ namespace AAOH.Presentation.HitFx
         {
             Action pendingCallback = _onSequenceComplete;
             _onSequenceComplete = null;
+            _onBlinkStarted = null;
 
             try
             {
@@ -338,12 +352,19 @@ namespace AAOH.Presentation.HitFx
 
             UpdateBackdropForCurrentStage();
             _activeEffect?.Start(_ctx);
+            if (nextStage == HitFxStage.Blink)
+            {
+                Action blinkCb = _onBlinkStarted;
+                _onBlinkStarted = null;
+                blinkCb?.Invoke();
+            }
         }
 
         private void CompleteSequenceCleanly()
         {
             Action cb = _onSequenceComplete;
             _onSequenceComplete = null;
+            _onBlinkStarted = null;
             _activeEffect = null;
             _currentStage = HitFxStage.None;
             _isPlaying = false;

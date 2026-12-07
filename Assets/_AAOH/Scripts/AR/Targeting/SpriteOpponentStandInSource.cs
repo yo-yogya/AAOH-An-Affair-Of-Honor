@@ -42,6 +42,10 @@ namespace AAOH.AR.Targeting
         private Vector3 _baseVisualLocalPos;
         private bool _hasCapturedBaseVisualPos;
         private Vector3 _externalLocalOffset;
+        private bool _isFaintPlaying;
+        private float _faintElapsed;
+        private float _faintDuration = 0.45f;
+        private float _faintDropMeters = 0.40f;
 
         public override string SourceId => "SPRITE_STAND_IN";
         public override bool IsRealTimePersonDetector => false;
@@ -53,6 +57,27 @@ namespace AAOH.AR.Targeting
             if (spriteRenderer != null && _hasCapturedBaseVisualPos)
             {
                 spriteRenderer.transform.localPosition = _baseVisualLocalPos + _externalLocalOffset;
+            }
+        }
+
+        public void PlayFaintVisual(float durationSeconds = 0.45f)
+        {
+            _isFaintPlaying = true;
+            _faintElapsed = 0f;
+            _faintDuration = Mathf.Max(0.15f, durationSeconds);
+        }
+
+        public void ResetFaintVisual()
+        {
+            _isFaintPlaying = false;
+            _faintElapsed = 0f;
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.color = tintColor;
+                if (_hasCapturedBaseVisualPos)
+                {
+                    spriteRenderer.transform.localPosition = _baseVisualLocalPos + _externalLocalOffset;
+                }
             }
         }
 
@@ -205,14 +230,25 @@ namespace AAOH.AR.Targeting
                 return;
             }
 
-            if (enableIdleBob && Application.isPlaying)
+            Vector3 faintOffset = Vector3.zero;
+            if (_isFaintPlaying && Application.isPlaying)
+            {
+                _faintElapsed = Mathf.Min(_faintDuration, _faintElapsed + Time.deltaTime);
+                float t = Mathf.Clamp01(_faintElapsed / Mathf.Max(0.05f, _faintDuration));
+                faintOffset = new Vector3(0f, -_faintDropMeters * t, 0f);
+                Color col = tintColor;
+                col.a = Mathf.Lerp(tintColor.a, 0.18f, t);
+                spriteRenderer.color = col;
+            }
+
+            if (enableIdleBob && Application.isPlaying && !_isFaintPlaying)
             {
                 float offsetY = Mathf.Sin(Time.time * idleBobSpeed) * idleBobAmplitude;
                 spriteRenderer.transform.localPosition = _baseVisualLocalPos + _externalLocalOffset + new Vector3(0f, offsetY, 0f);
             }
             else if (_hasCapturedBaseVisualPos)
             {
-                spriteRenderer.transform.localPosition = _baseVisualLocalPos + _externalLocalOffset;
+                spriteRenderer.transform.localPosition = _baseVisualLocalPos + _externalLocalOffset + faintOffset;
             }
 
             if (billboardYOnlyToCamera)
