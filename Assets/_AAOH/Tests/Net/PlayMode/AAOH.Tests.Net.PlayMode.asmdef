@@ -1,0 +1,32 @@
+{
+    "name": "AAOH.Tests.Net.PlayMode",
+    "rootNamespace": "AAOH.Tests.Net.PlayMode",
+    "references": [
+        "AAOH.Data",
+        "AAOH.Core",
+        "AAOH.AR",
+        "AAOH.Presentation",
+        "AAOH.UI",
+        "AAOH.Net",
+        "Unity.Netcode.Runtime",
+        "Unity.Networking.Transport",
+        "Unity.Collections",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

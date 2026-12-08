@@ -1,0 +1,501 @@
+using System.Net;
+using System.Net.Sockets;
+using AAOH.Core;
+using AAOH.UI;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace AAOH.Net
+{
+    /// <summary>
+    /// Code-only UGUI overlay on its own high-sorting Canvas providing:
+    /// - "MULTIPLAYER" pill button while PreBattleSetupUI is visible
+    /// - LAN Host / Join modal reading local picks from setupUI.BuildMatchSetup()
+    /// - Waiting-for-rematch overlay with Leave button
+    /// - Error / Disconnect / Out-of-sync notice banner
+    /// Zero scene or prefab edits required.
+    /// </summary>
+    public sealed class NetLobbyOverlay : MonoBehaviour
+    {
+        private static readonly Color DarkPanelBg = new Color(0.06f, 0.09f, 0.14f, 0.96f);
+        private static readonly Color DimmerBg = new Color(0f, 0f, 0f, 0.68f);
+        private static readonly Color InputBg = new Color(0.03f, 0.05f, 0.09f, 1f);
+        private static readonly Color TealBtn = new Color(0.11f, 0.52f, 0.68f, 1f);
+        private static readonly Color EmeraldBtn = new Color(0.14f, 0.60f, 0.38f, 1f);
+        private static readonly Color AmberBtn = new Color(0.78f, 0.45f, 0.14f, 1f);
+        private static readonly Color SlateBtn = new Color(0.22f, 0.27f, 0.35f, 1f);
+        private static readonly Color GoldAccent = new Color(0.95f, 0.84f, 0.56f, 1f);
+
+        private BattleSessionController _session;
+        private PreBattleSetupUI _setupUI;
+        private NetConnection _connection;
+        private NetMatchAuthority _authority;
+
+        private Canvas _canvas;
+        private TMP_FontAsset _font;
+        private Sprite _whiteSprite;
+
+        private GameObject _entryBtnGo;
+        private GameObject _lobbyRoot;
+        private TMP_Text _picksSummaryText;
+        private TMP_InputField _portInput;
+        private TMP_InputField _ipInput;
+        private TMP_Text _statusText;
+        private Button _hostLanBtn;
+        private Button _joinLanBtn;
+        private Button _cancelBtn;
+
+        private GameObject _rematchWaitRoot;
+        private GameObject _noticeRoot;
+        private TMP_Text _noticeText;
+
+        private bool _lobbyOpen;
+
+        public void Initialize(
+            BattleSessionController session,
+            PreBattleSetupUI setupUI,
+            NetConnection connection,
+            NetMatchAuthority authority)
+        {
+            _session = session;
+            _setupUI = setupUI;
+            _connection = connection;
+            _authority = authority;
+
+            ResolveFont();
+            EnsureWhiteSprite();
+            BuildUiHierarchy();
+
+            if (_connection != null)
+            {
+                _connection.OnStatusChanged += HandleStatusChanged;
+            }
+            if (_authority != null)
+            {
+                _authority.OnErrorOrAbortNotice += ShowNotice;
+                _authority.OnRematchWaitingChanged += RefreshRematchWaiting;
+            }
+            if (_setupUI != null)
+            {
+                _setupUI.OnSetupSelectionChanged += RefreshPicksSummary;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (_connection != null) _connection.OnStatusChanged -= HandleStatusChanged;
+            if (_authority != null)
+            {
+                _authority.OnErrorOrAbortNotice -= ShowNotice;
+                _authority.OnRematchWaitingChanged -= RefreshRematchWaiting;
+            }
+            if (_setupUI != null) _setupUI.OnSetupSelectionChanged -= RefreshPicksSummary;
+
+            if (_whiteSprite != null)
+            {
+                if (_whiteSprite.texture != null) Destroy(_whiteSprite.texture);
+                Destroy(_whiteSprite);
+                _whiteSprite = null;
+            }
+        }
+
+        private void Update()
+        {
+            if (_entryBtnGo == null || _setupUI == null) return;
+
+            bool setupActive = _setupUI.gameObject.activeInHierarchy;
+            bool inOnlineMatch = _authority != null && _authority.IsOnlineActive;
+            bool showEntry = setupActive && !inOnlineMatch && !_lobbyOpen;
+            if (_entryBtnGo.activeSelf != showEntry)
+            {
+                _entryBtnGo.SetActive(showEntry);
+            }
+        }
+
+        public void OpenLobby()
+        {
+            _lobbyOpen = true;
+            if (_lobbyRoot != null) _lobbyRoot.SetActive(true);
+            HideNotice();
+            RefreshPicksSummary();
+            HandleStatusChanged(_connection != null ? _connection.StatusText : "Ready for LAN 1v1 (Turn-Based)");
+        }
+
+        public void CloseLobbyAndCancel()
+        {
+            _lobbyOpen = false;
+            if (_lobbyRoot != null) _lobbyRoot.SetActive(false);
+            _authority?.CancelLobby();
+        }
+
+        public void HideAllForBattleStart()
+        {
+            _lobbyOpen = false;
+            if (_lobbyRoot != null) _lobbyRoot.SetActive(false);
+            if (_rematchWaitRoot != null) _rematchWaitRoot.SetActive(false);
+            HideNotice();
+        }
+
+        public void HideAllForCleanup()
+        {
+            _lobbyOpen = false;
+            if (_lobbyRoot != null) _lobbyRoot.SetActive(false);
+            if (_rematchWaitRoot != null) _rematchWaitRoot.SetActive(false);
+        }
+
+        public void ShowRematchWaiting(bool show)
+        {
+            if (_rematchWaitRoot != null && _rematchWaitRoot.activeSelf != show)
+            {
+                _rematchWaitRoot.SetActive(show);
+            }
+        }
+
+        public void ShowNotice(string message)
+        {
+            if (string.IsNullOrWhiteSpace(message)) return;
+            if (_noticeRoot != null) _noticeRoot.SetActive(true);
+            if (_noticeText != null) _noticeText.text = message;
+        }
+
+        public void HideNotice()
+        {
+            if (_noticeRoot != null) _noticeRoot.SetActive(false);
+        }
+
+        private void RefreshRematchWaiting()
+        {
+            if (_authority == null) return;
+            ShowRematchWaiting(_authority.LocalRematchRequested && !_authority.RemoteRematchRequested);
+        }
+
+        private void HandleStatusChanged(string text)
+        {
+            if (_statusText != null)
+            {
+                string extra = (_connection != null && _connection.IsHost && _connection.IsListening)
+                    ? $" (IP: {GetLocalIPv4()})"
+                    : string.Empty;
+                _statusText.text = (text ?? string.Empty) + extra;
+            }
+        }
+
+        private void RefreshPicksSummary()
+        {
+            if (_picksSummaryText == null || _setupUI == null) return;
+            MatchSetup pick = _setupUI.BuildMatchSetup();
+            if (pick == null)
+            {
+                _picksSummaryText.text = "Select Guild & Path on Setup screen first.";
+                return;
+            }
+
+            string gName = pick.PlayerGuild != null ? pick.PlayerGuild.GuildName : "-";
+            string pName = pick.PlayerPath != null ? pick.PlayerPath.DisplayName : "-";
+            string tName = pick.Terrain != null ? pick.Terrain.DisplayName : "Neutral Nexus";
+            _picksSummaryText.text = $"Your Pick: {gName} • {pName}\nHost Arena: {tName}";
+        }
+
+        private void OnHostLanClicked()
+        {
+            HideNotice();
+            RefreshPicksSummary();
+            _authority?.HostLan(ParsePort());
+        }
+
+        private void OnJoinLanClicked()
+        {
+            HideNotice();
+            RefreshPicksSummary();
+            string ip = _ipInput != null ? _ipInput.text : "127.0.0.1";
+            _authority?.JoinLan(ip, ParsePort());
+        }
+
+        private ushort ParsePort()
+        {
+            if (_portInput != null && ushort.TryParse(_portInput.text, out ushort p) && p > 0)
+            {
+                return p;
+            }
+            return NetConnection.DefaultLanPort;
+        }
+
+        // ------------------------------------------------------------------
+        // Code-Only UI Construction
+        // ------------------------------------------------------------------
+
+        private void ResolveFont()
+        {
+            if (_setupUI != null)
+            {
+                TMP_Text existing = _setupUI.GetComponentInChildren<TMP_Text>(true);
+                if (existing != null && existing.font != null)
+                {
+                    _font = existing.font;
+                    return;
+                }
+            }
+
+            _font = TMP_Settings.defaultFontAsset;
+        }
+
+        private void EnsureWhiteSprite()
+        {
+            if (_whiteSprite != null) return;
+            var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            tex.SetPixels32(new[]
+            {
+                new Color32(255, 255, 255, 255),
+                new Color32(255, 255, 255, 255),
+                new Color32(255, 255, 255, 255),
+                new Color32(255, 255, 255, 255)
+            });
+            tex.Apply(false, true);
+            _whiteSprite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f));
+        }
+
+        private void BuildUiHierarchy()
+        {
+            var canvasGo = new GameObject("AAOH_NetOverlayCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            canvasGo.transform.SetParent(transform, false);
+
+            _canvas = canvasGo.GetComponent<Canvas>();
+            _canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            _canvas.sortingOrder = 50;
+
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            RectTransform rootRt = canvasGo.GetComponent<RectTransform>();
+
+            // 1. Floating "MULTIPLAYER" Pill Button on Setup Screen
+            Button entryBtn = CreateButton("NetMultiplayerEntryBtn", rootRt, "MULTIPLAYER", TealBtn, 22f, out _entryBtnGo);
+            RectTransform entryRt = _entryBtnGo.GetComponent<RectTransform>();
+            entryRt.anchorMin = new Vector2(0.75f, 0.82f);
+            entryRt.anchorMax = new Vector2(0.97f, 0.89f);
+            entryRt.offsetMin = Vector2.zero;
+            entryRt.offsetMax = Vector2.zero;
+            entryBtn.onClick.AddListener(OpenLobby);
+
+            // 2. Centered LAN Lobby Panel
+            _lobbyRoot = CreatePanel("NetLobbyModalBackdrop", rootRt, DimmerBg, out RectTransform backdropRt);
+            Stretch(backdropRt, 0f, 0f, 1f, 1f);
+
+            GameObject card = CreatePanel("NetLobbyCard", backdropRt, DarkPanelBg, out RectTransform cardRt);
+            Stretch(cardRt, 0.16f, 0.14f, 0.84f, 0.86f);
+            var cardVlg = card.AddComponent<VerticalLayoutGroup>();
+            cardVlg.padding = new RectOffset(28, 28, 24, 24);
+            cardVlg.spacing = 14f;
+            cardVlg.childControlWidth = true;
+            cardVlg.childControlHeight = false;
+            cardVlg.childForceExpandWidth = true;
+
+            GameObject headerRow = CreateHorizontalRow("HeaderRow", cardRt, 54f, 12f);
+            TMP_Text title = CreateText("LobbyTitle", headerRow.transform, "LAN MULTIPLAYER (TURN-BASED)", 28f, FontStyles.Bold, GoldAccent, TextAlignmentOptions.Left);
+            title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+            title.GetComponent<LayoutElement>().preferredHeight = 48f;
+            Button closeBtn = CreateButton("LobbyCloseBtn", headerRow.transform, "CANCEL", SlateBtn, 20f, out GameObject closeGo);
+            SetFixedSize(closeGo, 150f, 48f);
+            closeBtn.onClick.AddListener(CloseLobbyAndCancel);
+
+            _picksSummaryText = CreateText("PicksSummaryText", cardRt, "Select Guild & Path on Setup screen first.", 22f, FontStyles.Normal, Color.white, TextAlignmentOptions.Center);
+            _picksSummaryText.gameObject.AddComponent<LayoutElement>().preferredHeight = 64f;
+
+            // LAN Host row
+            GameObject hostRow = CreateHorizontalRow("HostLanRow", cardRt, 64f, 12f);
+            _hostLanBtn = CreateButton("HostLanBtn", hostRow.transform, "HOST LAN", EmeraldBtn, 22f, out GameObject hostBtnGo);
+            hostBtnGo.AddComponent<LayoutElement>().flexibleWidth = 1.4f;
+            hostBtnGo.GetComponent<LayoutElement>().preferredHeight = 58f;
+            _hostLanBtn.onClick.AddListener(OnHostLanClicked);
+
+            _portInput = CreateInput("PortInput", hostRow.transform, "7777", 58f);
+            _portInput.text = NetConnection.DefaultLanPort.ToString();
+            _portInput.contentType = TMP_InputField.ContentType.IntegerNumber;
+            SetFixedSize(_portInput.gameObject, 150f, 58f);
+
+            // LAN Join row
+            GameObject joinRow = CreateHorizontalRow("JoinLanRow", cardRt, 64f, 12f);
+            _ipInput = CreateInput("IpInput", joinRow.transform, "127.0.0.1", 58f);
+            _ipInput.text = "127.0.0.1";
+            _ipInput.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.4f;
+            _ipInput.gameObject.GetComponent<LayoutElement>().preferredHeight = 58f;
+
+            _joinLanBtn = CreateButton("JoinLanBtn", joinRow.transform, "JOIN LAN", TealBtn, 22f, out GameObject joinBtnGo);
+            SetFixedSize(joinBtnGo, 210f, 58f);
+            _joinLanBtn.onClick.AddListener(OnJoinLanClicked);
+
+            // Status footer
+            _statusText = CreateText("StatusText", cardRt, "Ready for LAN 1v1 (Turn-Based)", 20f, FontStyles.Normal, GoldAccent, TextAlignmentOptions.Center);
+            _statusText.gameObject.AddComponent<LayoutElement>().preferredHeight = 58f;
+
+            _cancelBtn = CreateButton("LobbyCancelBtn", cardRt, "DISCONNECT / BACK", AmberBtn, 20f, out GameObject cancelGo);
+            cancelGo.AddComponent<LayoutElement>().preferredHeight = 54f;
+            _cancelBtn.onClick.AddListener(CloseLobbyAndCancel);
+
+            _lobbyRoot.SetActive(false);
+
+            // 3. Waiting for Opponent Rematch Overlay (§7)
+            _rematchWaitRoot = CreatePanel("NetRematchWaitingPanel", rootRt, DimmerBg, out RectTransform remBackRt);
+            Stretch(remBackRt, 0f, 0f, 1f, 1f);
+            GameObject remCard = CreatePanel("NetRematchCard", remBackRt, DarkPanelBg, out RectTransform remCardRt);
+            Stretch(remCardRt, 0.25f, 0.36f, 0.75f, 0.64f);
+            var remVlg = remCard.AddComponent<VerticalLayoutGroup>();
+            remVlg.padding = new RectOffset(24, 24, 24, 24);
+            remVlg.spacing = 18f;
+            remVlg.childControlWidth = true;
+            remVlg.childControlHeight = false;
+
+            TMP_Text remTxt = CreateText("WaitingText", remCardRt, "Waiting for opponent...", 26f, FontStyles.Bold, GoldAccent, TextAlignmentOptions.Center);
+            remTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
+
+            Button leaveRemBtn = CreateButton("WaitingLeaveBtn", remCardRt, "LEAVE", AmberBtn, 22f, out GameObject leaveRemGo);
+            leaveRemGo.AddComponent<LayoutElement>().preferredHeight = 58f;
+            leaveRemBtn.onClick.AddListener(() => _authority?.LeaveMatch());
+
+            _rematchWaitRoot.SetActive(false);
+
+            // 4. Error / Abort Notice Overlay
+            _noticeRoot = CreatePanel("NetNoticePanel", rootRt, DarkPanelBg, out RectTransform noticeRt);
+            Stretch(noticeRt, 0.20f, 0.74f, 0.80f, 0.90f);
+            var noticeHlg = _noticeRoot.AddComponent<HorizontalLayoutGroup>();
+            noticeHlg.padding = new RectOffset(20, 20, 12, 12);
+            noticeHlg.spacing = 12f;
+            noticeHlg.childControlWidth = true;
+            noticeHlg.childControlHeight = true;
+
+            _noticeText = CreateText("NoticeText", noticeRt, string.Empty, 20f, FontStyles.Bold, new Color(1f, 0.45f, 0.40f, 1f), TextAlignmentOptions.Left);
+            _noticeText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
+
+            Button okBtn = CreateButton("NoticeOkBtn", noticeRt, "OK", SlateBtn, 18f, out GameObject okGo);
+            SetFixedSize(okGo, 110f, 52f);
+            okBtn.onClick.AddListener(HideNotice);
+            _noticeRoot.SetActive(false);
+        }
+
+        private GameObject CreatePanel(string name, Transform parent, Color color, out RectTransform rt)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            rt = go.GetComponent<RectTransform>();
+            rt.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = _whiteSprite;
+            img.color = color;
+            return go;
+        }
+
+        private GameObject CreateHorizontalRow(string name, Transform parent, float height, float spacing)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+            go.transform.SetParent(parent, false);
+            go.GetComponent<LayoutElement>().preferredHeight = height;
+            var hlg = go.GetComponent<HorizontalLayoutGroup>();
+            hlg.spacing = spacing;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = false;
+            hlg.childForceExpandWidth = false;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            return go;
+        }
+
+        private TMP_Text CreateText(string name, Transform parent, string text, float size, FontStyles style, Color color, TextAlignmentOptions align)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
+            go.transform.SetParent(parent, false);
+            var tmp = go.GetComponent<TextMeshProUGUI>();
+            if (_font != null) tmp.font = _font;
+            tmp.text = text;
+            tmp.fontSize = size;
+            tmp.fontStyle = style;
+            tmp.color = color;
+            tmp.alignment = align;
+            tmp.enableAutoSizing = true;
+            tmp.fontSizeMin = 12f;
+            tmp.fontSizeMax = size;
+            tmp.raycastTarget = false;
+            return tmp;
+        }
+
+        private Button CreateButton(string name, Transform parent, string label, Color bgColor, float fontSize, out GameObject go)
+        {
+            go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = _whiteSprite;
+            img.color = bgColor;
+            var btn = go.GetComponent<Button>();
+            btn.targetGraphic = img;
+
+            TMP_Text txt = CreateText(name + "_Text", go.transform, label, fontSize, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            Stretch(txt.rectTransform, 0.05f, 0.08f, 0.95f, 0.92f);
+            return btn;
+        }
+
+        private TMP_InputField CreateInput(string name, Transform parent, string placeholderText, float height)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(TMP_InputField));
+            go.transform.SetParent(parent, false);
+            var img = go.GetComponent<Image>();
+            img.sprite = _whiteSprite;
+            img.color = InputBg;
+
+            var textArea = new GameObject("TextArea", typeof(RectTransform), typeof(RectMask2D));
+            RectTransform areaRt = textArea.GetComponent<RectTransform>();
+            areaRt.SetParent(go.transform, false);
+            Stretch(areaRt, 0.05f, 0.1f, 0.95f, 0.9f);
+
+            TMP_Text ph = CreateText("Placeholder", areaRt, placeholderText, 20f, FontStyles.Italic, new Color(0.62f, 0.68f, 0.78f, 0.75f), TextAlignmentOptions.Left);
+            Stretch(ph.rectTransform, 0f, 0f, 1f, 1f);
+
+            TMP_Text val = CreateText("Text", areaRt, string.Empty, 20f, FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
+            Stretch(val.rectTransform, 0f, 0f, 1f, 1f);
+            val.enableAutoSizing = false;
+
+            var input = go.GetComponent<TMP_InputField>();
+            input.targetGraphic = img;
+            input.textViewport = areaRt;
+            input.textComponent = val;
+            input.placeholder = ph;
+            if (_font != null) input.fontAsset = _font;
+            input.pointSize = 20f;
+            return input;
+        }
+
+        private static void SetFixedSize(GameObject go, float w, float h)
+        {
+            var le = go.GetComponent<LayoutElement>() ?? go.AddComponent<LayoutElement>();
+            le.preferredWidth = w;
+            le.preferredHeight = h;
+        }
+
+        private static void Stretch(RectTransform rt, float minX, float minY, float maxX, float maxY)
+        {
+            rt.anchorMin = new Vector2(minX, minY);
+            rt.anchorMax = new Vector2(maxX, maxY);
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+        }
+
+        private static string GetLocalIPv4()
+        {
+            try
+            {
+                IPAddress[] addrs = Dns.GetHostEntry(Dns.GetHostName()).AddressList;
+                for (int i = 0; i < addrs.Length; i++)
+                {
+                    if (addrs[i].AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(addrs[i]))
+                    {
+                        return addrs[i].ToString();
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore DNS failures in sandboxed/offline environments.
+            }
+            return "127.0.0.1";
+        }
+    }
+}
