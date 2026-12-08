@@ -1,0 +1,26 @@
+{
+    "name": "AAOH.Net",
+    "rootNamespace": "AAOH.Net",
+    "references": [
+        "AAOH.Data",
+        "AAOH.Core",
+        "AAOH.UI",
+        "UnityEngine.UI",
+        "Unity.TextMeshPro",
+        "Unity.Netcode.Runtime",
+        "Unity.Networking.Transport",
+        "Unity.Collections",
+        "Unity.Services.Core",
+        "Unity.Services.Authentication",
+        "Unity.Services.Multiplayer"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

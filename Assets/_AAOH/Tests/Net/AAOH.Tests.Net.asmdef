@@ -1,0 +1,29 @@
+{
+    "name": "AAOH.Tests.Net",
+    "rootNamespace": "AAOH.Tests.Net",
+    "references": [
+        "AAOH.Data",
+        "AAOH.Core",
+        "AAOH.UI",
+        "AAOH.Net",
+        "Unity.Netcode.Runtime",
+        "Unity.Collections",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
