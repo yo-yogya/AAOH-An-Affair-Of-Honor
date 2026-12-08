@@ -31,8 +31,10 @@ namespace AAOH.UI
         private MatchSetup _lastMatchSetup;
         private float _aiThinkTimer;
         private bool _waitingForAiMove;
+        private bool _haltedAfterOnlineMatch;
 
         public CombatManager CombatManager => _combatManager;
+        public IMatchAuthority MatchAuthority { get; set; }
         public bool IsHitFxPlaying => hitFxCoordinator != null && hitFxCoordinator.IsPlaying;
         public bool IsTurnSequencePlaying => turnSequenceDirector != null && turnSequenceDirector.IsSequencePlaying;
 
@@ -109,7 +111,7 @@ namespace AAOH.UI
 
         private void Update()
         {
-            if (!_combatManager.IsMatchActive)
+            if (!_combatManager.IsMatchActive || _haltedAfterOnlineMatch || MatchAuthority != null)
             {
                 return;
             }
@@ -181,9 +183,12 @@ namespace AAOH.UI
             {
                 hitFxCoordinator.AbortAndCleanup();
             }
+            _haltedAfterOnlineMatch = false;
             _lastMatchSetup = setup;
-            _opponentAi = new AICombatController(
-                setup.RandomSeed.HasValue ? new SystemRandomProvider(setup.RandomSeed.Value + 97) : new SystemRandomProvider());
+            _opponentAi = MatchAuthority != null
+                ? null
+                : new AICombatController(
+                    setup.RandomSeed.HasValue ? new SystemRandomProvider(setup.RandomSeed.Value + 97) : new SystemRandomProvider());
 
             _combatManager.OnTurnChanged -= HandleTurnChanged;
             _combatManager.OnTurnChanged += HandleTurnChanged;
@@ -218,22 +223,54 @@ namespace AAOH.UI
                 return false;
             }
 
-            if (turnSequenceDirector != null && _combatManager.PacingMode == CombatPacingMode.TurnBased)
+            if (MatchAuthority != null)
             {
-                if (_combatManager.State != null &&
-                    _combatManager.State.ActiveCombatantId == CombatantId.Player &&
-                    _combatManager.State.Player.CanCastSpell(spell, _combatManager.PacingMode, out _))
-                {
-                    turnSequenceDirector.NotifyPlayerActionSubmitted();
-                }
+                return MatchAuthority.SubmitLocalCast(spell);
             }
 
-            TurnActionResult result = _combatManager.TryExecuteAction(CombatantId.Player, spell);
+            return ApplyOrderedCast(CombatantId.Player, spell);
+        }
+
+        public bool ApplyOrderedCast(CombatantId actor, SpellSO spell)
+        {
+            if (!_combatManager.IsMatchActive || spell == null)
+            {
+                return false;
+            }
+
+            if (actor == CombatantId.Player &&
+                turnSequenceDirector != null &&
+                _combatManager.PacingMode == CombatPacingMode.TurnBased &&
+                _combatManager.State != null &&
+                _combatManager.State.ActiveCombatantId == CombatantId.Player &&
+                _combatManager.State.Player.CanCastSpell(spell, _combatManager.PacingMode, out _))
+            {
+                turnSequenceDirector.NotifyPlayerActionSubmitted();
+            }
+
+            TurnActionResult result = _combatManager.TryExecuteAction(actor, spell);
             return result.Accepted;
+        }
+
+        public void EndOnlineMatch()
+        {
+            MatchAuthority = null;
+            _haltedAfterOnlineMatch = true;
+            if (battleHud != null)
+            {
+                battleHud.PacingToggleLocked = false;
+            }
+            ShowSetupScreen();
         }
 
         public void RestartLastMatch()
         {
+            if (MatchAuthority != null)
+            {
+                MatchAuthority.RequestRematch();
+                return;
+            }
+
             if (_lastMatchSetup != null)
             {
                 StartMatchFromSetup(_lastMatchSetup);
@@ -246,11 +283,23 @@ namespace AAOH.UI
 
         public void ReturnToSetup()
         {
+            if (MatchAuthority != null)
+            {
+                MatchAuthority.LeaveMatch();
+                return;
+            }
+
             ShowSetupScreen();
         }
 
         private void HandleTurnChanged(TurnChangedEvent evt)
         {
+            if (MatchAuthority != null)
+            {
+                _waitingForAiMove = false;
+                return;
+            }
+
             if (_combatManager.PacingMode == CombatPacingMode.TurnBased &&
                 evt.ActiveCombatant == CombatantId.Opponent &&
                 _combatManager.IsMatchActive)
@@ -266,6 +315,12 @@ namespace AAOH.UI
 
         private void HandlePacingModeChanged(PacingModeChangedEvent evt)
         {
+            if (MatchAuthority != null)
+            {
+                _waitingForAiMove = false;
+                return;
+            }
+
             if (evt.PacingMode == CombatPacingMode.RealTime)
             {
                 _waitingForAiMove = false;

@@ -67,6 +67,9 @@ namespace AAOH.UI
         private CombatPacingMode _selectedPacingMode = CombatPacingMode.TurnBased;
 
         public CombatPacingMode SelectedPacingMode => _selectedPacingMode;
+        public IReadOnlyList<GuildSO> Guilds => guilds;
+        public IReadOnlyList<TerrainSO> Terrains => terrains;
+        public CombatPathSO GetPath(CombatPathType type) => ResolvePath(type);
         public event Action<MatchSetup> OnMatchSetupConfirmed;
         public event Action OnSetupSelectionChanged;
 
