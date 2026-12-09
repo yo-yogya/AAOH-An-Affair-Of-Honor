@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using AAOH.Core;
 using AAOH.UI;
@@ -317,7 +318,7 @@ namespace AAOH.Net
 
         private void BuildUiHierarchy()
         {
-            var canvasGo = new GameObject("AAOH_NetOverlayCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+            var canvasGo = new GameObject("AAOH_NetOverlayCanvas", typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster), typeof(MobileCanvasScalerAdapter));
             canvasGo.transform.SetParent(transform, false);
 
             _canvas = canvasGo.GetComponent<Canvas>();
@@ -326,29 +327,42 @@ namespace AAOH.Net
 
             var scaler = canvasGo.GetComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.referenceResolution = new Vector2(1080f, 1920f);
+            scaler.matchWidthOrHeight = 0.25f;
 
             RectTransform rootRt = canvasGo.GetComponent<RectTransform>();
 
-            // 1. Floating "MULTIPLAYER" Pill Button on Setup Screen
-            Button entryBtn = CreateButton("NetMultiplayerEntryBtn", rootRt, "MULTIPLAYER", TealBtn, 22f, out _entryBtnGo);
+            var safeGo = new GameObject("NetSafeArea", typeof(RectTransform), typeof(SafeAreaFitter));
+            RectTransform safeRt = safeGo.GetComponent<RectTransform>();
+            safeRt.SetParent(rootRt, false);
+            Stretch(safeRt, 0f, 0f, 1f, 1f);
+
+            // 1. Floating "MULTIPLAYER" Pill Button on Setup Screen (sits cleanly below SetupTopBar inside SafeArea)
+            Button entryBtn = CreateButton("NetMultiplayerEntryBtn", safeRt, "MULTIPLAYER", TealBtn, 22f, out _entryBtnGo);
             RectTransform entryRt = _entryBtnGo.GetComponent<RectTransform>();
-            entryRt.anchorMin = new Vector2(0.75f, 0.82f);
-            entryRt.anchorMax = new Vector2(0.97f, 0.89f);
-            entryRt.offsetMin = Vector2.zero;
-            entryRt.offsetMax = Vector2.zero;
+            entryRt.anchorMin = new Vector2(1f, 1f);
+            entryRt.anchorMax = new Vector2(1f, 1f);
+            entryRt.pivot = new Vector2(1f, 1f);
+            entryRt.anchoredPosition = new Vector2(-18f, -132f);
+            entryRt.sizeDelta = new Vector2(280f, 68f);
             entryBtn.onClick.AddListener(OpenLobby);
 
-            // 2. Centered LAN Lobby Panel
+            // 2. Centered Online + LAN Lobby Panel
             _lobbyRoot = CreatePanel("NetLobbyModalBackdrop", rootRt, DimmerBg, out RectTransform backdropRt);
             Stretch(backdropRt, 0f, 0f, 1f, 1f);
 
             GameObject card = CreatePanel("NetLobbyCard", backdropRt, DarkPanelBg, out RectTransform cardRt);
-            Stretch(cardRt, 0.14f, 0.08f, 0.86f, 0.92f);
+            cardRt.anchorMin = new Vector2(0.5f, 0.5f);
+            cardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            cardRt.pivot = new Vector2(0.5f, 0.5f);
+            cardRt.anchoredPosition = Vector2.zero;
+            cardRt.sizeDelta = new Vector2(920f, 0f);
+            var cardFitter = card.AddComponent<ContentSizeFitter>();
+            cardFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            cardFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var cardVlg = card.AddComponent<VerticalLayoutGroup>();
-            cardVlg.padding = new RectOffset(28, 28, 18, 18);
-            cardVlg.spacing = 10f;
+            cardVlg.padding = new RectOffset(28, 28, 22, 22);
+            cardVlg.spacing = 12f;
             cardVlg.childControlWidth = true;
             cardVlg.childControlHeight = false;
             cardVlg.childForceExpandWidth = true;
@@ -433,9 +447,15 @@ namespace AAOH.Net
             _rematchWaitRoot = CreatePanel("NetRematchWaitingPanel", rootRt, DimmerBg, out RectTransform remBackRt);
             Stretch(remBackRt, 0f, 0f, 1f, 1f);
             GameObject remCard = CreatePanel("NetRematchCard", remBackRt, DarkPanelBg, out RectTransform remCardRt);
-            Stretch(remCardRt, 0.25f, 0.36f, 0.75f, 0.64f);
+            remCardRt.anchorMin = new Vector2(0.5f, 0.5f);
+            remCardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            remCardRt.pivot = new Vector2(0.5f, 0.5f);
+            remCardRt.anchoredPosition = Vector2.zero;
+            remCardRt.sizeDelta = new Vector2(720f, 0f);
+            var remFitter = remCard.AddComponent<ContentSizeFitter>();
+            remFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var remVlg = remCard.AddComponent<VerticalLayoutGroup>();
-            remVlg.padding = new RectOffset(24, 24, 24, 24);
+            remVlg.padding = new RectOffset(28, 28, 26, 26);
             remVlg.spacing = 18f;
             remVlg.childControlWidth = true;
             remVlg.childControlHeight = false;
@@ -444,14 +464,18 @@ namespace AAOH.Net
             remTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
 
             Button leaveRemBtn = CreateButton("WaitingLeaveBtn", remCardRt, "LEAVE", AmberBtn, 22f, out GameObject leaveRemGo);
-            leaveRemGo.AddComponent<LayoutElement>().preferredHeight = 58f;
+            leaveRemGo.AddComponent<LayoutElement>().preferredHeight = 64f;
             leaveRemBtn.onClick.AddListener(() => _authority?.LeaveMatch());
 
             _rematchWaitRoot.SetActive(false);
 
             // 4. Error / Abort Notice Overlay
-            _noticeRoot = CreatePanel("NetNoticePanel", rootRt, DarkPanelBg, out RectTransform noticeRt);
-            Stretch(noticeRt, 0.20f, 0.74f, 0.80f, 0.90f);
+            _noticeRoot = CreatePanel("NetNoticePanel", safeRt, DarkPanelBg, out RectTransform noticeRt);
+            noticeRt.anchorMin = new Vector2(0.5f, 1f);
+            noticeRt.anchorMax = new Vector2(0.5f, 1f);
+            noticeRt.pivot = new Vector2(0.5f, 1f);
+            noticeRt.anchoredPosition = new Vector2(0f, -132f);
+            noticeRt.sizeDelta = new Vector2(880f, 112f);
             var noticeHlg = _noticeRoot.AddComponent<HorizontalLayoutGroup>();
             noticeHlg.padding = new RectOffset(20, 20, 12, 12);
             noticeHlg.spacing = 12f;
@@ -572,6 +596,50 @@ namespace AAOH.Net
 
         private static string GetLocalIPv4()
         {
+            try
+            {
+                using (var socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+                {
+                    socket.Connect("8.8.8.8", 65530);
+                    if (socket.LocalEndPoint is IPEndPoint ep && !IPAddress.IsLoopback(ep.Address))
+                    {
+                        return ep.Address.ToString();
+                    }
+                }
+            }
+            catch
+            {
+                // Fall back to interface/DNS lookup when no default route exists.
+            }
+
+            try
+            {
+                NetworkInterface[] nics = NetworkInterface.GetAllNetworkInterfaces();
+                for (int i = 0; i < nics.Length; i++)
+                {
+                    NetworkInterface nic = nics[i];
+                    if (nic.OperationalStatus != OperationalStatus.Up ||
+                        nic.NetworkInterfaceType == NetworkInterfaceType.Loopback)
+                    {
+                        continue;
+                    }
+
+                    UnicastIPAddressInformationCollection addrs = nic.GetIPProperties().UnicastAddresses;
+                    for (int j = 0; j < addrs.Count; j++)
+                    {
+                        IPAddress addr = addrs[j].Address;
+                        if (addr.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(addr))
+                        {
+                            return addr.ToString();
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                // Ignore interface enumeration failures on restricted platforms.
+            }
+
             try
             {
                 IPAddress[] addrs = Dns.GetHostEntry(Dns.GetHostName()).AddressList;
