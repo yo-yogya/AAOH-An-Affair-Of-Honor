@@ -67,6 +67,8 @@ namespace AAOH.UI
         [SerializeField] private BattleHitFxCoordinator hitFxCoordinator = null;
         [SerializeField] private ArenaVisualController arenaVisuals = null;
         [SerializeField] private VFXPoolManager vfxPoolManager = null;
+        [SerializeField] private AudioManager audioManager = null;
+        [SerializeField] private BattleMoveAudioDirector moveAudioDirector = null;
         [SerializeField] private SpriteOpponentStandInSource opponentStandIn = null;
 
         private readonly Queue<SequenceStep> _queue = new Queue<SequenceStep>(32);
@@ -147,9 +149,32 @@ namespace AAOH.UI
                 TryGetComponent(out vfxPoolManager);
             }
 
+            if (audioManager == null)
+            {
+                TryGetComponent(out audioManager);
+            }
+
+            if (moveAudioDirector == null)
+            {
+                TryGetComponent(out moveAudioDirector);
+            }
+
+            if (hitFxCoordinator != null)
+            {
+                hitFxCoordinator.SetAudioDirector(moveAudioDirector);
+            }
+
+            if (audioManager != null)
+            {
+                audioManager.ShouldSuppressLegacySpellSfx = s => moveAudioDirector != null && moveAudioDirector.IsSpellCovered(s);
+                audioManager.SuppressNonMoveSfxForCoveredTurn = false;
+            }
+
             if (arenaVisuals != null)
             {
                 arenaVisuals.DeferTurnBasedSpellVfxToSequencer = _combatManager.PacingMode == CombatPacingMode.TurnBased;
+                arenaVisuals.OnSpellVisualPlayed -= HandleArenaSpellVisualPlayedForRealTime;
+                arenaVisuals.OnSpellVisualPlayed += HandleArenaSpellVisualPlayedForRealTime;
             }
 
             ApplyPresentationDeferralFlags(defer: _combatManager.PacingMode == CombatPacingMode.TurnBased);
@@ -162,6 +187,18 @@ namespace AAOH.UI
             if (arenaVisuals != null)
             {
                 arenaVisuals.DeferTurnBasedSpellVfxToSequencer = false;
+                arenaVisuals.OnSpellVisualPlayed -= HandleArenaSpellVisualPlayedForRealTime;
+            }
+
+            if (audioManager != null)
+            {
+                audioManager.ShouldSuppressLegacySpellSfx = null;
+                audioManager.SuppressNonMoveSfxForCoveredTurn = false;
+            }
+
+            if (moveAudioDirector != null)
+            {
+                moveAudioDirector.AbortAllImmediate();
             }
 
             ApplyPresentationDeferralFlags(defer: false);
@@ -215,6 +252,14 @@ namespace AAOH.UI
             if (hitFxCoordinator != null)
             {
                 hitFxCoordinator.AbortAndCleanup();
+            }
+            if (moveAudioDirector != null)
+            {
+                moveAudioDirector.ExitAnimationPhase(0.05f);
+            }
+            if (audioManager != null)
+            {
+                audioManager.SuppressNonMoveSfxForCoveredTurn = false;
             }
             if (logPanel != null)
             {
@@ -381,6 +426,12 @@ namespace AAOH.UI
             BattleLogConfigSO cfg = ResolveConfig();
             List<CombatLogEntry> entries = batch.Entries;
             int idx = 0;
+
+            bool isCoveredSpell = moveAudioDirector != null && moveAudioDirector.IsSpellCovered(batch.ResolvedSpell);
+            if (audioManager != null)
+            {
+                audioManager.SuppressNonMoveSfxForCoveredTurn = isCoveredSpell;
+            }
 
             // 1. "<A> used <MOVE>!" stays visible through animations
             if (idx < entries.Count && entries[idx].Kind == CombatLogEventKind.MoveUsed)
@@ -636,6 +687,14 @@ namespace AAOH.UI
                 Kind = StepKind.FinalizeCallback,
                 OnFinished = () =>
                 {
+                    if (moveAudioDirector != null && moveAudioDirector.IsInAnimationPhase)
+                    {
+                        moveAudioDirector.ExitAnimationPhase(0.08f);
+                    }
+                    if (audioManager != null)
+                    {
+                        audioManager.SuppressNonMoveSfxForCoveredTurn = false;
+                    }
                     _pendingFailSafeContinuation = null;
                     _pendingContinuation = null;
                     _isPlayingSequence = false;
@@ -710,6 +769,11 @@ namespace AAOH.UI
                     break;
 
                 case StepKind.PlayPlayerHitFxAndDrain:
+                    if (moveAudioDirector != null && moveAudioDirector.IsSpellCovered(_activeStep.ResolvedSpell))
+                    {
+                        moveAudioDirector.EnterAnimationPhase(_activeStep.ResolvedSpell, _activeStep.ActorSide, 8.0f);
+                    }
+
                     if (arenaVisuals != null && _activeStep.ResolvedSpell != null)
                     {
                         arenaVisuals.PlaySpellVisual(_activeStep.ActorSide, _activeStep.TargetSide, _activeStep.ResolvedSpell, didMiss: false);
@@ -757,8 +821,14 @@ namespace AAOH.UI
 
                     if (arenaVisuals != null && _activeStep.ResolvedSpell != null)
                     {
+                        float projSec = Mathf.Max(0.10f, arenaVisuals.ProjectileTravelSeconds);
+                        if (moveAudioDirector != null && moveAudioDirector.IsSpellCovered(_activeStep.ResolvedSpell))
+                        {
+                            moveAudioDirector.EnterAnimationPhase(_activeStep.ResolvedSpell, _activeStep.ActorSide, projSec);
+                            moveAudioDirector.TriggerVisualBeat(BattleSoundVisualBeat.EnemyProjectile, _activeStep.ResolvedSpell, _activeStep.ActorSide);
+                        }
                         arenaVisuals.PlaySpellVisual(_activeStep.ActorSide, _activeStep.TargetSide, _activeStep.ResolvedSpell, didMiss: false);
-                        _stepTimerRemaining = Mathf.Max(0.10f, arenaVisuals.ProjectileTravelSeconds);
+                        _stepTimerRemaining = projSec;
                     }
                     else
                     {
@@ -839,6 +909,10 @@ namespace AAOH.UI
                         if (_stepTimerRemaining <= 0f)
                         {
                             _waitingStepFlagA = false;
+                            if (moveAudioDirector != null && moveAudioDirector.IsInAnimationPhase)
+                            {
+                                moveAudioDirector.ExitAnimationPhase(0.05f);
+                            }
                             TriggerHitImpactEffects(_activeStep);
                             if (_activeStep.TriggerHpDrain)
                             {
@@ -978,6 +1052,22 @@ namespace AAOH.UI
                     }
                     break;
             }
+        }
+
+        private void HandleArenaSpellVisualPlayedForRealTime(CombatantId caster, SpellSO spell, bool didMiss)
+        {
+            if (_combatManager == null ||
+                _combatManager.PacingMode != CombatPacingMode.RealTime ||
+                didMiss ||
+                moveAudioDirector == null ||
+                !moveAudioDirector.IsSpellCovered(spell))
+            {
+                return;
+            }
+
+            float budget = arenaVisuals != null ? Mathf.Max(0.30f, arenaVisuals.ProjectileTravelSeconds + 0.30f) : 0.75f;
+            moveAudioDirector.EnterAnimationPhase(spell, caster, budget);
+            moveAudioDirector.TriggerVisualBeat(BattleSoundVisualBeat.RealTimeCast, spell, caster);
         }
 
         private BattleLogConfigSO ResolveConfig()

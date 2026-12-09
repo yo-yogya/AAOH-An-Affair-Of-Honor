@@ -49,6 +49,10 @@ namespace AAOH.Presentation
 
         public int PooledSourceCount => _sfxSources.Count;
         public bool IsBound => _combatManager != null;
+        public bool IsSfxMuted => _isSfxMuted;
+        public float SfxVolume => sfxVolume;
+        public System.Func<SpellSO, bool> ShouldSuppressLegacySpellSfx { get; set; }
+        public bool SuppressNonMoveSfxForCoveredTurn { get; set; }
         public AudioMixerGroup SfxMixerGroup => sfxMixerGroup;
         public AudioMixerGroup AmbientMixerGroup => ambientMixerGroup;
         public AudioMixerGroup MusicMixerGroup => musicMixerGroup;
@@ -247,6 +251,11 @@ namespace AAOH.Presentation
 
         private void HandleSpellCast(SpellCastEvent evt)
         {
+            if (ShouldSuppressLegacySpellSfx != null && ShouldSuppressLegacySpellSfx(evt.ResolvedSpell))
+            {
+                return;
+            }
+
             if (evt.DidMiss)
             {
                 PlayOneShot(defaultMissSfx, 0.9f, 1.0f);
@@ -262,6 +271,12 @@ namespace AAOH.Presentation
 
         private void HandleDamageDealt(DamageDealtEvent evt)
         {
+            if (SuppressNonMoveSfxForCoveredTurn ||
+                (ShouldSuppressLegacySpellSfx != null && ShouldSuppressLegacySpellSfx(evt.SourceSpell)))
+            {
+                return;
+            }
+
             if (evt.DamageAmount <= 0)
             {
                 if (evt.ShieldAbsorbed > 0)
@@ -286,6 +301,11 @@ namespace AAOH.Presentation
 
         private void HandleHealApplied(HealAppliedEvent evt)
         {
+            if (SuppressNonMoveSfxForCoveredTurn)
+            {
+                return;
+            }
+
             if (evt.HealAmount > 0)
             {
                 PlayOneShot(defaultHealSfx, 0.85f, 1.0f);
@@ -294,11 +314,21 @@ namespace AAOH.Presentation
 
         private void HandleStatusApplied(StatusAppliedEvent evt)
         {
+            if (SuppressNonMoveSfxForCoveredTurn)
+            {
+                return;
+            }
+
             PlayOneShot(defaultStatusSfx, 0.8f, 1.0f);
         }
 
         private void HandleStatusTicked(StatusTickedEvent evt)
         {
+            if (SuppressNonMoveSfxForCoveredTurn)
+            {
+                return;
+            }
+
             if (evt.DamageDealt > 0 || evt.HealAmount > 0)
             {
                 AudioClip tickClip = statusTickSfx != null ? statusTickSfx : defaultStatusSfx;
@@ -308,6 +338,11 @@ namespace AAOH.Presentation
 
         private void HandleStatusExpired(StatusExpiredEvent evt)
         {
+            if (SuppressNonMoveSfxForCoveredTurn)
+            {
+                return;
+            }
+
             if (evt.Reason == StatusRemovalReason.Cleansed ||
                 evt.Reason == StatusRemovalReason.Dispelled ||
                 evt.Reason == StatusRemovalReason.TriggeredClear)

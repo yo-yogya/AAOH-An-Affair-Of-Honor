@@ -22,6 +22,14 @@ namespace AAOH.Presentation.HitFx
         private Action _onSequenceComplete;
         private Action _onBlinkStarted;
         private Action<HitFxStage, double, double> _onStageTelemetry;
+        private Action<BattleSoundVisualBeat, SpellSO, CombatantId> _onAudioVisualBeat;
+        private Action _onAudioPhaseExit;
+        private int _audioBoltMask;
+        private bool _audioSentStrikeMid;
+        private bool _audioSentStrikeLand;
+        private bool _audioSentWave1;
+        private bool _audioSentWave2;
+        private bool _audioSentHotspot3;
         private IHitFxStageEffect _activeEffect;
         private HitFxPlayRequest _activeRequest;
         private HitFxStage _currentStage = HitFxStage.None;
@@ -64,6 +72,14 @@ namespace AAOH.Presentation.HitFx
         public void SetStageTelemetryCallback(Action<HitFxStage, double, double> telemetry)
         {
             _onStageTelemetry = telemetry;
+        }
+
+        public void SetAudioBeatCallbacks(
+            Action<BattleSoundVisualBeat, SpellSO, CombatantId> onVisualBeat,
+            Action onPhaseExit)
+        {
+            _onAudioVisualBeat = onVisualBeat;
+            _onAudioPhaseExit = onPhaseExit;
         }
 
         /// <summary>
@@ -243,6 +259,7 @@ namespace AAOH.Presentation.HitFx
                 _ctx.StageElapsedSeconds += dt;
                 UpdateBackdropForCurrentStage();
                 _activeEffect?.Update(_ctx, dt);
+                EmitCoveredAudioSubBeats();
                 _particles.Update(dt);
                 _backdrop?.TickAndApply(_config, _canvas.Width, _canvas.Height, dt);
 
@@ -285,6 +302,7 @@ namespace AAOH.Presentation.HitFx
                 _canvas.Commit();
             }
 
+            _onAudioPhaseExit?.Invoke();
             pendingCallback?.Invoke();
         }
 
@@ -326,6 +344,12 @@ namespace AAOH.Presentation.HitFx
             _ctx.TickJustAdvanced = true;
             _fxTickAccum = 0f;
             _stageStartRealTime = Time.realtimeSinceStartupAsDouble;
+            _audioBoltMask = 0;
+            _audioSentStrikeMid = false;
+            _audioSentStrikeLand = false;
+            _audioSentWave1 = false;
+            _audioSentWave2 = false;
+            _audioSentHotspot3 = false;
 
             if (nextStage == HitFxStage.Strike)
             {
@@ -352,8 +376,27 @@ namespace AAOH.Presentation.HitFx
 
             UpdateBackdropForCurrentStage();
             _activeEffect?.Start(_ctx);
-            if (nextStage == HitFxStage.Blink)
+            if (nextStage == HitFxStage.Strike)
             {
+                if (_activeRequest.Element == HitFxElement.Fire ||
+                    _activeRequest.Element == HitFxElement.Water ||
+                    _activeRequest.Element == HitFxElement.Lightning)
+                {
+                    _onAudioVisualBeat?.Invoke(BattleSoundVisualBeat.StrikeStart, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                }
+            }
+            else if (nextStage == HitFxStage.Overlay)
+            {
+                if (_activeRequest.Element == HitFxElement.Fire ||
+                    _activeRequest.Element == HitFxElement.Water ||
+                    _activeRequest.Element == HitFxElement.Lightning)
+                {
+                    _onAudioVisualBeat?.Invoke(BattleSoundVisualBeat.OverlayStart, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                }
+            }
+            else if (nextStage == HitFxStage.Blink)
+            {
+                _onAudioPhaseExit?.Invoke();
                 Action blinkCb = _onBlinkStarted;
                 _onBlinkStarted = null;
                 blinkCb?.Invoke();
@@ -362,6 +405,7 @@ namespace AAOH.Presentation.HitFx
 
         private void CompleteSequenceCleanly()
         {
+            _onAudioPhaseExit?.Invoke();
             Action cb = _onSequenceComplete;
             _onSequenceComplete = null;
             _onBlinkStarted = null;
@@ -374,6 +418,95 @@ namespace AAOH.Presentation.HitFx
             _canvas.Clear();
             _canvas.Commit();
             cb?.Invoke();
+        }
+
+        private void EmitCoveredAudioSubBeats()
+        {
+            if (_onAudioVisualBeat == null || _activeRequest.SourceSpell == null)
+            {
+                return;
+            }
+
+            HitFxElement el = _activeRequest.Element;
+            if (el != HitFxElement.Fire && el != HitFxElement.Water && el != HitFxElement.Lightning)
+            {
+                return;
+            }
+
+            float n = _ctx.NormalizedTime;
+            if (_currentStage == HitFxStage.Strike)
+            {
+                if (el == HitFxElement.Lightning)
+                {
+                    if (n >= 0.40f && (_audioBoltMask & 1) == 0)
+                    {
+                        _audioBoltMask |= 1;
+                        _onAudioVisualBeat.Invoke(BattleSoundVisualBeat.StrikeBolt1, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                    }
+                    if (n >= 0.533f && (_audioBoltMask & 2) == 0)
+                    {
+                        _audioBoltMask |= 2;
+                        _onAudioVisualBeat.Invoke(BattleSoundVisualBeat.StrikeBolt2, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                    }
+                    if (n >= 0.667f && (_audioBoltMask & 4) == 0)
+                    {
+                        _audioBoltMask |= 4;
+                        _onAudioVisualBeat.Invoke(BattleSoundVisualBeat.StrikeBolt3, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                    }
+                    if (n >= 0.80f && !_audioSentStrikeLand)
+                    {
+                        _audioSentStrikeLand = true;
+                        _onAudioVisualBeat.Invoke(BattleSoundVisualBeat.StrikeLand, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                    }
+                }
+                else
+                {
+                    if (n >= 0.267f && !_audioSentStrikeMid)
+                    {
+                        _audioSentStrikeMid = true;
+                        _onAudioVisualBeat.Invoke(BattleSoundVisualBeat.StrikeMid, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                    }
+                    if (n >= 0.867f && !_audioSentStrikeLand)
+                    {
+                        _audioSentStrikeLand = true;
+                        _onAudioVisualBeat.Invoke(BattleSoundVisualBeat.StrikeLand, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                    }
+                }
+            }
+            else if (_currentStage == HitFxStage.Overlay)
+            {
+                if (el == HitFxElement.Lightning)
+                {
+                    if (n >= 0.133f && !_audioSentWave1)
+                    {
+                        _audioSentWave1 = true;
+                        _onAudioVisualBeat.Invoke(BattleSoundVisualBeat.OverlayWave1, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                    }
+                    if (n >= 0.433f && !_audioSentWave2)
+                    {
+                        _audioSentWave2 = true;
+                        _onAudioVisualBeat.Invoke(BattleSoundVisualBeat.OverlayWave2, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                    }
+                    if (n >= 0.733f && !_audioSentHotspot3)
+                    {
+                        _audioSentHotspot3 = true;
+                        _onAudioVisualBeat.Invoke(BattleSoundVisualBeat.OverlayHotspot3, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                    }
+                }
+                else
+                {
+                    if (n >= 0.30f && !_audioSentWave1)
+                    {
+                        _audioSentWave1 = true;
+                        _onAudioVisualBeat.Invoke(BattleSoundVisualBeat.OverlayWave1, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                    }
+                    if (n >= 0.60f && !_audioSentWave2)
+                    {
+                        _audioSentWave2 = true;
+                        _onAudioVisualBeat.Invoke(BattleSoundVisualBeat.OverlayWave2, _activeRequest.SourceSpell, _activeRequest.Attacker);
+                    }
+                }
+            }
         }
 
         private void UpdateBackdropForCurrentStage()

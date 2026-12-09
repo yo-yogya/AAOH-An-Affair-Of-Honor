@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using AAOH.AR.Targeting;
 using AAOH.Core;
@@ -72,6 +73,7 @@ namespace AAOH.AR
         public bool IsArPassthroughStage => _isArPassthroughStage;
         public float ProjectileTravelSeconds => projectileTravelSeconds;
         public bool DeferTurnBasedSpellVfxToSequencer { get; set; }
+        public event Action<CombatantId, SpellSO, bool> OnSpellVisualPlayed;
 
         private void Awake()
         {
@@ -319,6 +321,8 @@ namespace AAOH.AR
                 TriggeredImpact = false,
                 TargetId = target
             });
+
+            OnSpellVisualPlayed?.Invoke(caster, spell, didMiss);
         }
 
         public GameObject ResolveProjectilePrefab(SpellSO spell)
