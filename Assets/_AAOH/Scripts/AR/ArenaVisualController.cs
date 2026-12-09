@@ -53,6 +53,10 @@ namespace AAOH.AR
         private Vector3 _baseOpponentAnchorLocalPos;
         private bool _capturedBaseAnchors;
         private bool _isArPassthroughStage;
+        private bool _capturedSceneLighting;
+        private Color _baseAmbientSky;
+        private Color _baseAmbientEquator;
+        private Color _baseAmbientGround;
 
         private struct ActiveProjectileVfx
         {
@@ -78,6 +82,7 @@ namespace AAOH.AR
         private void Awake()
         {
             CaptureBaseAnchorPositions();
+            CaptureBaseSceneLighting();
             _surfacePropBlock = new MaterialPropertyBlock();
         }
 
@@ -85,6 +90,7 @@ namespace AAOH.AR
         {
             UnbindCombatManager();
             ClearSpawnedTerrain();
+            RestoreBaseSceneLighting();
         }
 
         private void Update()
@@ -193,6 +199,21 @@ namespace AAOH.AR
                     opponentRune.gameObject.SetActive(true);
                 }
             }
+
+            if (_spawnedTerrainInstance != null)
+            {
+                Transform skyDome = _spawnedTerrainInstance.transform.Find("NormalModeBackdropDome");
+                if (skyDome != null)
+                {
+                    bool showSky = !arPassthrough;
+                    if (skyDome.gameObject.activeSelf != showSky)
+                    {
+                        skyDome.gameObject.SetActive(showSky);
+                    }
+                }
+            }
+
+            ApplySceneLightingForTerrain(arPassthrough ? null : _currentTerrain);
         }
 
         public void ApplyTerrain(TerrainSO terrain)
@@ -498,6 +519,47 @@ namespace AAOH.AR
             }
 
             _capturedBaseAnchors = true;
+        }
+
+        private void CaptureBaseSceneLighting()
+        {
+            if (_capturedSceneLighting)
+            {
+                return;
+            }
+
+            _baseAmbientSky = RenderSettings.ambientSkyColor;
+            _baseAmbientEquator = RenderSettings.ambientEquatorColor;
+            _baseAmbientGround = RenderSettings.ambientGroundColor;
+            _capturedSceneLighting = true;
+        }
+
+        private void RestoreBaseSceneLighting()
+        {
+            if (!_capturedSceneLighting)
+            {
+                return;
+            }
+
+            RenderSettings.ambientSkyColor = _baseAmbientSky;
+            RenderSettings.ambientEquatorColor = _baseAmbientEquator;
+            RenderSettings.ambientGroundColor = _baseAmbientGround;
+        }
+
+        private void ApplySceneLightingForTerrain(TerrainSO terrain)
+        {
+            CaptureBaseSceneLighting();
+            if (terrain == null)
+            {
+                RestoreBaseSceneLighting();
+                return;
+            }
+
+            Color accent = terrain.AmbientColor;
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = Color.Lerp(_baseAmbientSky, accent, 0.36f);
+            RenderSettings.ambientEquatorColor = Color.Lerp(_baseAmbientEquator, accent, 0.30f);
+            RenderSettings.ambientGroundColor = Color.Lerp(_baseAmbientGround, accent * 0.45f, 0.35f);
         }
 
         private void ClearSpawnedTerrain()
