@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 using AAOH.Core;
 using AAOH.Data;
 using AAOH.UI;
@@ -64,10 +65,13 @@ namespace AAOH.Net
         public int CurrentRngDraws => _rng != null ? _rng.Draws : 0;
         public bool LocalRematchRequested => _localRematchRequested;
         public bool RemoteRematchRequested => _remoteRematchRequested;
+        public bool IsOnlineOperationInFlight { get; private set; }
+        public string CurrentJoinCode => _connection != null ? _connection.CurrentJoinCode : string.Empty;
         public string LastErrorMessage { get; private set; } = string.Empty;
 
         public event Action<string> OnErrorOrAbortNotice;
         public event Action OnRematchWaitingChanged;
+        public event Action<bool> OnOnlineBusyChanged;
 
         public void Initialize(
             BattleSessionController session,
@@ -111,6 +115,113 @@ namespace AAOH.Net
             }
 
             AbortAndCleanupSession("Disconnected (app backgrounded).", sendAbortToPeer: true, showNotice: true);
+        }
+
+        public async Task<bool> HostOnlineAsync()
+        {
+            if (_setupUI == null || _connection == null || IsOnlineOperationInFlight) return false;
+            MatchSetup pick = _setupUI.BuildMatchSetup();
+            if (pick == null)
+            {
+                NotifyError("Cannot start host: setup configuration missing.");
+                return false;
+            }
+
+            ResetAllState();
+            _localSetupPick = pick;
+            _isHost = true;
+            _hostGuild = pick.PlayerGuild;
+            _hostPath = pick.PlayerPath;
+            _activeTerrain = pick.Terrain;
+            _inLobbyOrConnecting = true;
+            LastErrorMessage = string.Empty;
+            SetOnlineBusy(true);
+
+            try
+            {
+                bool ok = await _connection.HostOnlineAsync();
+                if (this == null) return false;
+
+                if (!ok && _inLobbyOrConnecting && !_inMatchOnline)
+                {
+                    _inLobbyOrConnecting = false;
+                    string err = !string.IsNullOrWhiteSpace(_connection.StatusText) &&
+                                 !string.Equals(_connection.StatusText, "Cancelled", StringComparison.OrdinalIgnoreCase)
+                        ? _connection.StatusText
+                        : string.Empty;
+                    if (!string.IsNullOrEmpty(err))
+                    {
+                        NotifyError(err);
+                    }
+                }
+                return ok;
+            }
+            finally
+            {
+                SetOnlineBusy(false);
+            }
+        }
+
+        public async Task<bool> JoinOnlineAsync(string joinCode)
+        {
+            if (_setupUI == null || _connection == null || IsOnlineOperationInFlight) return false;
+
+            string normalized = UnityOnlineSessionService.NormalizeJoinCode(joinCode);
+            if (string.IsNullOrEmpty(normalized))
+            {
+                NotifyError("Please enter a valid session join code.");
+                return false;
+            }
+
+            MatchSetup pick = _setupUI.BuildMatchSetup();
+            if (pick == null)
+            {
+                NotifyError("Cannot join host: setup configuration missing.");
+                return false;
+            }
+
+            ResetAllState();
+            _localSetupPick = pick;
+            _isHost = false;
+            _guestGuild = pick.PlayerGuild;
+            _guestPath = pick.PlayerPath;
+            _inLobbyOrConnecting = true;
+            LastErrorMessage = string.Empty;
+            SetOnlineBusy(true);
+
+            try
+            {
+                bool ok = await _connection.JoinOnlineAsync(normalized);
+                if (this == null) return false;
+
+                if (!ok && _inLobbyOrConnecting && !_inMatchOnline)
+                {
+                    _inLobbyOrConnecting = false;
+                    string err = !string.IsNullOrWhiteSpace(_connection.StatusText) &&
+                                 !string.Equals(_connection.StatusText, "Cancelled", StringComparison.OrdinalIgnoreCase)
+                        ? _connection.StatusText
+                        : string.Empty;
+                    if (!string.IsNullOrEmpty(err))
+                    {
+                        NotifyError(err);
+                    }
+                }
+                return ok;
+            }
+            finally
+            {
+                SetOnlineBusy(false);
+            }
+        }
+
+        public void StartHostOnline() => _ = HostOnlineAsync();
+        public void StartJoinOnline(string joinCode) => _ = JoinOnlineAsync(joinCode);
+
+        private void SetOnlineBusy(bool busy)
+        {
+            if (IsOnlineOperationInFlight == busy) return;
+            IsOnlineOperationInFlight = busy;
+            OnOnlineBusyChanged?.Invoke(busy);
         }
 
         public bool HostLan(ushort port = NetConnection.DefaultLanPort)

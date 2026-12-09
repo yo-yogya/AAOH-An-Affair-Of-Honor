@@ -1,6 +1,9 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
+using Unity.Networking.Transport.Relay;
 using UnityEngine;
 
 namespace AAOH.Net
@@ -25,14 +28,25 @@ namespace AAOH.Net
         private float _flushDelayRemaining;
         private string _flushStatus;
 
+        private IOnlineSessionService _onlineService;
+        private IOnlineSessionHandle _onlineHandle;
+        private CancellationTokenSource _onlineCts;
+        private int _connectionGeneration;
+
         public bool IsHost => _nm != null && _nm.IsHost;
         public bool IsGuest => _nm != null && _nm.IsClient && !_nm.IsHost;
         public bool IsListening => _nm != null && _nm.IsListening;
+        public bool IsConnectedClient => _nm != null && _nm.IsConnectedClient;
         public bool IsPeerConnected => !_flushPending && IsListening && _hasRemotePeer;
+        public bool IsOnlineTransport { get; private set; }
+        public bool IsOnlineConnecting { get; private set; }
+        public int ConnectionGeneration => _connectionGeneration;
+        public string CurrentJoinCode { get; private set; } = string.Empty;
         public ulong RemoteClientId => _remoteClientId;
         public string StatusText { get; private set; } = "Offline";
 
         public event Action<string> OnStatusChanged;
+        public event Action<string> OnJoinCodeChanged;
         public event Action OnPeerConnected;
         public event Action<string> OnPeerDisconnected;
 
@@ -61,6 +75,159 @@ namespace AAOH.Net
         private void OnDestroy()
         {
             Disconnect();
+        }
+
+        public void SetOnlineSessionService(IOnlineSessionService service)
+        {
+            _onlineService = service;
+        }
+
+        private IOnlineSessionService ResolveOnlineService()
+        {
+            return _onlineService ?? (_onlineService = new UnityOnlineSessionService());
+        }
+
+        public async Task<bool> HostOnlineAsync()
+        {
+            Disconnect("Starting online session...");
+            int gen = _connectionGeneration;
+            var cts = new CancellationTokenSource();
+            _onlineCts = cts;
+            IsOnlineTransport = true;
+            IsOnlineConnecting = true;
+            SetJoinCode(string.Empty);
+            SetStatus("Signing in & creating Relay session...");
+
+            try
+            {
+                IOnlineSessionHandle handle = await ResolveOnlineService().CreateRelaySessionAsync(this, cts.Token);
+                if (this == null || cts.IsCancellationRequested || _onlineCts != cts || _connectionGeneration != gen)
+                {
+                    if (handle != null) await handle.LeaveOrDeleteAsync();
+                    return false;
+                }
+
+                AttachOnlineHandle(handle, gen);
+                IsOnlineConnecting = false;
+                string code = handle != null ? (handle.Code ?? string.Empty) : string.Empty;
+                SetJoinCode(code);
+                SetStatus(string.IsNullOrEmpty(code)
+                    ? "Hosting online Relay session. Waiting for opponent..."
+                    : $"Session Code: {code} • Waiting for opponent...");
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                if (this != null && _onlineCts == cts && _connectionGeneration == gen)
+                {
+                    Disconnect("Cancelled");
+                }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                string err = UnityOnlineSessionService.FormatErrorMessage(ex);
+                if (this != null && _connectionGeneration == gen)
+                {
+                    Disconnect(err);
+                }
+                return false;
+            }
+        }
+
+        public async Task<bool> JoinOnlineAsync(string joinCode)
+        {
+            string normalized = UnityOnlineSessionService.NormalizeJoinCode(joinCode);
+            if (string.IsNullOrEmpty(normalized))
+            {
+                SetStatus("Enter a valid session join code.");
+                return false;
+            }
+
+            Disconnect($"Joining online session {normalized}...");
+            int gen = _connectionGeneration;
+            var cts = new CancellationTokenSource();
+            _onlineCts = cts;
+            IsOnlineTransport = true;
+            IsOnlineConnecting = true;
+            SetJoinCode(normalized);
+            SetStatus($"Signing in & joining {normalized}...");
+
+            try
+            {
+                IOnlineSessionHandle handle = await ResolveOnlineService().JoinRelaySessionAsync(this, normalized, cts.Token);
+                if (this == null || cts.IsCancellationRequested || _onlineCts != cts || _connectionGeneration != gen)
+                {
+                    if (handle != null) await handle.LeaveOrDeleteAsync();
+                    return false;
+                }
+
+                AttachOnlineHandle(handle, gen);
+                IsOnlineConnecting = false;
+                SetStatus($"Connected to Relay session {normalized}.");
+                return true;
+            }
+            catch (OperationCanceledException)
+            {
+                if (this != null && _onlineCts == cts && _connectionGeneration == gen)
+                {
+                    Disconnect("Cancelled");
+                }
+                return false;
+            }
+            catch (Exception ex)
+            {
+                string err = UnityOnlineSessionService.FormatErrorMessage(ex);
+                if (this != null && _connectionGeneration == gen)
+                {
+                    Disconnect(err);
+                }
+                return false;
+            }
+        }
+
+        public bool BeginRelayEndpoint(int generation, bool isHost, RelayServerData relayServerData)
+        {
+            if (_connectionGeneration != generation || (_onlineCts != null && _onlineCts.IsCancellationRequested))
+            {
+                return false;
+            }
+
+            ShutdownNetworkManagerOnly();
+            EnsureNetworkManager(isHost ? "AAOH_OnlineHost" : "AAOH_OnlineGuest");
+
+            if (!Application.isMobilePlatform)
+            {
+                Application.runInBackground = true;
+            }
+
+            _utp.SetRelayServerData(relayServerData);
+            BindLifecycleCallbacks();
+
+            bool started = isHost ? _nm.StartHost() : _nm.StartClient();
+            if (!started)
+            {
+                ShutdownNetworkManagerOnly();
+                return false;
+            }
+
+            RegisterNamedHandlers();
+            return true;
+        }
+
+        public void HandleExternalSessionStop(int generation, string reason)
+        {
+            if (_connectionGeneration != generation || _shuttingDown || _flushPending)
+            {
+                return;
+            }
+
+            bool hadSessionOrConnecting = _hasRemotePeer || IsOnlineConnecting || _onlineHandle != null;
+            Disconnect(string.IsNullOrWhiteSpace(reason) ? "Online session ended." : reason);
+            if (hadSessionOrConnecting)
+            {
+                OnPeerDisconnected?.Invoke(StatusText);
+            }
         }
 
         public bool HostLan(ushort port = DefaultLanPort)
@@ -131,9 +298,37 @@ namespace AAOH.Net
 
         public void Disconnect(string status = "Disconnected")
         {
+            _connectionGeneration++;
             _flushPending = false;
             _flushDelayRemaining = 0f;
             _flushStatus = null;
+            IsOnlineConnecting = false;
+
+            if (_onlineCts != null)
+            {
+                CancellationTokenSource cts = _onlineCts;
+                _onlineCts = null;
+                try { cts.Cancel(); } catch { }
+                cts.Dispose();
+            }
+
+            IOnlineSessionHandle handleToRelease = _onlineHandle;
+            _onlineHandle = null;
+
+            ShutdownNetworkManagerOnly();
+
+            if (handleToRelease != null)
+            {
+                _ = handleToRelease.LeaveOrDeleteAsync();
+            }
+
+            IsOnlineTransport = false;
+            SetJoinCode(string.Empty);
+            SetStatus(status);
+        }
+
+        private void ShutdownNetworkManagerOnly()
+        {
             _shuttingDown = true;
             _hasRemotePeer = false;
             _remoteClientId = 0;
@@ -158,7 +353,23 @@ namespace AAOH.Net
             _utp = null;
             _handlersRegistered = false;
             _shuttingDown = false;
-            SetStatus(status);
+        }
+
+        private void AttachOnlineHandle(IOnlineSessionHandle handle, int generation)
+        {
+            _onlineHandle = handle;
+            if (_onlineHandle != null)
+            {
+                _onlineHandle.SessionEndedExternally += reason => HandleExternalSessionStop(generation, reason);
+            }
+        }
+
+        private void SetJoinCode(string code)
+        {
+            string normalized = code ?? string.Empty;
+            if (CurrentJoinCode == normalized) return;
+            CurrentJoinCode = normalized;
+            OnJoinCodeChanged?.Invoke(CurrentJoinCode);
         }
 
         // ------------------------------------------------------------------

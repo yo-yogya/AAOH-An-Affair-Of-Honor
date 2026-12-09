@@ -39,6 +39,11 @@ namespace AAOH.Net
         private GameObject _entryBtnGo;
         private GameObject _lobbyRoot;
         private TMP_Text _picksSummaryText;
+        private Button _hostOnlineBtn;
+        private TMP_InputField _hostedCodeDisplay;
+        private Button _copyCodeBtn;
+        private TMP_InputField _joinCodeInput;
+        private Button _joinOnlineBtn;
         private TMP_InputField _portInput;
         private TMP_InputField _ipInput;
         private TMP_Text _statusText;
@@ -70,11 +75,13 @@ namespace AAOH.Net
             if (_connection != null)
             {
                 _connection.OnStatusChanged += HandleStatusChanged;
+                _connection.OnJoinCodeChanged += RefreshJoinCodeDisplay;
             }
             if (_authority != null)
             {
                 _authority.OnErrorOrAbortNotice += ShowNotice;
                 _authority.OnRematchWaitingChanged += RefreshRematchWaiting;
+                _authority.OnOnlineBusyChanged += RefreshActionButtonsInteractable;
             }
             if (_setupUI != null)
             {
@@ -84,11 +91,16 @@ namespace AAOH.Net
 
         private void OnDestroy()
         {
-            if (_connection != null) _connection.OnStatusChanged -= HandleStatusChanged;
+            if (_connection != null)
+            {
+                _connection.OnStatusChanged -= HandleStatusChanged;
+                _connection.OnJoinCodeChanged -= RefreshJoinCodeDisplay;
+            }
             if (_authority != null)
             {
                 _authority.OnErrorOrAbortNotice -= ShowNotice;
                 _authority.OnRematchWaitingChanged -= RefreshRematchWaiting;
+                _authority.OnOnlineBusyChanged -= RefreshActionButtonsInteractable;
             }
             if (_setupUI != null) _setupUI.OnSetupSelectionChanged -= RefreshPicksSummary;
 
@@ -119,7 +131,9 @@ namespace AAOH.Net
             if (_lobbyRoot != null) _lobbyRoot.SetActive(true);
             HideNotice();
             RefreshPicksSummary();
-            HandleStatusChanged(_connection != null ? _connection.StatusText : "Ready for LAN 1v1 (Turn-Based)");
+            RefreshJoinCodeDisplay(_connection != null ? _connection.CurrentJoinCode : string.Empty);
+            RefreshActionButtonsInteractable(_authority != null && _authority.IsOnlineOperationInFlight);
+            HandleStatusChanged(_connection != null ? _connection.StatusText : "Ready for 1v1 Turn-Based");
         }
 
         public void CloseLobbyAndCancel()
@@ -195,6 +209,52 @@ namespace AAOH.Net
             string pName = pick.PlayerPath != null ? pick.PlayerPath.DisplayName : "-";
             string tName = pick.Terrain != null ? pick.Terrain.DisplayName : "Neutral Nexus";
             _picksSummaryText.text = $"Your Pick: {gName} • {pName}\nHost Arena: {tName}";
+        }
+
+        private void OnHostOnlineClicked()
+        {
+            HideNotice();
+            RefreshPicksSummary();
+            _authority?.StartHostOnline();
+        }
+
+        private void OnJoinOnlineClicked()
+        {
+            HideNotice();
+            RefreshPicksSummary();
+            string code = _joinCodeInput != null ? _joinCodeInput.text : string.Empty;
+            _authority?.StartJoinOnline(code);
+        }
+
+        private void OnCopyJoinCodeClicked()
+        {
+            string code = _connection != null ? _connection.CurrentJoinCode : string.Empty;
+            if (!string.IsNullOrEmpty(code))
+            {
+                GUIUtility.systemCopyBuffer = code;
+                HandleStatusChanged($"Copied Join Code: {code}");
+            }
+        }
+
+        private void RefreshJoinCodeDisplay(string code)
+        {
+            if (_hostedCodeDisplay != null)
+            {
+                _hostedCodeDisplay.text = string.IsNullOrEmpty(code) ? string.Empty : code;
+            }
+            if (_copyCodeBtn != null)
+            {
+                _copyCodeBtn.interactable = !string.IsNullOrEmpty(code);
+            }
+        }
+
+        private void RefreshActionButtonsInteractable(bool busy)
+        {
+            bool enabled = !busy;
+            if (_hostOnlineBtn != null) _hostOnlineBtn.interactable = enabled;
+            if (_joinOnlineBtn != null) _joinOnlineBtn.interactable = enabled;
+            if (_hostLanBtn != null) _hostLanBtn.interactable = enabled;
+            if (_joinLanBtn != null) _joinLanBtn.interactable = enabled;
         }
 
         private void OnHostLanClicked()
@@ -285,54 +345,86 @@ namespace AAOH.Net
             Stretch(backdropRt, 0f, 0f, 1f, 1f);
 
             GameObject card = CreatePanel("NetLobbyCard", backdropRt, DarkPanelBg, out RectTransform cardRt);
-            Stretch(cardRt, 0.16f, 0.14f, 0.84f, 0.86f);
+            Stretch(cardRt, 0.14f, 0.08f, 0.86f, 0.92f);
             var cardVlg = card.AddComponent<VerticalLayoutGroup>();
-            cardVlg.padding = new RectOffset(28, 28, 24, 24);
-            cardVlg.spacing = 14f;
+            cardVlg.padding = new RectOffset(28, 28, 18, 18);
+            cardVlg.spacing = 10f;
             cardVlg.childControlWidth = true;
             cardVlg.childControlHeight = false;
             cardVlg.childForceExpandWidth = true;
 
-            GameObject headerRow = CreateHorizontalRow("HeaderRow", cardRt, 54f, 12f);
-            TMP_Text title = CreateText("LobbyTitle", headerRow.transform, "LAN MULTIPLAYER (TURN-BASED)", 28f, FontStyles.Bold, GoldAccent, TextAlignmentOptions.Left);
+            GameObject headerRow = CreateHorizontalRow("HeaderRow", cardRt, 48f, 12f);
+            TMP_Text title = CreateText("LobbyTitle", headerRow.transform, "MULTIPLAYER (1v1 TURN-BASED)", 26f, FontStyles.Bold, GoldAccent, TextAlignmentOptions.Left);
             title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            title.GetComponent<LayoutElement>().preferredHeight = 48f;
-            Button closeBtn = CreateButton("LobbyCloseBtn", headerRow.transform, "CANCEL", SlateBtn, 20f, out GameObject closeGo);
-            SetFixedSize(closeGo, 150f, 48f);
+            title.GetComponent<LayoutElement>().preferredHeight = 44f;
+            Button closeBtn = CreateButton("LobbyCloseBtn", headerRow.transform, "CANCEL", SlateBtn, 18f, out GameObject closeGo);
+            SetFixedSize(closeGo, 140f, 44f);
             closeBtn.onClick.AddListener(CloseLobbyAndCancel);
 
-            _picksSummaryText = CreateText("PicksSummaryText", cardRt, "Select Guild & Path on Setup screen first.", 22f, FontStyles.Normal, Color.white, TextAlignmentOptions.Center);
-            _picksSummaryText.gameObject.AddComponent<LayoutElement>().preferredHeight = 64f;
+            _picksSummaryText = CreateText("PicksSummaryText", cardRt, "Select Guild & Path on Setup screen first.", 19f, FontStyles.Normal, Color.white, TextAlignmentOptions.Center);
+            _picksSummaryText.gameObject.AddComponent<LayoutElement>().preferredHeight = 46f;
 
-            // LAN Host row
-            GameObject hostRow = CreateHorizontalRow("HostLanRow", cardRt, 64f, 12f);
-            _hostLanBtn = CreateButton("HostLanBtn", hostRow.transform, "HOST LAN", EmeraldBtn, 22f, out GameObject hostBtnGo);
+            // ONLINE (Relay Join Code) Section
+            TMP_Text onlineHdr = CreateText("OnlineSectionLabel", cardRt, "ONLINE (RELAY JOIN CODE)", 16f, FontStyles.Bold, GoldAccent, TextAlignmentOptions.Left);
+            onlineHdr.gameObject.AddComponent<LayoutElement>().preferredHeight = 24f;
+
+            GameObject onlineHostRow = CreateHorizontalRow("HostOnlineRow", cardRt, 54f, 10f);
+            _hostOnlineBtn = CreateButton("HostOnlineBtn", onlineHostRow.transform, "HOST ONLINE", EmeraldBtn, 20f, out GameObject hostOnlineGo);
+            hostOnlineGo.AddComponent<LayoutElement>().flexibleWidth = 1.1f;
+            hostOnlineGo.GetComponent<LayoutElement>().preferredHeight = 52f;
+            _hostOnlineBtn.onClick.AddListener(OnHostOnlineClicked);
+
+            _hostedCodeDisplay = CreateInput("HostedJoinCodeDisplay", onlineHostRow.transform, "Session Code", 52f);
+            _hostedCodeDisplay.readOnly = true;
+            _hostedCodeDisplay.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.0f;
+            _hostedCodeDisplay.gameObject.GetComponent<LayoutElement>().preferredHeight = 52f;
+
+            _copyCodeBtn = CreateButton("CopyJoinCodeBtn", onlineHostRow.transform, "COPY", SlateBtn, 18f, out GameObject copyGo);
+            SetFixedSize(copyGo, 110f, 52f);
+            _copyCodeBtn.interactable = false;
+            _copyCodeBtn.onClick.AddListener(OnCopyJoinCodeClicked);
+
+            GameObject onlineJoinRow = CreateHorizontalRow("JoinOnlineRow", cardRt, 54f, 10f);
+            _joinCodeInput = CreateInput("JoinCodeInput", onlineJoinRow.transform, "Enter Join Code", 52f);
+            _joinCodeInput.characterLimit = 16;
+            _joinCodeInput.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.4f;
+            _joinCodeInput.gameObject.GetComponent<LayoutElement>().preferredHeight = 52f;
+
+            _joinOnlineBtn = CreateButton("JoinOnlineBtn", onlineJoinRow.transform, "JOIN ONLINE", TealBtn, 20f, out GameObject joinOnlineGo);
+            SetFixedSize(joinOnlineGo, 210f, 52f);
+            _joinOnlineBtn.onClick.AddListener(OnJoinOnlineClicked);
+
+            // LAN (Direct Wi-Fi) Section
+            TMP_Text lanHdr = CreateText("LanSectionLabel", cardRt, "LAN (DIRECT WI-FI)", 16f, FontStyles.Bold, GoldAccent, TextAlignmentOptions.Left);
+            lanHdr.gameObject.AddComponent<LayoutElement>().preferredHeight = 24f;
+
+            GameObject hostRow = CreateHorizontalRow("HostLanRow", cardRt, 54f, 10f);
+            _hostLanBtn = CreateButton("HostLanBtn", hostRow.transform, "HOST LAN", EmeraldBtn, 20f, out GameObject hostBtnGo);
             hostBtnGo.AddComponent<LayoutElement>().flexibleWidth = 1.4f;
-            hostBtnGo.GetComponent<LayoutElement>().preferredHeight = 58f;
+            hostBtnGo.GetComponent<LayoutElement>().preferredHeight = 52f;
             _hostLanBtn.onClick.AddListener(OnHostLanClicked);
 
-            _portInput = CreateInput("PortInput", hostRow.transform, "7777", 58f);
+            _portInput = CreateInput("PortInput", hostRow.transform, "7777", 52f);
             _portInput.text = NetConnection.DefaultLanPort.ToString();
             _portInput.contentType = TMP_InputField.ContentType.IntegerNumber;
-            SetFixedSize(_portInput.gameObject, 150f, 58f);
+            SetFixedSize(_portInput.gameObject, 150f, 52f);
 
-            // LAN Join row
-            GameObject joinRow = CreateHorizontalRow("JoinLanRow", cardRt, 64f, 12f);
-            _ipInput = CreateInput("IpInput", joinRow.transform, "127.0.0.1", 58f);
+            GameObject joinRow = CreateHorizontalRow("JoinLanRow", cardRt, 54f, 10f);
+            _ipInput = CreateInput("IpInput", joinRow.transform, "127.0.0.1", 52f);
             _ipInput.text = "127.0.0.1";
             _ipInput.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.4f;
-            _ipInput.gameObject.GetComponent<LayoutElement>().preferredHeight = 58f;
+            _ipInput.gameObject.GetComponent<LayoutElement>().preferredHeight = 52f;
 
-            _joinLanBtn = CreateButton("JoinLanBtn", joinRow.transform, "JOIN LAN", TealBtn, 22f, out GameObject joinBtnGo);
-            SetFixedSize(joinBtnGo, 210f, 58f);
+            _joinLanBtn = CreateButton("JoinLanBtn", joinRow.transform, "JOIN LAN", TealBtn, 20f, out GameObject joinBtnGo);
+            SetFixedSize(joinBtnGo, 210f, 52f);
             _joinLanBtn.onClick.AddListener(OnJoinLanClicked);
 
             // Status footer
-            _statusText = CreateText("StatusText", cardRt, "Ready for LAN 1v1 (Turn-Based)", 20f, FontStyles.Normal, GoldAccent, TextAlignmentOptions.Center);
-            _statusText.gameObject.AddComponent<LayoutElement>().preferredHeight = 58f;
+            _statusText = CreateText("StatusText", cardRt, "Ready for 1v1 Turn-Based", 18f, FontStyles.Normal, GoldAccent, TextAlignmentOptions.Center);
+            _statusText.gameObject.AddComponent<LayoutElement>().preferredHeight = 48f;
 
-            _cancelBtn = CreateButton("LobbyCancelBtn", cardRt, "DISCONNECT / BACK", AmberBtn, 20f, out GameObject cancelGo);
-            cancelGo.AddComponent<LayoutElement>().preferredHeight = 54f;
+            _cancelBtn = CreateButton("LobbyCancelBtn", cardRt, "DISCONNECT / BACK", AmberBtn, 19f, out GameObject cancelGo);
+            cancelGo.AddComponent<LayoutElement>().preferredHeight = 48f;
             _cancelBtn.onClick.AddListener(CloseLobbyAndCancel);
 
             _lobbyRoot.SetActive(false);
