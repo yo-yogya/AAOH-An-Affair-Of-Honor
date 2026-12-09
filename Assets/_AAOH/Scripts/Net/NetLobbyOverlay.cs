@@ -551,7 +551,8 @@ namespace AAOH.Net
 
         private TMP_InputField CreateInput(string name, Transform parent, string placeholderText, float height)
         {
-            var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(TMP_InputField));
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.SetActive(false);
             go.transform.SetParent(parent, false);
             var img = go.GetComponent<Image>();
             img.sprite = _whiteSprite;
@@ -569,13 +570,14 @@ namespace AAOH.Net
             Stretch(val.rectTransform, 0f, 0f, 1f, 1f);
             val.enableAutoSizing = false;
 
-            var input = go.GetComponent<TMP_InputField>();
+            var input = go.AddComponent<TMP_InputField>();
             input.targetGraphic = img;
             input.textViewport = areaRt;
             input.textComponent = val;
             input.placeholder = ph;
             if (_font != null) input.fontAsset = _font;
             input.pointSize = 20f;
+            go.SetActive(true);
             return input;
         }
 

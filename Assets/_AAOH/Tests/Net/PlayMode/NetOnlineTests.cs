@@ -669,5 +669,90 @@ namespace AAOH.Tests.Net.PlayMode
             Assert.IsNull(peer.Session.MatchAuthority);
             Assert.IsTrue(peer.Session.CombatManager.IsMatchActive);
         }
+
+        [UnityTest]
+        public IEnumerator OnlineLobbyInputsAndActiveMatchRematchGuard_BehaveSafely()
+        {
+            PeerRig host = CreatePeerRig("InputGuardHost", attachOverlay: true);
+            PeerRig guest = CreatePeerRig("InputGuardGuest", attachOverlay: false);
+            yield return null;
+
+            // Verify TMP_InputFields have valid viewport, textComponent, placeholder, targetGraphic, and fontAsset
+            host.Overlay.OpenLobby();
+            yield return null;
+
+            string[] inputNames = { "HostedJoinCodeDisplay", "JoinCodeInput", "IpInput", "PortInput" };
+            for (int i = 0; i < inputNames.Length; i++)
+            {
+                GameObject inputGo = GameObject.Find(inputNames[i]);
+                Assert.IsNotNull(inputGo, $"Expected TMP_InputField GameObject '{inputNames[i]}'.");
+                TMP_InputField field = inputGo.GetComponent<TMP_InputField>();
+                Assert.IsNotNull(field, $"Missing TMP_InputField on '{inputNames[i]}'.");
+                Assert.IsNotNull(field.targetGraphic, $"Missing targetGraphic on '{inputNames[i]}'.");
+                Assert.IsNotNull(field.textViewport, $"Missing textViewport on '{inputNames[i]}'.");
+                Assert.IsNotNull(field.textComponent, $"Missing textComponent on '{inputNames[i]}'.");
+                Assert.IsNotNull(field.placeholder, $"Missing placeholder on '{inputNames[i]}'.");
+                if (TMP_Settings.defaultFontAsset != null)
+                {
+                    Assert.IsNotNull(field.fontAsset, $"Missing fontAsset on '{inputNames[i]}'.");
+                }
+            }
+
+            Button closeBtn = GameObject.Find("LobbyCloseBtn")?.GetComponent<Button>();
+            Assert.IsNotNull(closeBtn);
+            closeBtn.onClick.Invoke();
+            yield return null;
+
+            // Start an active 1v1 online match via LoopbackOnlineSessionService
+            var sharedBackend = new LoopbackOnlineSessionService(NextPort(), "GUARD1");
+            host.Connection.SetOnlineSessionService(sharedBackend);
+            guest.Connection.SetOnlineSessionService(sharedBackend);
+            host.SetupUI.CycleGuild(3);
+            guest.SetupUI.CycleGuild(4);
+
+            Task<bool> hostTask = host.Authority.HostOnlineAsync();
+            float dlHost = Time.realtimeSinceStartup + 4f;
+            while (!hostTask.IsCompleted && Time.realtimeSinceStartup < dlHost)
+            {
+                yield return null;
+            }
+            Assert.IsTrue(hostTask.IsCompleted && hostTask.Result);
+
+            Task<bool> guestTask = guest.Authority.JoinOnlineAsync("GUARD1");
+            float dlMatch = Time.realtimeSinceStartup + 5f;
+            while ((!host.Authority.IsOnlineActive || !guest.Authority.IsOnlineActive) &&
+                   Time.realtimeSinceStartup < dlMatch)
+            {
+                yield return null;
+            }
+            Assert.IsTrue(guestTask.IsCompleted && guestTask.Result);
+            Assert.IsTrue(host.Session.CombatManager.IsMatchActive);
+            Assert.IsTrue(guest.Session.CombatManager.IsMatchActive);
+
+            // Calling RestartLastMatch mid-duel must NOT request rematch or show "Waiting for opponent..."
+            host.Session.RestartLastMatch();
+            yield return null;
+            yield return null;
+            Assert.IsFalse(host.Authority.LocalRematchRequested);
+            Assert.IsFalse(guest.Authority.RemoteRematchRequested);
+            Assert.IsNull(GameObject.Find("NetRematchWaitingPanel"));
+            Assert.IsTrue(host.Session.CombatManager.IsMatchActive);
+
+            // Calling ReturnToSetup mid-duel must leave cleanly and restore setup/AI
+            host.Session.ReturnToSetup();
+            float dlLeave = Time.realtimeSinceStartup + 4f;
+            while ((host.Authority.IsOnlineSessionOpen ||
+                    guest.Authority.IsOnlineSessionOpen ||
+                    host.Connection.IsListening ||
+                    guest.Connection.IsListening) &&
+                   Time.realtimeSinceStartup < dlLeave)
+            {
+                yield return null;
+            }
+            Assert.IsFalse(host.Authority.IsOnlineActive);
+            Assert.IsFalse(guest.Authority.IsOnlineActive);
+            Assert.IsNull(host.Session.MatchAuthority);
+            Assert.IsNull(guest.Session.MatchAuthority);
+        }
     }
 }

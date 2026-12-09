@@ -358,6 +358,7 @@ namespace AAOH.Net
         public void RequestRematch()
         {
             if (!_inMatchOnline) return;
+            if (_session != null && _session.CombatManager != null && _session.CombatManager.IsMatchActive) return;
 
             _localRematchRequested = true;
             _connection?.SendRematch(new RematchMessage { MatchId = _matchId });
@@ -862,6 +863,7 @@ namespace AAOH.Net
         private void HandleRematch(ulong _, RematchMessage msg)
         {
             if (!_inMatchOnline || msg.MatchId != _matchId) return;
+            if (_session != null && _session.CombatManager != null && _session.CombatManager.IsMatchActive) return;
 
             _remoteRematchRequested = true;
             if (_isHost && _localRematchRequested)
