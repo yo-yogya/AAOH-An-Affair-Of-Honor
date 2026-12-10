@@ -36,7 +36,9 @@ namespace AAOH.Tests.PlayMode
             _sceneToUnloadName = null;
             GuildColorThemes.ClearCurrentOpponentGuild();
             AAOHPlayerPreferences.ResetAllPreferences();
+            AAOHSceneLaunchArgs.IsSingleplayerSession = false;
             AAOHSceneLaunchArgs.OpenMultiplayerLobbyOnBattleLoad = false;
+            AAOHMainMenuMusicPlayer.ShutdownImmediate();
         }
 
         [TearDown]
@@ -45,7 +47,9 @@ namespace AAOH.Tests.PlayMode
             Time.timeScale = _savedTimeScale;
             GuildColorThemes.ClearCurrentOpponentGuild();
             AAOHPlayerPreferences.ResetAllPreferences();
+            AAOHSceneLaunchArgs.IsSingleplayerSession = false;
             AAOHSceneLaunchArgs.OpenMultiplayerLobbyOnBattleLoad = false;
+            AAOHMainMenuMusicPlayer.ShutdownImmediate();
             GameObject netRoot = GameObject.Find("AAOH_NetRoot");
             if (netRoot != null)
             {
@@ -877,18 +881,34 @@ namespace AAOH.Tests.PlayMode
             StringAssert.Contains("Aqua", homeBadgeTxt.text);
             StringAssert.Contains("Balanced", homeBadgeTxt.text);
 
-            // Verify BGM started cleanly
-            bool foundBgmPlaying = false;
-            AudioSource[] sources = menuCtrl.GetComponents<AudioSource>();
-            for (int i = 0; i < sources.Length; i++)
-            {
-                if (sources[i].clip != null && sources[i].clip.name == "BGM_MainMenuTheme")
-                {
-                    foundBgmPlaying = true;
-                    break;
-                }
-            }
-            Assert.IsTrue(foundBgmPlaying, "Main Menu BGM AudioSource should bind BGM_MainMenuTheme.");
+            var heroSr = GameObject.Find("MenuHeroWizard")?.GetComponent<SpriteRenderer>();
+            Assert.IsNotNull(heroSr, "MenuHeroWizard must exist on AAOH_MainMenu.");
+            Assert.AreEqual("Wizard_AQUA", heroSr.sprite != null ? heroSr.sprite.name : string.Empty);
+            Assert.GreaterOrEqual(heroSr.transform.localScale.x, 1.25f, "Hero Wizard should be prominently scaled in center frame.");
+            Assert.AreEqual(heroSr.transform.localScale.x, heroSr.transform.localScale.y, 0.0001f,
+                "Hero Wizard sprite must not squash/wobble vertically.");
+            var heroVfx = heroSr.GetComponent<AAOHMainMenuHeroVfx>();
+            Assert.IsNotNull(heroVfx, "MenuHeroWizard must carry AAOHMainMenuHeroVfx.");
+
+            // Verify menu buttons have AAOHButtonSfxHook bound across dock & modals
+            var singleBtn = GameObject.Find("BtnSingleplayer")?.GetComponent<Button>();
+            var optionsBtn = GameObject.Find("BtnOptions")?.GetComponent<Button>();
+            Assert.IsNotNull(singleBtn);
+            Assert.IsNotNull(optionsBtn);
+            Assert.IsNotNull(singleBtn.GetComponent<AAOHButtonSfxHook>());
+            Assert.AreEqual(MenuSfxKind.Confirm, singleBtn.GetComponent<AAOHButtonSfxHook>().Kind);
+            Assert.AreEqual(MenuSfxKind.Select, optionsBtn.GetComponent<AAOHButtonSfxHook>().Kind);
+
+            // Verify persistent menu BGM started cleanly
+            Assert.IsNotNull(AAOHMainMenuMusicPlayer.Instance, "Persistent AAOHMainMenuMusicPlayer should be active.");
+            Assert.IsTrue(AAOHMainMenuMusicPlayer.Instance.IsPlayingMenuMusic,
+                "Main Menu theme music must be actively playing.");
+            Assert.IsNotNull(menuCtrl.MusicSource?.clip);
+            Assert.AreEqual("BGM_MainMenuTheme", menuCtrl.MusicSource.clip.name);
+
+            yield return null;
+            Assert.AreEqual(heroSr.transform.localScale.x, heroSr.transform.localScale.y, 0.0001f,
+                "Hero Wizard localScale.y must stay locked across frames (zero vertical wobble).");
 
             // Test Options modal live updates AAOHPlayerPreferences
             menuCtrl.SetOptionsOpen(true, playSound: false);
@@ -912,8 +932,17 @@ namespace AAOH.Tests.PlayMode
             Assert.IsFalse(menuCtrl.IsCharacterBuildOpen);
             Assert.AreEqual("MAGMA", AAOHPlayerPreferences.GetSelectedGuildId());
             Assert.AreEqual(CombatPathType.Aggressive, AAOHPlayerPreferences.GetSelectedPath());
+            Assert.AreEqual("Wizard_MAGMA", heroSr.sprite != null ? heroSr.sprite.name : string.Empty,
+                "3D Courtyard Hero Wizard must swap live to Wizard_MAGMA when Character Build changes.");
+            ParticleSystem[] heroPs = heroSr.GetComponentsInChildren<ParticleSystem>(true);
+            Assert.GreaterOrEqual(heroPs.Length, 3);
+            for (int i = 0; i < heroPs.Length; i++)
+            {
+                Assert.IsTrue(heroPs[i].isPlaying, $"Hero elemental emitter {heroPs[i].name} should play after switching guild.");
+            }
 
-            // Enter Singleplayer -> AAOH_Battle must apply Magma + Aggressive and default Volcanic Ruins terrain
+            // Enter Singleplayer -> AAOH_Battle must apply Magma + Aggressive, Volcanic Ruins,
+            // hide top-right Multiplayer button, wire menu SFX, and compute non-overlapping scroll height
             _sceneToUnloadName = "AAOH_Battle";
             menuCtrl.OpenSingleplayer();
             float deadline = Time.realtimeSinceStartup + 10f;
@@ -925,13 +954,38 @@ namespace AAOH.Tests.PlayMode
             yield return null;
 
             Assert.AreEqual("AAOH_Battle", SceneManager.GetActiveScene().name);
+            Assert.IsTrue(AAOHMainMenuMusicPlayer.Instance != null && AAOHMainMenuMusicPlayer.Instance.IsPlayingMenuMusic,
+                "Main Menu song must continue playing seamlessly across Singleplayer setup until battle starts.");
+            GameObject mpEntryBtn = GameObject.Find("NetMultiplayerEntryBtn");
+            Assert.IsTrue(mpEntryBtn == null || !mpEntryBtn.activeInHierarchy,
+                "Singleplayer flow must NOT show the top-right MULTIPLAYER button.");
+
             var setupUi = Object.FindAnyObjectByType<PreBattleSetupUI>(FindObjectsInactive.Include);
+            var bridge = Object.FindAnyObjectByType<AAOHSetupFantasyBridge>(FindObjectsInactive.Include);
             Assert.IsNotNull(setupUi);
+            Assert.IsNotNull(bridge);
             MatchSetup matchSetup = setupUi.BuildMatchSetup();
             Assert.IsNotNull(matchSetup);
             Assert.AreEqual("MAGMA", matchSetup.PlayerGuild.GuildId);
             Assert.AreEqual(CombatPathType.Aggressive, matchSetup.PlayerPath.PathType);
             Assert.AreEqual("VOLCANIC_RUINS", matchSetup.Terrain.TerrainId);
+
+            bridge.SetInspectorExpanded(true);
+            Canvas.ForceUpdateCanvases();
+            var startBattleBtn = GameObject.Find("StartBattleButton")?.GetComponent<Button>();
+            var closeSettingsBtn = GameObject.Find("CloseSettingsButton")?.GetComponent<Button>();
+            Assert.IsNotNull(startBattleBtn?.GetComponent<AAOHButtonSfxHook>());
+            Assert.IsNotNull(closeSettingsBtn?.GetComponent<AAOHButtonSfxHook>());
+            var modalScroll = GameObject.Find("ModalScrollBody")?.GetComponent<ScrollRect>();
+            Assert.IsNotNull(modalScroll);
+            Assert.Greater(modalScroll.content.rect.height, modalScroll.viewport.rect.height,
+                "Arena & Match Settings ScrollRect content must cleanly exceed viewport height when scrollable.");
+
+            // Starting battle must smoothly hand off audio (stop menu music as combat music begins)
+            startBattleBtn.onClick.Invoke();
+            yield return null;
+            Assert.IsFalse(AAOHMainMenuMusicPlayer.Instance != null && AAOHMainMenuMusicPlayer.Instance.IsPlayingMenuMusic,
+                "Main Menu song must stop once battle begins.");
         }
 
         [UnityTest]
@@ -963,6 +1017,8 @@ namespace AAOH.Tests.PlayMode
             yield return null;
 
             Assert.AreEqual("AAOH_Battle", SceneManager.GetActiveScene().name);
+            Assert.IsTrue(AAOHMainMenuMusicPlayer.Instance != null && AAOHMainMenuMusicPlayer.Instance.IsPlayingMenuMusic,
+                "Main Menu song must continue playing smoothly into Multiplayer lobby until battle starts.");
             GameObject lobbyBackdrop = GameObject.Find("NetLobbyModalBackdrop");
             Assert.IsNotNull(lobbyBackdrop, "NetLobbyModalBackdrop should exist and be open after clicking Multiplayer.");
             Assert.IsTrue(lobbyBackdrop.activeInHierarchy, "Multiplayer from Main Menu must open NetLobbyOverlay immediately.");

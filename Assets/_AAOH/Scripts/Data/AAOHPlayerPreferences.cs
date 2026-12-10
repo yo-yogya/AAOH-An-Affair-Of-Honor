@@ -185,6 +185,7 @@ namespace AAOH.Data
     public static class AAOHSceneLaunchArgs
     {
         public static bool OpenMultiplayerLobbyOnBattleLoad { get; set; }
+        public static bool IsSingleplayerSession { get; set; }
 
         public static bool ConsumeOpenMultiplayerLobby()
         {

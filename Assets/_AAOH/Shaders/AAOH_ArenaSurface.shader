@@ -23,6 +23,9 @@ Shader "AAOH/ArenaSurface"
 
         _AmbientBoost ("Ambient Fill Lift", Range(0, 0.6)) = 0.05
 
+        [NoScaleOffset] _BumpMap ("Normal Map (Base UV)", 2D) = "bump" {}
+        _BumpScale ("Normal Bump Scale", Range(0, 2.5)) = 0.0
+
         _ShockwaveColor ("Floor Shockwave Color", Color) = (1, 0.6, 0.2, 1)
         _ShockwaveSpeed ("Floor Shockwave Speed", Range(0, 4)) = 0.0
         _ShockwaveStrength ("Floor Shockwave Strength", Range(0, 3)) = 0.0
@@ -75,6 +78,8 @@ Shader "AAOH/ArenaSurface"
             SAMPLER(sampler_BaseMap);
             TEXTURE2D(_EmitMap);
             SAMPLER(sampler_EmitMap);
+            TEXTURE2D(_BumpMap);
+            SAMPLER(sampler_BumpMap);
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -94,10 +99,34 @@ Shader "AAOH/ArenaSurface"
                 half   _RimPower;
                 half   _RimStrength;
                 half   _AmbientBoost;
+                half   _BumpScale;
                 half4  _ShockwaveColor;
                 half   _ShockwaveSpeed;
                 half   _ShockwaveStrength;
             CBUFFER_END
+
+            half3 PerturbNormalCotangent(half3 N, float3 posWS, float2 uv, half3 tangentNormal)
+            {
+                float3 dp1 = ddx(posWS);
+                float3 dp2 = ddy(posWS);
+                float2 duv1 = ddx(uv);
+                float2 duv2 = ddy(uv);
+
+                float3 dp2perp = cross(dp2, N);
+                float3 dp1perp = cross(N, dp1);
+                float3 T = dp2perp * duv1.x + dp1perp * duv2.x;
+                float3 B = dp2perp * duv1.y + dp1perp * duv2.y;
+
+                float maxSq = max(dot(T, T), dot(B, B));
+                if (maxSq < 1e-7)
+                {
+                    return N;
+                }
+
+                float invMax = rsqrt(maxSq);
+                float3x3 TBN = float3x3(T * invMax, B * invMax, N);
+                return normalize(mul(tangentNormal, TBN));
+            }
 
             half SmoothOrganicNoise(float2 p)
             {
@@ -138,6 +167,11 @@ Shader "AAOH/ArenaSurface"
                 albedo *= (1.0 + micro * _DetailStrength);
 
                 half3 N = normalize(input.normalWS);
+                if (_BumpScale > 0.001h)
+                {
+                    half3 tangentNormal = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
+                    N = PerturbNormalCotangent(N, input.positionWS, input.uv, tangentNormal);
+                }
                 half3 V = normalize(GetWorldSpaceViewDir(input.positionWS));
 
                 Light mainLight = GetMainLight();

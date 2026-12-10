@@ -106,8 +106,8 @@ namespace AAOH.UI
             // 3. Options Modal
             if (optionsModalRect != null)
             {
-                float ow = portrait ? Mathf.Clamp(sz.x * 0.90f, 520f, 820f) : Mathf.Clamp(sz.x * 0.62f, 680f, 880f);
-                float oh = portrait ? Mathf.Clamp(sz.y * 0.56f, 540f, 780f) : Mathf.Clamp(sz.y * 0.72f, 480f, 640f);
+                float ow = portrait ? Mathf.Clamp(sz.x * 0.90f, 520f, 840f) : Mathf.Clamp(sz.x * 0.64f, 700f, 900f);
+                float oh = portrait ? Mathf.Clamp(sz.y * 0.58f, 560f, 780f) : Mathf.Clamp(sz.y * 0.78f, 556f, 650f);
                 optionsModalRect.sizeDelta = new Vector2(ow, oh);
             }
 

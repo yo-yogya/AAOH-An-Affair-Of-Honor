@@ -1,6 +1,7 @@
 using System.IO;
 using AAOH.Core;
 using AAOH.Data;
+using AAOH.Presentation;
 using AAOH.UI;
 using NUnit.Framework;
 using UnityEditor;
@@ -70,31 +71,85 @@ namespace AAOH.Tests.Editor
             AudioClip bgm = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/Music/BGM_MainMenuTheme.wav");
             AudioClip selectSfx = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuSelect.wav");
             AudioClip confirmSfx = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuConfirm.wav");
+            AudioClip backSfx = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuBack.wav");
             Assert.IsNotNull(bgm, "Main Menu legendary theme WAV must exist.");
             Assert.AreEqual(2, bgm.channels, "Main Menu theme should be stereo.");
             Assert.AreEqual(44100, bgm.frequency, "Main Menu theme should be 44100 Hz.");
             Assert.Greater(bgm.length, 5f, "Main Menu theme should be a substantial loop.");
             Assert.IsNotNull(selectSfx);
             Assert.IsNotNull(confirmSfx);
+            Assert.IsNotNull(backSfx);
+            Assert.AreEqual(2, backSfx.channels);
+            Assert.AreEqual(44100, backSfx.frequency);
+
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_AAOH/UI/Sprites/UI_BtnRoyalPrimary.png"));
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_AAOH/UI/Sprites/UI_BtnRoyalSecondary.png"));
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_AAOH/UI/Sprites/UI_BtnRoyalSlate.png"));
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_AAOH/UI/Sprites/UI_TitleCrestBanner.png"));
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_AAOH/UI/Sprites/UI_Icon_Swords.png"));
+            Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_AAOH/UI/Sprites/UI_Icon_CrownDual.png"));
+
+            Texture2D hdMarble = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_AshlarMarble_HD.png");
+            Texture2D hdMarbleNorm = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_AshlarMarble_Normal_HD.png");
+            Texture2D hdBronze = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_VerdigrisBronze_HD.png");
+            Texture2D hdMosaic = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_PlazaMosaic_HD.png");
+            Texture2D hdCrest = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_AAOHCrest_HD.png");
+            Assert.IsNotNull(hdMarble);
+            Assert.IsNotNull(hdMarbleNorm);
+            Assert.IsNotNull(hdBronze);
+            Assert.IsNotNull(hdMosaic);
+            Assert.IsNotNull(hdCrest);
+            Assert.GreaterOrEqual(hdMarble.width, 1024);
+            Assert.GreaterOrEqual(hdMarbleNorm.width, 1024);
+            Assert.GreaterOrEqual(hdBronze.width, 1024);
+            Assert.GreaterOrEqual(hdMosaic.width, 1024);
+            Assert.GreaterOrEqual(hdCrest.width, 1024);
 
             Scene scene = EditorSceneManager.OpenScene(menuScenePath, OpenSceneMode.Additive);
             try
             {
                 AAOHMainMenuController controller = null;
                 AAOHMainMenuResponsiveLayout responsive = null;
+                AAOHMenuSfxController menuSfx = null;
+                SpriteRenderer heroSr = null;
                 GameObject[] roots = scene.GetRootGameObjects();
                 for (int i = 0; i < roots.Length; i++)
                 {
                     if (controller == null) controller = roots[i].GetComponentInChildren<AAOHMainMenuController>(true);
                     if (responsive == null) responsive = roots[i].GetComponentInChildren<AAOHMainMenuResponsiveLayout>(true);
+                    if (menuSfx == null) menuSfx = roots[i].GetComponentInChildren<AAOHMenuSfxController>(true);
+                    if (heroSr == null && roots[i].name == "MenuHeroWizard") heroSr = roots[i].GetComponent<SpriteRenderer>();
                 }
 
                 Assert.IsNotNull(controller, "AAOH_MainMenu.unity must include AAOHMainMenuController.");
                 Assert.IsNotNull(responsive, "AAOH_MainMenu.unity must include AAOHMainMenuResponsiveLayout.");
+                Assert.IsNotNull(menuSfx, "AAOH_MainMenu.unity must include AAOHMenuSfxController.");
+                Assert.IsNotNull(heroSr, "AAOH_MainMenu.unity must include MenuHeroWizard SpriteRenderer.");
+                Assert.GreaterOrEqual(heroSr.transform.localScale.x, 1.25f, "Main Menu Hero Wizard should be scaled prominently.");
+                var heroVfx = heroSr.GetComponent<AAOHMainMenuHeroVfx>();
+                Assert.IsNotNull(heroVfx, "MenuHeroWizard must include AAOHMainMenuHeroVfx for elemental staff animations.");
+                Assert.GreaterOrEqual(heroSr.GetComponentsInChildren<ParticleSystem>(true).Length, 3,
+                    "MenuHeroWizard must host at least 3 configured elemental ParticleSystems.");
             }
             finally
             {
                 EditorSceneManager.CloseScene(scene, true);
+            }
+
+            Scene battleScene = EditorSceneManager.OpenScene(battleScenePath, OpenSceneMode.Additive);
+            try
+            {
+                AAOHMenuSfxController battleSfx = null;
+                GameObject[] bRoots = battleScene.GetRootGameObjects();
+                for (int i = 0; i < bRoots.Length; i++)
+                {
+                    if (battleSfx == null) battleSfx = bRoots[i].GetComponentInChildren<AAOHMenuSfxController>(true);
+                }
+                Assert.IsNotNull(battleSfx, "AAOH_Battle.unity must include AAOHMenuSfxController.");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(battleScene, true);
             }
         }
 

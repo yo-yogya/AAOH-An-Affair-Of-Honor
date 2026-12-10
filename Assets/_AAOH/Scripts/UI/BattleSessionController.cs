@@ -171,6 +171,10 @@ namespace AAOH.UI
                 playerImpactFeedback.ClearImmediate();
             }
             _waitingForAiMove = false;
+            if (audioManager != null)
+            {
+                audioManager.StopCombatAudioForMenu();
+            }
             if (setupUI != null)
             {
                 setupUI.Show();
@@ -331,6 +335,8 @@ namespace AAOH.UI
                 playerImpactFeedback.ClearImmediate();
             }
             _waitingForAiMove = false;
+            AAOHSceneLaunchArgs.IsSingleplayerSession = false;
+            AAOHSceneLaunchArgs.OpenMultiplayerLobbyOnBattleLoad = false;
             UnityEngine.SceneManagement.SceneManager.LoadScene(mainMenuSceneName, UnityEngine.SceneManagement.LoadSceneMode.Single);
         }
 

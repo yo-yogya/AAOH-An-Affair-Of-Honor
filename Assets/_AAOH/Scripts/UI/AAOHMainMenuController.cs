@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using AAOH.Core;
 using AAOH.Data;
+using AAOH.Presentation;
 using TMPro;
 using UnityEngine;
 using UnityEngine.Audio;
@@ -31,6 +32,9 @@ namespace AAOH.UI
 
         [Header("Scene & Ambient Motion")]
         [SerializeField] private Camera menuCamera = null;
+        [SerializeField] private SpriteRenderer heroWizardRenderer = null;
+        [SerializeField] private AAOHMainMenuHeroVfx heroVfxRig = null;
+        [SerializeField] private Light heroAccentLight = null;
         [SerializeField] private Vector3 baseCameraPosition = new Vector3(0f, 1.65f, -6.80f);
         [SerializeField] private Vector3 baseCameraEuler = new Vector3(-8.5f, 0f, 0f);
         [SerializeField] private float cameraDriftAmplitudeX = 0.14f;
@@ -56,6 +60,7 @@ namespace AAOH.UI
         [SerializeField] private UnityEngine.UI.Button optionsButton = null;
         [SerializeField] private UnityEngine.UI.Button topBuildPillButton = null;
         [SerializeField] private UnityEngine.UI.Image homeBuildGuildIcon = null;
+        [SerializeField] private UnityEngine.UI.Image dockBuildGuildIcon = null;
         [SerializeField] private TMP_Text homeBuildSummaryText = null;
         [SerializeField] private TMP_Text dockBuildSubtitleText = null;
 
@@ -108,13 +113,16 @@ namespace AAOH.UI
         private AudioSource _musicSource;
         private AudioSource _ambientSource;
         private AudioSource _sfxSource;
+        private AAOHMenuSfxController _menuSfx;
         private int _editingGuildIndex;
         private CombatPathType _editingPath = CombatPathType.Balanced;
         private bool _updatingOptionsUi;
         private float _lastPreviewSfxTime = -10f;
         private bool _isTransitioningScene;
 
-        public AudioSource MusicSource => _musicSource;
+        public AudioSource MusicSource => AAOHMainMenuMusicPlayer.Instance != null
+            ? AAOHMainMenuMusicPlayer.Instance.MusicSource
+            : _musicSource;
         public AudioSource AmbientSource => _ambientSource;
         public AudioSource SfxSource => _sfxSource;
         public bool IsCharacterBuildOpen => characterBuildModalRoot != null && characterBuildModalRoot.activeSelf;
@@ -124,6 +132,7 @@ namespace AAOH.UI
 
         private void Awake()
         {
+            _menuSfx = GetComponent<AAOHMenuSfxController>();
             EnsureAudioChannels();
             LoadDraftBuildFromPreferences();
             BindListeners();
@@ -133,6 +142,8 @@ namespace AAOH.UI
 
         private void Start()
         {
+            if (_menuSfx == null) _menuSfx = GetComponent<AAOHMenuSfxController>();
+            _menuSfx?.BindAllActiveAndInactiveCanvasButtons();
             StartMenuAudio();
             RefreshHomeBuildBadge();
             RefreshCharacterBuildView();
@@ -175,7 +186,7 @@ namespace AAOH.UI
         {
             if (_isTransitioningScene) return;
             _isTransitioningScene = true;
-            PlayConfirmSfx();
+            AAOHSceneLaunchArgs.IsSingleplayerSession = true;
             AAOHSceneLaunchArgs.OpenMultiplayerLobbyOnBattleLoad = false;
             SceneManager.LoadScene(BattleSceneName, LoadSceneMode.Single);
         }
@@ -184,23 +195,22 @@ namespace AAOH.UI
         {
             if (_isTransitioningScene) return;
             _isTransitioningScene = true;
-            PlayConfirmSfx();
+            AAOHSceneLaunchArgs.IsSingleplayerSession = false;
             AAOHSceneLaunchArgs.OpenMultiplayerLobbyOnBattleLoad = true;
             SceneManager.LoadScene(BattleSceneName, LoadSceneMode.Single);
         }
 
         public void SetCharacterBuildOpen(bool open, bool playSound = true)
         {
-            if (playSound)
-            {
-                PlaySelectSfx();
-            }
-
             if (open)
             {
                 if (optionsModalRoot != null) optionsModalRoot.SetActive(false);
                 LoadDraftBuildFromPreferences();
                 RefreshCharacterBuildView();
+            }
+            else
+            {
+                RefreshHeroStandIn(FindGuildById(AAOHPlayerPreferences.GetSelectedGuildId()));
             }
 
             if (characterBuildModalRoot != null)
@@ -211,11 +221,6 @@ namespace AAOH.UI
 
         public void SetOptionsOpen(bool open, bool playSound = true)
         {
-            if (playSound)
-            {
-                PlaySelectSfx();
-            }
-
             if (open)
             {
                 if (characterBuildModalRoot != null) characterBuildModalRoot.SetActive(false);
@@ -231,7 +236,6 @@ namespace AAOH.UI
         public void CycleBuildGuild(int delta)
         {
             if (guilds == null || guilds.Count == 0) return;
-            PlaySelectSfx();
             int count = guilds.Count;
             _editingGuildIndex = ((_editingGuildIndex + delta) % count + count) % count;
             RefreshCharacterBuildView();
@@ -240,14 +244,12 @@ namespace AAOH.UI
         public void SelectBuildGuildIndex(int index)
         {
             if (guilds == null || guilds.Count == 0) return;
-            PlaySelectSfx();
             _editingGuildIndex = Mathf.Clamp(index, 0, guilds.Count - 1);
             RefreshCharacterBuildView();
         }
 
         public void SelectBuildPath(CombatPathType path)
         {
-            PlaySelectSfx();
             _editingPath = path;
             RefreshCharacterBuildView();
         }
@@ -259,7 +261,6 @@ namespace AAOH.UI
                 ? g.GuildId
                 : AAOHPlayerPreferences.DefaultGuildId;
             AAOHPlayerPreferences.SetCharacterBuild(guildId, _editingPath);
-            PlayConfirmSfx();
             RefreshHomeBuildBadge();
             SetCharacterBuildOpen(false, playSound: false);
         }
@@ -267,7 +268,6 @@ namespace AAOH.UI
         public void ResetCharacterBuildToDefault()
         {
             AAOHPlayerPreferences.ResetCharacterBuild();
-            PlaySelectSfx();
             LoadDraftBuildFromPreferences();
             RefreshCharacterBuildView();
             RefreshHomeBuildBadge();
@@ -289,6 +289,14 @@ namespace AAOH.UI
                 homeBuildGuildIcon.sprite = g != null ? g.Icon : null;
                 homeBuildGuildIcon.enabled = homeBuildGuildIcon.sprite != null;
             }
+
+            if (dockBuildGuildIcon != null && g != null && g.Icon != null)
+            {
+                dockBuildGuildIcon.sprite = g.Icon;
+                dockBuildGuildIcon.enabled = true;
+            }
+
+            RefreshHeroStandIn(g);
 
             if (homeBuildSummaryText != null)
             {
@@ -357,6 +365,8 @@ namespace AAOH.UI
                     buildWizardPreviewImage.enabled = wiz != null;
                 }
 
+                RefreshHeroStandIn(g);
+
                 if (buildSpellPreviewBar != null)
                 {
                     _buildSpellBuffer.Clear();
@@ -397,8 +407,8 @@ namespace AAOH.UI
                     if (qb.targetGraphic is UnityEngine.UI.Image img)
                     {
                         img.color = sel
-                            ? new Color(0.24f, 0.62f, 0.90f, 1f)
-                            : new Color(0.11f, 0.16f, 0.24f, 0.92f);
+                            ? new Color(1.0f, 0.94f, 0.70f, 1f)
+                            : new Color(0.56f, 0.61f, 0.70f, 0.96f);
                     }
                     if (guilds != null && i < guilds.Count && guilds[i] != null)
                     {
@@ -468,14 +478,18 @@ namespace AAOH.UI
                 if (sfxVolumeValueText != null) sfxVolumeValueText.text = sm ? "MUTED" : $"{Mathf.RoundToInt(sv * 100f)}%";
                 if (ambientVolumeValueText != null) ambientVolumeValueText.text = am ? "MUTED" : $"{Mathf.RoundToInt(av * 100f)}%";
 
-                if (musicMuteButtonText != null) musicMuteButtonText.text = mm ? "UNMUTE" : "MUTE";
-                if (sfxMuteButtonText != null) sfxMuteButtonText.text = sm ? "UNMUTE" : "MUTE";
-                if (ambientMuteButtonText != null) ambientMuteButtonText.text = am ? "UNMUTE" : "MUTE";
+                if (musicMuteButtonText != null) musicMuteButtonText.text = mm ? "MUTED" : "MUTE";
+                if (sfxMuteButtonText != null) sfxMuteButtonText.text = sm ? "MUTED" : "MUTE";
+                if (ambientMuteButtonText != null) ambientMuteButtonText.text = am ? "MUTED" : "MUTE";
+
+                UpdateMuteButtonVisual(musicMuteButton, mm);
+                UpdateMuteButtonVisual(sfxMuteButton, sm);
+                UpdateMuteButtonVisual(ambientMuteButton, am);
 
                 if (reduceFlashingValueText != null)
                 {
                     ReduceFlashingMode mode = (ReduceFlashingMode)Mathf.Clamp(AAOHPlayerPreferences.ReduceFlashingModeInt, 0, 2);
-                    reduceFlashingValueText.text = $"Reduce Flashing: {mode}";
+                    reduceFlashingValueText.text = $"REDUCE FLASHING: {mode.ToString().ToUpperInvariant()}";
                 }
             }
             finally
@@ -493,15 +507,6 @@ namespace AAOH.UI
 
         private void EnsureAudioChannels()
         {
-            if (_musicSource == null)
-            {
-                _musicSource = gameObject.AddComponent<AudioSource>();
-                _musicSource.playOnAwake = false;
-                _musicSource.loop = true;
-                _musicSource.spatialBlend = 0f;
-            }
-            _musicSource.outputAudioMixerGroup = musicMixerGroup;
-
             if (_ambientSource == null)
             {
                 _ambientSource = gameObject.AddComponent<AudioSource>();
@@ -528,10 +533,9 @@ namespace AAOH.UI
             EnsureAudioChannels();
             ApplyAudioVolumesLive();
 
-            if (_musicSource != null && mainMenuMusicClip != null && !_musicSource.isPlaying)
+            if (Application.isPlaying && mainMenuMusicClip != null)
             {
-                _musicSource.clip = mainMenuMusicClip;
-                _musicSource.Play();
+                AAOHMainMenuMusicPlayer.EnsurePlaying(mainMenuMusicClip, musicMixerGroup, baseMusicVolume);
             }
 
             if (_ambientSource != null && courtyardAmbientClip != null && !_ambientSource.isPlaying)
@@ -543,11 +547,17 @@ namespace AAOH.UI
 
         private void ApplyAudioVolumesLive()
         {
+            float targetMusicVol = AAOHPlayerPreferences.MusicMuted
+                ? 0f
+                : baseMusicVolume * AAOHPlayerPreferences.MusicVolume;
+
             if (_musicSource != null)
             {
-                _musicSource.volume = AAOHPlayerPreferences.MusicMuted
-                    ? 0f
-                    : baseMusicVolume * AAOHPlayerPreferences.MusicVolume;
+                _musicSource.volume = targetMusicVol;
+            }
+            if (AAOHMainMenuMusicPlayer.Instance != null && AAOHMainMenuMusicPlayer.Instance.MusicSource != null)
+            {
+                AAOHMainMenuMusicPlayer.Instance.MusicSource.volume = targetMusicVol;
             }
 
             if (_ambientSource != null)
@@ -567,12 +577,46 @@ namespace AAOH.UI
 
         public void PlayConfirmSfx()
         {
+            if (_menuSfx != null) { _menuSfx.Play(MenuSfxKind.Confirm); return; }
             PlayUiClip(confirmSfxClip, 1.0f);
         }
 
         public void PlaySelectSfx()
         {
+            if (_menuSfx != null) { _menuSfx.Play(MenuSfxKind.Select); return; }
             PlayUiClip(selectSfxClip, 0.85f);
+        }
+
+        private void RefreshHeroStandIn(GuildSO g)
+        {
+            if (g == null) return;
+            if (heroWizardRenderer != null)
+            {
+                Sprite wiz = ResolveWizardSprite(g.GuildType);
+                if (wiz != null)
+                {
+                    heroWizardRenderer.sprite = wiz;
+                }
+            }
+            if (heroVfxRig != null)
+            {
+                heroVfxRig.ApplyGuildVfx(g.GuildType);
+            }
+            if (heroAccentLight != null)
+            {
+                heroAccentLight.color = Color.Lerp(g.ThemeColor, new Color(1f, 0.88f, 0.68f, 1f), 0.35f);
+            }
+        }
+
+        private static void UpdateMuteButtonVisual(UnityEngine.UI.Button btn, bool isMuted)
+        {
+            if (btn == null) return;
+            if (btn.targetGraphic is UnityEngine.UI.Image img)
+            {
+                img.color = isMuted
+                    ? new Color(0.56f, 0.20f, 0.20f, 1f)
+                    : new Color(0.95f, 0.95f, 0.95f, 1f);
+            }
         }
 
         private void PlayUiClip(AudioClip clip, float scale)
@@ -642,8 +686,8 @@ namespace AAOH.UI
             if (btn.targetGraphic is UnityEngine.UI.Image img)
             {
                 img.color = selected
-                    ? new Color(0.20f, 0.58f, 0.88f, 1f)
-                    : new Color(0.14f, 0.19f, 0.27f, 0.94f);
+                    ? new Color(1.0f, 0.94f, 0.70f, 1f)
+                    : new Color(0.56f, 0.61f, 0.70f, 0.96f);
             }
         }
 
@@ -711,25 +755,20 @@ namespace AAOH.UI
                 });
             }
 
-            if (musicMuteButton != null) musicMuteButton.onClick.AddListener(() => { AAOHPlayerPreferences.MusicMuted = !AAOHPlayerPreferences.MusicMuted; PlaySelectSfx(); });
-            if (sfxMuteButton != null) sfxMuteButton.onClick.AddListener(() => { AAOHPlayerPreferences.SfxMuted = !AAOHPlayerPreferences.SfxMuted; if (!AAOHPlayerPreferences.SfxMuted) PlaySelectSfx(); });
-            if (ambientMuteButton != null) ambientMuteButton.onClick.AddListener(() => { AAOHPlayerPreferences.AmbientMuted = !AAOHPlayerPreferences.AmbientMuted; PlaySelectSfx(); });
+            if (musicMuteButton != null) musicMuteButton.onClick.AddListener(() => { AAOHPlayerPreferences.MusicMuted = !AAOHPlayerPreferences.MusicMuted; });
+            if (sfxMuteButton != null) sfxMuteButton.onClick.AddListener(() => { AAOHPlayerPreferences.SfxMuted = !AAOHPlayerPreferences.SfxMuted; });
+            if (ambientMuteButton != null) ambientMuteButton.onClick.AddListener(() => { AAOHPlayerPreferences.AmbientMuted = !AAOHPlayerPreferences.AmbientMuted; });
             if (reduceFlashingButton != null)
             {
                 reduceFlashingButton.onClick.AddListener(() =>
                 {
                     int next = (AAOHPlayerPreferences.ReduceFlashingModeInt + 1) % 3;
                     AAOHPlayerPreferences.ReduceFlashingModeInt = next;
-                    PlaySelectSfx();
                 });
             }
             if (resetOptionsButton != null)
             {
-                resetOptionsButton.onClick.AddListener(() =>
-                {
-                    AAOHPlayerPreferences.ResetAudioDefaults();
-                    PlayConfirmSfx();
-                });
+                resetOptionsButton.onClick.AddListener(AAOHPlayerPreferences.ResetAudioDefaults);
             }
         }
 

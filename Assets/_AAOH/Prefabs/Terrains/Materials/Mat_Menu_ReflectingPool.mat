@@ -25,7 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _AlphaGain: 0.72
+    - _AlphaGain: 0.74
     - _Cull: 0
     - _DstBlend: 10
     - _EdgeFade: 0.55
@@ -39,9 +39,9 @@ Material:
     - _WaveSpeed: 0.65
     - _ZWrite: 0
     m_Colors:
-    - _MainColor: {r: 0.14, g: 0.24, b: 0.36, a: 0.78}
+    - _MainColor: {r: 0.14, g: 0.24, b: 0.36, a: 0.8}
     - _ScrollA: {r: 0.03, g: 0.05, b: 0, a: 0}
     - _ScrollB: {r: -0.02, g: 0.04, b: 0, a: 0}
-    - _SecondaryColor: {r: 0.84, g: 0.56, b: 0.42, a: 0.42}
+    - _SecondaryColor: {r: 0.84, g: 0.56, b: 0.42, a: 0.44}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -187,6 +187,19 @@ namespace AAOH.Presentation
             _ambientSource.Play();
         }
 
+        public void StopCombatAudioForMenu()
+        {
+            if (_musicSource != null && _musicSource.isPlaying)
+            {
+                _musicSource.Stop();
+            }
+            if (_ambientSource != null && _ambientSource.isPlaying)
+            {
+                _ambientSource.Stop();
+            }
+            AAOHMainMenuMusicPlayer.ResumeIfStopped();
+        }
+
         public void SetSfxMuted(bool muted)
         {
             _isSfxMuted = muted;
@@ -261,6 +274,7 @@ namespace AAOH.Presentation
 
         private void HandleBattleStarted(BattleStartedEvent evt)
         {
+            AAOHMainMenuMusicPlayer.StopForBattleStart();
             SetTerrainAmbience(evt.Terrain != null ? evt.Terrain.AmbientLoopSfx : null);
 
             if (_musicSource != null && combatMusicClip != null && !_musicSource.isPlaying)

@@ -285,6 +285,7 @@ namespace AAOH.UI.Editor
             var coordGo = new GameObject("BattleCoordinator",
                 typeof(MobilePerformanceConfig),
                 typeof(AudioManager),
+                typeof(AAOHMenuSfxController),
                 typeof(BattleMoveAudioDirector),
                 typeof(VFXPoolManager),
                 typeof(BattleSessionController),
@@ -293,6 +294,7 @@ namespace AAOH.UI.Editor
                 typeof(PlayerImpactFeedbackUI),
                 typeof(ArenaHudBridge));
             var audioMgr = coordGo.GetComponent<AudioManager>();
+            var menuSfxCtrl = coordGo.GetComponent<AAOHMenuSfxController>();
             var moveAudioDir = coordGo.GetComponent<BattleMoveAudioDirector>();
             var vfxMgr = coordGo.GetComponent<VFXPoolManager>();
             var sessionCtrl = coordGo.GetComponent<BattleSessionController>();
@@ -317,6 +319,14 @@ namespace AAOH.UI.Editor
             SetPrivateField(audioMgr, "statusClearSfx", audioAssets.StatusClearSfx);
             SetPrivateField(audioMgr, "victorySfx", audioAssets.VictorySfx);
             SetPrivateField(audioMgr, "defeatSfx", audioAssets.DefeatSfx);
+
+            AudioClip menuSelectClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuSelect.wav");
+            AudioClip menuConfirmClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuConfirm.wav");
+            AudioClip menuBackClip = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuBack.wav");
+            SetPrivateField(menuSfxCtrl, "sfxMixerGroup", audioAssets.SfxGroup);
+            SetPrivateField(menuSfxCtrl, "selectClip", menuSelectClip != null ? menuSelectClip : audioAssets.DefaultCastSfx);
+            SetPrivateField(menuSfxCtrl, "confirmClip", menuConfirmClip != null ? menuConfirmClip : audioAssets.BattleStartClip);
+            SetPrivateField(menuSfxCtrl, "backClip", menuBackClip != null ? menuBackClip : (menuSelectClip != null ? menuSelectClip : audioAssets.DefaultCastSfx));
 
             var spellDb = AssetDatabase.LoadAssetAtPath<SpellDatabaseSO>("Assets/_AAOH/DataAssets/Spells/SpellDatabase.asset");
             SetPrivateField(vfxMgr, "playerAnchor", playerAnchor);

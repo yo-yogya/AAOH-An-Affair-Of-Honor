@@ -30,11 +30,17 @@ namespace AAOH.UI.Editor
         public const string BarFillPath = SpriteFolder + "/UI_BarFillGlossy.png";
         public const string BtnOrangeChamferPath = SpriteFolder + "/UI_BtnOrangeChamfer.png";
         public const string BtnEmeraldRunicPath = SpriteFolder + "/UI_BtnEmeraldRunic.png";
+        public const string BtnRoyalPrimaryPath = SpriteFolder + "/UI_BtnRoyalPrimary.png";
+        public const string BtnRoyalSecondaryPath = SpriteFolder + "/UI_BtnRoyalSecondary.png";
+        public const string BtnRoyalSlatePath = SpriteFolder + "/UI_BtnRoyalSlate.png";
+        public const string TitleCrestBannerPath = SpriteFolder + "/UI_TitleCrestBanner.png";
         public const string CompassIconPath = SpriteFolder + "/UI_Icon_Compass.png";
         public const string GearIconPath = SpriteFolder + "/UI_Icon_Gear.png";
         public const string OrbIconPath = SpriteFolder + "/UI_Icon_Orb.png";
         public const string HourglassIconPath = SpriteFolder + "/UI_Icon_Hourglass.png";
         public const string ReadyDotIconPath = SpriteFolder + "/UI_Icon_ReadyDot.png";
+        public const string SwordsIconPath = SpriteFolder + "/UI_Icon_Swords.png";
+        public const string CrownDualIconPath = SpriteFolder + "/UI_Icon_CrownDual.png";
 
         public struct ChromeSprites
         {
@@ -52,21 +58,27 @@ namespace AAOH.UI.Editor
             public Sprite BarFill;
             public Sprite BtnOrangeChamfer;
             public Sprite BtnEmeraldRunic;
+            public Sprite BtnRoyalPrimary;
+            public Sprite BtnRoyalSecondary;
+            public Sprite BtnRoyalSlate;
+            public Sprite TitleCrestBanner;
             public Sprite CompassIcon;
             public Sprite GearIcon;
             public Sprite OrbIcon;
             public Sprite HourglassIcon;
             public Sprite ReadyDotIcon;
+            public Sprite SwordsIcon;
+            public Sprite CrownDualIcon;
             public Material ArcaneRuneMaterial;
         }
 
         // Core bronze-obsidian palette aligned with the AR fantasy reference
-        private static readonly Color32 PanelTopColor = new Color32(22, 30, 42, 236);
-        private static readonly Color32 PanelBottomColor = new Color32(10, 15, 22, 240);
-        private static readonly Color32 GoldHighlight = new Color32(236, 201, 126, 255);
-        private static readonly Color32 GoldMid = new Color32(182, 145, 72, 255);
-        private static readonly Color32 GoldShadow = new Color32(104, 78, 34, 255);
-        private static readonly Color32 GrooveDark = new Color32(8, 10, 14, 245);
+        private static readonly Color32 PanelTopColor = new Color32(20, 27, 39, 250);
+        private static readonly Color32 PanelBottomColor = new Color32(9, 13, 20, 252);
+        private static readonly Color32 GoldHighlight = new Color32(242, 208, 134, 255);
+        private static readonly Color32 GoldMid = new Color32(186, 148, 76, 255);
+        private static readonly Color32 GoldShadow = new Color32(102, 76, 33, 255);
+        private static readonly Color32 GrooveDark = new Color32(7, 9, 14, 252);
 
         public static ChromeSprites EnsureAllChromeAssets()
         {
@@ -76,11 +88,11 @@ namespace AAOH.UI.Editor
 
             ChromeSprites set = default;
             set.ObsidianPanelFrame = BuildAndLoadChamferPanel(
-                ObsidianPanelFramePath, 192, 192, chamferPx: 14f, alphaFill: 234,
+                ObsidianPanelFramePath, 192, 192, chamferPx: 14f, alphaFill: 250,
                 border: new Vector4(28f, 28f, 28f, 34f), accentTopRivet: true, brighterRim: false);
 
             set.DetailCardFrame = BuildAndLoadChamferPanel(
-                DetailCardFramePath, 192, 224, chamferPx: 14f, alphaFill: 242,
+                DetailCardFramePath, 192, 224, chamferPx: 14f, alphaFill: 252,
                 border: new Vector4(28f, 32f, 28f, 38f), accentTopRivet: true, brighterRim: true);
 
             set.SpellCardFrame = BuildAndLoadSpellCardFrame(
@@ -101,12 +113,27 @@ namespace AAOH.UI.Editor
             set.BarFill = BuildAndLoadBarFill(BarFillPath, 64, 32);
             set.BtnOrangeChamfer = BuildAndLoadOrangeButton(BtnOrangeChamferPath, 192, 64);
             set.BtnEmeraldRunic = BuildAndLoadEmeraldRunicButton(BtnEmeraldRunicPath, 224, 72);
+            set.BtnRoyalPrimary = BuildAndLoadRoyalButton(
+                BtnRoyalPrimaryPath, 256, 84,
+                new Color32(28, 92, 82, 255), new Color32(15, 56, 52, 255), new Color32(9, 32, 32, 255),
+                new Color32(118, 224, 192, 255), addChevronTick: true);
+            set.BtnRoyalSecondary = BuildAndLoadRoyalButton(
+                BtnRoyalSecondaryPath, 256, 84,
+                new Color32(98, 52, 22, 255), new Color32(64, 31, 13, 255), new Color32(34, 16, 8, 255),
+                new Color32(240, 184, 96, 255), addChevronTick: false);
+            set.BtnRoyalSlate = BuildAndLoadRoyalButton(
+                BtnRoyalSlatePath, 256, 84,
+                new Color32(26, 37, 54, 255), new Color32(15, 22, 34, 255), new Color32(9, 13, 22, 255),
+                new Color32(198, 164, 92, 255), addChevronTick: false);
+            set.TitleCrestBanner = BuildAndLoadTitleCrestBanner(TitleCrestBannerPath, 440, 96);
 
             set.CompassIcon = BuildAndLoadCompassIcon(CompassIconPath, 64, 64);
             set.GearIcon = BuildAndLoadGearIcon(GearIconPath, 64, 64);
             set.OrbIcon = BuildAndLoadOrbIcon(OrbIconPath, 64, 64);
             set.HourglassIcon = BuildAndLoadHourglassIcon(HourglassIconPath, 64, 64);
             set.ReadyDotIcon = BuildAndLoadReadyDotIcon(ReadyDotIconPath, 32, 32);
+            set.SwordsIcon = BuildAndLoadSwordsIcon(SwordsIconPath, 64, 64);
+            set.CrownDualIcon = BuildAndLoadCrownDualIcon(CrownDualIconPath, 64, 64);
 
             set.ArcaneRuneMaterial = BuildOrUpdateArcaneRuneMaterial();
 
@@ -230,8 +257,8 @@ namespace AAOH.UI.Editor
                         }
                         else
                         {
-                            Color32 bgBottom = selected ? new Color32(14, 34, 38, 244) : new Color32(15, 20, 29, 240);
-                            Color32 bgTop = selected ? new Color32(24, 52, 56, 244) : new Color32(28, 36, 50, 240);
+                            Color32 bgBottom = selected ? new Color32(14, 36, 40, 252) : new Color32(13, 18, 27, 250);
+                            Color32 bgTop = selected ? new Color32(24, 54, 58, 252) : new Color32(25, 33, 46, 250);
                             col = Lerp32(bgBottom, bgTop, tY);
 
                             // Subtle horizontal divider shelf separating art & bottom label tray (~32% from bottom)
@@ -331,7 +358,7 @@ namespace AAOH.UI.Editor
                         }
                         else
                         {
-                            col = Lerp32(new Color32(10, 14, 22, 224), new Color32(24, 33, 45, 224), tY);
+                            col = Lerp32(new Color32(9, 13, 21, 248), new Color32(22, 30, 43, 248), tY);
                         }
                         col.a = (byte)Mathf.RoundToInt(col.a * cov);
                     }
@@ -558,69 +585,41 @@ namespace AAOH.UI.Editor
 
         private static Sprite BuildAndLoadOrangeButton(string path, int w, int h)
         {
-            var pixels = new Color32[w * h];
-            float hw = (w - 6f) * 0.5f;
-            float hh = (h - 6f) * 0.5f;
-            float cx = (w - 1f) * 0.5f;
-            float cy = (h - 1f) * 0.5f;
-
-            Color32 topOrange = new Color32(250, 162, 42, 255);
-            Color32 midOrange = new Color32(226, 98, 12, 255);
-            Color32 botOrange = new Color32(154, 48, 4, 255);
-
-            for (int y = 0; y < h; y++)
-            {
-                float tY = y / (float)(h - 1);
-                Color32 bodyGrad = tY > 0.52f
-                    ? Lerp32(midOrange, topOrange, (tY - 0.52f) / 0.48f)
-                    : Lerp32(botOrange, midOrange, tY / 0.52f);
-
-                for (int x = 0; x < w; x++)
-                {
-                    float d = SdChamferBox(x - cx, y - cy, hw, hh, 8f);
-                    Color32 col = new Color32(0, 0, 0, 0);
-                    if (d <= 2.2f)
-                    {
-                        if (d > 0f)
-                        {
-                            col = new Color32(0, 0, 0, (byte)Mathf.RoundToInt(Mathf.Clamp01(1f - d / 2.2f) * 145f));
-                        }
-                        else if (d > -1.2f)
-                        {
-                            col = GrooveDark;
-                        }
-                        else if (d > -4.2f)
-                        {
-                            col = Lerp32(GoldMid, GoldHighlight, tY);
-                        }
-                        else if (d > -5.5f)
-                        {
-                            col = new Color32(82, 34, 8, 255);
-                        }
-                        else
-                        {
-                            col = bodyGrad;
-                        }
-                    }
-
-                    pixels[y * w + x] = col;
-                }
-            }
-
-            return SaveSpritePng(path, w, h, pixels, new Vector4(24f, 14f, 24f, 14f));
+            return BuildAndLoadRoyalButton(
+                path, w, h,
+                new Color32(104, 54, 22, 255),
+                new Color32(68, 32, 12, 255),
+                new Color32(36, 15, 6, 255),
+                new Color32(242, 184, 96, 255),
+                addChevronTick: false);
         }
 
         private static Sprite BuildAndLoadEmeraldRunicButton(string path, int w, int h)
         {
+            return BuildAndLoadRoyalButton(
+                path, w, h,
+                new Color32(30, 102, 88, 255),
+                new Color32(16, 62, 56, 255),
+                new Color32(8, 34, 32, 255),
+                new Color32(118, 232, 198, 255),
+                addChevronTick: true);
+        }
+
+        private static Sprite BuildAndLoadRoyalButton(
+            string path,
+            int w,
+            int h,
+            Color32 topGlow,
+            Color32 midBody,
+            Color32 edgeDeep,
+            Color32 innerSheen,
+            bool addChevronTick)
+        {
             var pixels = new Color32[w * h];
-            float hw = (w - 10f) * 0.5f;
-            float hh = (h - 10f) * 0.5f;
+            float hw = (w - 8f) * 0.5f;
+            float hh = (h - 8f) * 0.5f;
             float cx = (w - 1f) * 0.5f;
             float cy = (h - 1f) * 0.5f;
-
-            Color32 edgeGlow = new Color32(138, 255, 224, 255);
-            Color32 coreCenter = new Color32(28, 232, 166, 255);
-            Color32 coreEdge = new Color32(10, 134, 92, 255);
 
             for (int y = 0; y < h; y++)
             {
@@ -629,43 +628,63 @@ namespace AAOH.UI.Editor
                 {
                     float px = x - cx;
                     float py = y - cy;
-                    float d = SdChamferBox(px, py, hw, hh, 11f);
+                    float d = SdChamferBox(px, py, hw, hh, 10f);
                     Color32 col = new Color32(0, 0, 0, 0);
 
-                    if (d <= 4.5f)
+                    if (d <= 3.0f)
                     {
                         if (d > 0f)
                         {
-                            // Soft emerald aura glow outside chamfer border
-                            float glow = Mathf.Clamp01(1f - d / 4.5f);
-                            col = new Color32(24, 240, 175, (byte)Mathf.RoundToInt(glow * glow * 130f));
+                            float shadow = Mathf.Clamp01(1f - d / 3.0f);
+                            col = new Color32(0, 0, 0, (byte)Mathf.RoundToInt(shadow * shadow * 145f));
                         }
                         else if (d > -1.3f)
                         {
-                            col = new Color32(7, 36, 28, 255);
+                            col = GrooveDark;
                         }
-                        else if (d > -3.8f)
+                        else if (d > -4.2f)
                         {
-                            col = edgeGlow;
+                            float bevelT = Mathf.Clamp01(0.25f + tY * 0.75f);
+                            col = Lerp32(GoldShadow, GoldHighlight, bevelT);
+                            if (d > -2.5f && d < -1.8f)
+                            {
+                                col = Lerp32(col, GoldHighlight, 0.45f);
+                            }
                         }
-                        else if (d > -5.2f)
+                        else if (d > -5.5f)
                         {
-                            col = new Color32(8, 72, 52, 255);
+                            col = GrooveDark;
+                        }
+                        else if (d > -7.0f)
+                        {
+                            col = Lerp32(GoldShadow, innerSheen, tY * 0.65f + 0.20f);
                         }
                         else
                         {
-                            float radial = Mathf.Clamp01(Mathf.Sqrt((px / hw) * (px / hw) + (py / hh) * (py / hh) * 0.5f));
-                            col = Lerp32(coreCenter, coreEdge, radial * 0.75f + (1f - tY) * 0.25f);
+                            float radialX = Mathf.Abs(px) / Mathf.Max(1f, hw);
+                            Color32 vert = tY > 0.55f
+                                ? Lerp32(midBody, topGlow, (tY - 0.55f) / 0.45f)
+                                : Lerp32(edgeDeep, midBody, tY / 0.55f);
+                            col = Lerp32(vert, edgeDeep, radialX * radialX * 0.45f);
 
-                            // Subtle geometric chevron play-ticks at left and right inner frame margins
-                            float ax = Mathf.Abs(px) - (hw - 16f);
-                            if (Mathf.Abs(ax) < 6f && Mathf.Abs(py) < 9f)
+                            if (addChevronTick)
                             {
-                                float chevronD = Mathf.Abs(ax + Mathf.Abs(py) * 0.65f - 2f);
-                                if (chevronD < 1.3f)
+                                float ax = Mathf.Abs(px) - (hw - 17f);
+                                if (Mathf.Abs(ax) < 5.5f && Mathf.Abs(py) < 8f)
                                 {
-                                    col = Lerp32(col, edgeGlow, 0.75f);
+                                    float chevronD = Mathf.Abs(ax + Mathf.Abs(py) * 0.65f - 1.5f);
+                                    if (chevronD < 1.25f)
+                                    {
+                                        col = Lerp32(col, GoldHighlight, 0.78f);
+                                    }
                                 }
+                            }
+
+                            // Subtle antique brass diamond pin at left/right bevel corners (without crossing text)
+                            float pinDist = Mathf.Abs(Mathf.Abs(px) - (hw - 10f)) + Mathf.Abs(Mathf.Abs(py) - (hh - 10f));
+                            if (pinDist < 3.2f)
+                            {
+                                col = Lerp32(col, GoldHighlight, 0.85f);
                             }
                         }
                     }
@@ -674,7 +693,64 @@ namespace AAOH.UI.Editor
                 }
             }
 
-            return SaveSpritePng(path, w, h, pixels, new Vector4(32f, 16f, 32f, 16f));
+            return SaveSpritePng(path, w, h, pixels, new Vector4(22f, 12f, 22f, 12f));
+        }
+
+        private static Sprite BuildAndLoadTitleCrestBanner(string path, int w, int h)
+        {
+            var pixels = new Color32[w * h];
+            float hw = (w - 8f) * 0.5f;
+            float hh = (h - 8f) * 0.5f;
+            float cx = (w - 1f) * 0.5f;
+            float cy = (h - 1f) * 0.5f;
+
+            for (int y = 0; y < h; y++)
+            {
+                float tY = y / (float)(h - 1);
+                for (int x = 0; x < w; x++)
+                {
+                    float px = x - cx;
+                    float py = y - cy;
+                    float d = SdChamferBox(px, py, hw, hh, 16f);
+                    Color32 col = new Color32(0, 0, 0, 0);
+
+                    if (d <= 3.0f)
+                    {
+                        if (d > 0f)
+                        {
+                            float s = Mathf.Clamp01(1f - d / 3.0f);
+                            col = new Color32(0, 0, 0, (byte)Mathf.RoundToInt(s * 140f));
+                        }
+                        else if (d > -1.4f)
+                        {
+                            col = GrooveDark;
+                        }
+                        else if (d > -4.6f)
+                        {
+                            col = Lerp32(GoldShadow, GoldHighlight, 0.25f + tY * 0.75f);
+                        }
+                        else if (d > -6.0f)
+                        {
+                            col = GrooveDark;
+                        }
+                        else if (d > -7.2f)
+                        {
+                            col = Lerp32(GoldMid, GoldHighlight, 0.4f);
+                        }
+                        else
+                        {
+                            float rx = Mathf.Abs(px) / Mathf.Max(1f, hw);
+                            Color32 bg = Lerp32(new Color32(11, 16, 26, 252), new Color32(22, 31, 46, 252), tY);
+                            bg = Lerp32(bg, new Color32(7, 10, 17, 252), rx * rx * 0.4f);
+                            col = bg;
+                        }
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            return SaveSpritePng(path, w, h, pixels, new Vector4(36f, 20f, 36f, 20f));
         }
 
         private static Sprite BuildAndLoadCompassIcon(string path, int w, int h)
@@ -741,8 +817,109 @@ namespace AAOH.UI.Editor
                     if (cov > 0.01f)
                     {
                         float shade = y / (float)h;
-                        col = Lerp32(new Color32(165, 178, 194, 255), new Color32(242, 246, 252, 255), shade);
+                        col = Lerp32(GoldMid, GoldHighlight, shade);
                         col.a = (byte)Mathf.RoundToInt(cov * 255f);
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            return SaveSpritePng(path, w, h, pixels, Vector4.zero);
+        }
+
+        private static Sprite BuildAndLoadSwordsIcon(string path, int w, int h)
+        {
+            var pixels = new Color32[w * h];
+            float cx = (w - 1f) * 0.5f;
+            float cy = (h - 1f) * 0.5f;
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = x - cx;
+                    float dy = y - cy;
+                    Color32 col = new Color32(0, 0, 0, 0);
+
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        // Symmetric crossed blades tilted ±40 deg
+                        float ang = s * 0.72f;
+                        float c = Mathf.Cos(ang);
+                        float si = Mathf.Sin(ang);
+                        float rx = dx * c - dy * si;
+                        float ry = dx * si + dy * c;
+
+                        bool inBlade = ry >= -7f && ry <= 21f && Mathf.Abs(rx) <= (ry > 14f ? (21f - ry) * 0.56f : 3.4f);
+                        bool inGuard = Mathf.Abs(ry - (-7f)) <= 2.2f && Mathf.Abs(rx) <= 8.4f;
+                        bool inHilt = ry >= -17f && ry < -7f && Mathf.Abs(rx) <= 2.0f;
+                        bool inPommel = (rx * rx + (ry + 18.5f) * (ry + 18.5f)) <= 7.5f;
+
+                        if (inGuard || inPommel)
+                        {
+                            col = rx < 0 ? GoldHighlight : GoldMid;
+                        }
+                        else if (inHilt)
+                        {
+                            col = new Color32(138, 86, 44, 255);
+                        }
+                        else if (inBlade)
+                        {
+                            col = rx < 0f
+                                ? new Color32(240, 246, 254, 255)
+                                : new Color32(174, 194, 214, 255);
+                        }
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            return SaveSpritePng(path, w, h, pixels, Vector4.zero);
+        }
+
+        private static Sprite BuildAndLoadCrownDualIcon(string path, int w, int h)
+        {
+            var pixels = new Color32[w * h];
+            float cx = (w - 1f) * 0.5f;
+            float cy = (h - 1f) * 0.5f;
+
+            for (int y = 0; y < h; y++)
+            {
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = x - cx;
+                    float dy = y - cy;
+                    Color32 col = new Color32(0, 0, 0, 0);
+
+                    bool inBand = dy >= -14f && dy <= -7f && Mathf.Abs(dx) <= 18f;
+                    float crownTop = -7f + 19f * Mathf.Clamp01(1f - Mathf.Abs(Mathf.Abs(dx) - 0f) / 7.5f);
+                    float sidePeak = -7f + 15f * Mathf.Clamp01(1f - Mathf.Abs(Mathf.Abs(dx) - 14f) / 5.5f);
+                    float roof = Mathf.Max(crownTop, sidePeak);
+                    bool inBody = dy >= -7f && dy <= roof && Mathf.Abs(dx) <= (17.5f + (dy + 7f) * 0.16f);
+
+                    if (inBand || inBody)
+                    {
+                        float t = Mathf.Clamp01((dy + 12f) / 24f);
+                        col = Lerp32(GoldShadow, GoldHighlight, t);
+                        if (dy >= -10f && dy <= -7.5f && Mathf.Abs(dx) < 13f)
+                        {
+                            col = GoldShadow;
+                        }
+                    }
+
+                    // Tip jewels
+                    if ((dx * dx + (dy - 11.5f) * (dy - 11.5f)) <= 5.5f ||
+                        ((Mathf.Abs(dx) - 13.5f) * (Mathf.Abs(dx) - 13.5f) + (dy - 8.5f) * (dy - 8.5f)) <= 4.5f)
+                    {
+                        col = new Color32(255, 224, 148, 255);
+                    }
+
+                    // Central teal-sapphire crown gem
+                    if (dx * dx + (dy + 1f) * (dy + 1f) <= 7.5f)
+                    {
+                        col = new Color32(82, 224, 212, 255);
                     }
 
                     pixels[y * w + x] = col;
@@ -1014,7 +1191,7 @@ namespace AAOH.UI.Editor
                 importer.mipmapEnabled = false;
                 importer.alphaIsTransparency = true;
                 importer.filterMode = FilterMode.Bilinear;
-                importer.textureCompression = TextureImporterCompression.Compressed;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
                 importer.crunchedCompression = false;
 
                 var settings = new TextureImporterSettings();

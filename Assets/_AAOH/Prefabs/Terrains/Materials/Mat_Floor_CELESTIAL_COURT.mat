@@ -27,6 +27,10 @@ Material:
         m_Texture: {fileID: 2800000, guid: 507aa74dbed4f3c409c4dfd842a80022, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     - _EmitMap:
         m_Texture: {fileID: 2800000, guid: fa4b1691a6bf0a24f8493d6107ea6964, type: 3}
         m_Scale: {x: 1, y: 1}
@@ -34,6 +38,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _AmbientBoost: 0.14
+    - _BumpScale: 0
     - _DetailScale: 8.5
     - _DetailStrength: 0.1
     - _EmitPulseMax: 1.24

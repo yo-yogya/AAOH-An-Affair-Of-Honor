@@ -53,11 +53,17 @@ namespace AAOH.UI.Editor
             Sprite rectSprite = AssetDatabase.LoadAssetAtPath<Sprite>(RectSpritePath);
             SpellButtonUI spellSlotPrefab = LoadPrefabComponent<SpellButtonUI>(SpellSlotPrefabPath);
 
+            ConfigureUiSfxImporter("Assets/_AAOH/Audio/SFX/SFX_MenuSelect.wav");
+            ConfigureUiSfxImporter("Assets/_AAOH/Audio/SFX/SFX_MenuConfirm.wav");
+            ConfigureUiSfxImporter("Assets/_AAOH/Audio/SFX/SFX_MenuBack.wav");
+
             AAOHAudioAssetBuilder.AudioAssetSet audioAssets = AAOHAudioAssetBuilder.EnsureAllAudioAssets();
             AudioClip menuMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/Music/BGM_MainMenuTheme.wav");
             AudioClip menuAmbient = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/Ambience/AMB_HolyNature.wav");
             AudioClip confirmSfx = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuConfirm.wav");
             AudioClip selectSfx = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuSelect.wav");
+            AudioClip backSfx = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuBack.wav");
+            Sprite defaultHeroWizardSprite = Resources.Load<Sprite>("AAOH/Wizards/Wizard_AQUA");
 
             CombatConfigSO combatConfig = LoadSingleAsset<CombatConfigSO>("t:CombatConfigSO");
             SpellDatabaseSO spellDb = LoadSingleAsset<SpellDatabaseSO>("t:SpellDatabaseSO");
@@ -73,11 +79,11 @@ namespace AAOH.UI.Editor
             var mainCam = camGo.GetComponent<Camera>();
             mainCam.clearFlags = CameraClearFlags.SolidColor;
             mainCam.backgroundColor = new Color(0.11f, 0.12f, 0.22f, 1f);
-            mainCam.fieldOfView = 54f;
+            mainCam.fieldOfView = 56f;
             mainCam.nearClipPlane = 0.05f;
             mainCam.farClipPlane = 70f;
-            Vector3 camPos = new Vector3(0f, 1.65f, -6.80f);
-            Vector3 camEuler = new Vector3(-8.5f, 0f, 0f);
+            Vector3 camPos = new Vector3(0f, 1.74f, -6.80f);
+            Vector3 camEuler = new Vector3(-5.1f, 0f, 0f);
             camGo.transform.SetPositionAndRotation(camPos, Quaternion.Euler(camEuler));
 
             var urpCam = camGo.GetComponent<UniversalAdditionalCameraData>();
@@ -97,22 +103,72 @@ namespace AAOH.UI.Editor
             RenderSettings.ambientEquatorColor = new Color(0.68f, 0.46f, 0.42f, 1f);
             RenderSettings.ambientGroundColor = new Color(0.18f, 0.16f, 0.24f, 1f);
 
-            // 2. Full 3D Celestial Orrery Portal Courtyard
+            // 2. Full 3D Celestial Orrery Portal Courtyard + Live Hero Duelist Pedestal
             if (courtyardPrefab != null)
             {
                 PrefabUtility.InstantiatePrefab(courtyardPrefab);
             }
+
+            var heroGo = new GameObject("MenuHeroWizard", typeof(SpriteRenderer), typeof(AAOHMainMenuHeroVfx));
+            heroGo.transform.position = new Vector3(0f, 0.40f, -2.25f);
+            heroGo.transform.rotation = Quaternion.identity;
+            heroGo.transform.localScale = Vector3.one * 1.30f;
+            var heroSr = heroGo.GetComponent<SpriteRenderer>();
+            heroSr.sprite = defaultHeroWizardSprite;
+            heroSr.sortingOrder = 2;
+
+            var staffLightGo = new GameObject("StaffGlowLight", typeof(Light));
+            staffLightGo.transform.SetParent(heroGo.transform, false);
+            staffLightGo.transform.localPosition = new Vector3(-0.37f, 1.46f, -0.22f);
+            var staffLight = staffLightGo.GetComponent<Light>();
+            staffLight.type = LightType.Point;
+            staffLight.color = new Color(0.34f, 0.84f, 1.0f, 1f);
+            staffLight.intensity = 1.8f;
+            staffLight.range = 3.8f;
+            staffLight.shadows = LightShadows.None;
+
+            var heroVfx = heroGo.GetComponent<AAOHMainMenuHeroVfx>();
+            var vfxSo = new SerializedObject(heroVfx);
+            vfxSo.FindProperty("additiveDotMat").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(
+                AAOHRoyalArenaEffectsFactory.MaterialsFolder + "/Mat_ArenaParticleAdd.mat");
+            vfxSo.FindProperty("shardMat").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(
+                AAOHRoyalArenaEffectsFactory.MaterialsFolder + "/Mat_ArenaParticleShard.mat");
+            vfxSo.FindProperty("streakMat").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(
+                AAOHRoyalArenaEffectsFactory.MaterialsFolder + "/Mat_ArenaParticleStreak.mat");
+            vfxSo.FindProperty("mistMat").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Material>(
+                AAOHRoyalArenaEffectsFactory.MaterialsFolder + "/Mat_ArenaParticleMist.mat");
+            vfxSo.FindProperty("staffGlowLight").objectReferenceValue = staffLight;
+            vfxSo.ApplyModifiedPropertiesWithoutUndo();
+            heroVfx.ApplyGuildVfx(GuildType.Aqua);
+
+            var heroLightGo = new GameObject("HeroRimLight", typeof(Light));
+            heroLightGo.transform.position = new Vector3(0f, 1.85f, -1.35f);
+            var heroLight = heroLightGo.GetComponent<Light>();
+            heroLight.type = LightType.Point;
+            heroLight.color = new Color(0.95f, 0.85f, 0.65f, 1f);
+            heroLight.intensity = 2.0f;
+            heroLight.range = 5.0f;
+            heroLight.shadows = LightShadows.None;
 
             // 3. Input EventSystem
             var esGo = new GameObject("EventSystem", typeof(EventSystem));
             var inputMod = esGo.AddComponent<InputSystemUIInputModule>();
             inputMod.AssignDefaultActions();
 
-            // 4. Main Menu Coordinator + Mobile Perf
+            // 4. Main Menu Coordinator + Retro UI SFX + Mobile Perf
             var sysGo = new GameObject("AAOH_MainMenuSystem",
                 typeof(MobilePerformanceConfig),
+                typeof(AAOHMenuSfxController),
                 typeof(AAOHMainMenuController));
+            var menuSfx = sysGo.GetComponent<AAOHMenuSfxController>();
             var menuCtrl = sysGo.GetComponent<AAOHMainMenuController>();
+
+            var sfxSo = new SerializedObject(menuSfx);
+            sfxSo.FindProperty("sfxMixerGroup").objectReferenceValue = audioAssets.SfxGroup;
+            sfxSo.FindProperty("selectClip").objectReferenceValue = selectSfx != null ? selectSfx : audioAssets.DefaultCastSfx;
+            sfxSo.FindProperty("confirmClip").objectReferenceValue = confirmSfx != null ? confirmSfx : audioAssets.BattleStartClip;
+            sfxSo.FindProperty("backClip").objectReferenceValue = backSfx != null ? backSfx : selectSfx;
+            sfxSo.ApplyModifiedPropertiesWithoutUndo();
 
             // 5. Screen-Space Overlay Responsive Fantasy Canvas
             var canvasGo = new GameObject("AAOH_MainMenuCanvas",
@@ -134,14 +190,49 @@ namespace AAOH.UI.Editor
             StretchFull(safeRt);
             var responsive = safeGo.GetComponent<AAOHMainMenuResponsiveLayout>();
 
-            // A. TOP BAR: Left Current Build Badge Pill & Right Game Title Tag
-            Button topBuildPillBtn = BuildSlicedButton("MainMenuBuildPillBtn", safeRt, chrome.TopBadgeBacking, new Color(0.10f, 0.15f, 0.22f, 0.94f));
+            // A. TOP BAR: Left Royal Title Crest Banner & Right Active Duelist Build Pill
+            var titlePillGo = CreateUiChild("MainMenuTitlePill", safeRt, typeof(UnityEngine.UI.Image), typeof(VerticalLayoutGroup));
+            var tpRt = titlePillGo.GetComponent<RectTransform>();
+            tpRt.anchorMin = new Vector2(0f, 1f);
+            tpRt.anchorMax = new Vector2(0f, 1f);
+            tpRt.pivot = new Vector2(0f, 1f);
+            tpRt.anchoredPosition = new Vector2(24f, -18f);
+            tpRt.sizeDelta = new Vector2(436f, 84f);
+            var tpImg = titlePillGo.GetComponent<UnityEngine.UI.Image>();
+            tpImg.sprite = chrome.TitleCrestBanner;
+            tpImg.type = UnityEngine.UI.Image.Type.Sliced;
+            tpImg.color = Color.white;
+            tpImg.raycastTarget = false;
+            var tpVlg = titlePillGo.GetComponent<VerticalLayoutGroup>();
+            tpVlg.padding = new RectOffset(22, 22, 12, 12);
+            tpVlg.spacing = 4f;
+            tpVlg.childAlignment = TextAnchor.MiddleCenter;
+            tpVlg.childControlWidth = true;
+            tpVlg.childControlHeight = true;
+            tpVlg.childForceExpandHeight = false;
+
+            var crestStarGo = CreateUiChild("TitleStarCrest", tpRt, typeof(UnityEngine.UI.Image), typeof(LayoutElement));
+            var csLe = crestStarGo.GetComponent<LayoutElement>();
+            csLe.ignoreLayout = true;
+            var csRt = crestStarGo.GetComponent<RectTransform>();
+            csRt.anchorMin = new Vector2(0.5f, 1f); csRt.anchorMax = new Vector2(0.5f, 1f); csRt.pivot = new Vector2(0.5f, 0.5f);
+            csRt.anchoredPosition = new Vector2(0f, 2f); csRt.sizeDelta = new Vector2(46f, 32f);
+            var csImg = crestStarGo.GetComponent<UnityEngine.UI.Image>();
+            csImg.sprite = chrome.StarCrestMedallion; csImg.preserveAspect = true; csImg.raycastTarget = false;
+
+            TMP_Text titleMain = CreateTmpLabel("TitleLine", tpRt, font, "AN AFFAIR OF HONOR", 23f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, raycast: false);
+            titleMain.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
+            titleMain.enableAutoSizing = true; titleMain.fontSizeMin = 16f; titleMain.fontSizeMax = 24f;
+            TMP_Text titleSub = CreateTmpLabel("SubtitleLine", tpRt, font, "AR & TABLETOP ELEMENTAL DUELING", 11.5f, FontStyles.Bold, MutedSlateColor, TextAlignmentOptions.Center, raycast: false);
+            titleSub.gameObject.AddComponent<LayoutElement>().preferredHeight = 16f;
+
+            Button topBuildPillBtn = BuildSlicedButton("MainMenuBuildPillBtn", safeRt, chrome.BtnRoyalSlate, Color.white);
             var tbpRt = topBuildPillBtn.GetComponent<RectTransform>();
-            tbpRt.anchorMin = new Vector2(0f, 1f);
-            tbpRt.anchorMax = new Vector2(0f, 1f);
-            tbpRt.pivot = new Vector2(0f, 1f);
-            tbpRt.anchoredPosition = new Vector2(24f, -18f);
-            tbpRt.sizeDelta = new Vector2(460f, 74f);
+            tbpRt.anchorMin = new Vector2(1f, 1f);
+            tbpRt.anchorMax = new Vector2(1f, 1f);
+            tbpRt.pivot = new Vector2(1f, 1f);
+            tbpRt.anchoredPosition = new Vector2(-24f, -18f);
+            tbpRt.sizeDelta = new Vector2(436f, 76f);
             var tbpHlg = topBuildPillBtn.gameObject.AddComponent<HorizontalLayoutGroup>();
             tbpHlg.padding = new RectOffset(14, 18, 10, 10);
             tbpHlg.spacing = 12f;
@@ -163,64 +254,48 @@ namespace AAOH.UI.Editor
             homeBuildGuildIcon.preserveAspect = true;
             homeBuildGuildIcon.raycastTarget = false;
 
-            TMP_Text homeBuildSummaryTxt = CreateTmpLabel("BuildSummaryText", tbpRt, font, "DEFAULT BUILD  •  Aqua (Balanced)", 18f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, raycast: false);
-            homeBuildSummaryTxt.gameObject.AddComponent<LayoutElement>().preferredWidth = 365f;
+            TMP_Text homeBuildSummaryTxt = CreateTmpLabel("BuildSummaryText", tbpRt, font, "DEFAULT BUILD  •  Aqua (Balanced)", 16f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, raycast: false);
+            homeBuildSummaryTxt.gameObject.AddComponent<LayoutElement>().preferredWidth = 342f;
             homeBuildSummaryTxt.GetComponent<LayoutElement>().preferredHeight = 46f;
             homeBuildSummaryTxt.enableAutoSizing = true;
-            homeBuildSummaryTxt.fontSizeMin = 12f;
-            homeBuildSummaryTxt.fontSizeMax = 18f;
+            homeBuildSummaryTxt.fontSizeMin = 11f;
+            homeBuildSummaryTxt.fontSizeMax = 17f;
 
-            // Top-Right Title Banner Pill
-            var titlePillGo = CreateUiChild("MainMenuTitlePill", safeRt, typeof(UnityEngine.UI.Image), typeof(VerticalLayoutGroup));
-            var tpRt = titlePillGo.GetComponent<RectTransform>();
-            tpRt.anchorMin = new Vector2(1f, 1f);
-            tpRt.anchorMax = new Vector2(1f, 1f);
-            tpRt.pivot = new Vector2(1f, 1f);
-            tpRt.anchoredPosition = new Vector2(-24f, -18f);
-            tpRt.sizeDelta = new Vector2(360f, 74f);
-            var tpImg = titlePillGo.GetComponent<UnityEngine.UI.Image>();
-            tpImg.sprite = chrome.HexStatusBanner;
-            tpImg.type = UnityEngine.UI.Image.Type.Sliced;
-            tpImg.color = new Color(0.10f, 0.14f, 0.22f, 0.94f);
-            tpImg.raycastTarget = false;
-            var tpVlg = titlePillGo.GetComponent<VerticalLayoutGroup>();
-            tpVlg.padding = new RectOffset(20, 20, 10, 10);
-            tpVlg.spacing = 2f;
-            tpVlg.childAlignment = TextAnchor.MiddleCenter;
-            tpVlg.childControlWidth = true;
-            tpVlg.childControlHeight = false;
-
-            TMP_Text titleMain = CreateTmpLabel("TitleLine", tpRt, font, "AN AFFAIR OF HONOR", 20f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, raycast: false);
-            titleMain.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
-            TMP_Text titleSub = CreateTmpLabel("SubtitleLine", tpRt, font, "AR & TABLETOP ELEMENTAL DUELING", 12f, FontStyles.Bold, MutedSlateColor, TextAlignmentOptions.Center, raycast: false);
-            titleSub.gameObject.AddComponent<LayoutElement>().preferredHeight = 20f;
-
-            // B. BOTTOM CEREMONIAL 4-OPTION MENU DOCK
+            // B. BOTTOM CEREMONIAL 4-OPTION ROYAL COMMAND DOCK
             var dockGo = CreateUiChild("HomeButtonDock", safeRt, typeof(UnityEngine.UI.Image), typeof(GridLayoutGroup));
             var dockRt = dockGo.GetComponent<RectTransform>();
             dockRt.anchorMin = new Vector2(0.5f, 0f);
             dockRt.anchorMax = new Vector2(0.5f, 0f);
             dockRt.pivot = new Vector2(0.5f, 0f);
-            dockRt.anchoredPosition = new Vector2(0f, 20f);
-            dockRt.sizeDelta = new Vector2(1140f, 120f);
+            dockRt.anchoredPosition = new Vector2(0f, 18f);
+            dockRt.sizeDelta = new Vector2(1160f, 122f);
             var dockImg = dockGo.GetComponent<UnityEngine.UI.Image>();
             dockImg.sprite = chrome.ObsidianPanelFrame;
             dockImg.type = UnityEngine.UI.Image.Type.Sliced;
-            dockImg.color = new Color(1f, 1f, 1f, 0.94f);
+            dockImg.color = Color.white;
             dockImg.raycastTarget = true;
 
+            var dockStarGo = CreateUiChild("HomeDockStarCrest", dockRt, typeof(UnityEngine.UI.Image), typeof(LayoutElement));
+            var dsLe = dockStarGo.GetComponent<LayoutElement>();
+            dsLe.ignoreLayout = true;
+            var dsRt = dockStarGo.GetComponent<RectTransform>();
+            dsRt.anchorMin = new Vector2(0.5f, 1f); dsRt.anchorMax = new Vector2(0.5f, 1f); dsRt.pivot = new Vector2(0.5f, 0.5f);
+            dsRt.anchoredPosition = new Vector2(0f, 1f); dsRt.sizeDelta = new Vector2(44f, 30f);
+            var dsImg = dockStarGo.GetComponent<UnityEngine.UI.Image>();
+            dsImg.sprite = chrome.StarCrestMedallion; dsImg.preserveAspect = true; dsImg.raycastTarget = false;
+
             var dockGrid = dockGo.GetComponent<GridLayoutGroup>();
-            dockGrid.padding = new RectOffset(18, 18, 15, 15);
+            dockGrid.padding = new RectOffset(18, 18, 16, 14);
             dockGrid.spacing = new Vector2(14f, 14f);
-            dockGrid.cellSize = new Vector2(264f, 90f);
+            dockGrid.cellSize = new Vector2(268f, 92f);
             dockGrid.childAlignment = TextAnchor.MiddleCenter;
             dockGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             dockGrid.constraintCount = 4;
 
-            UnityEngine.UI.Button singleBtn = BuildHomeMenuButton("BtnSingleplayer", dockRt, chrome.BtnEmeraldRunic, Color.white, font, "SINGLEPLAYER", "VS CPU DUEL", null, out _);
-            UnityEngine.UI.Button multiBtn = BuildHomeMenuButton("BtnMultiplayer", dockRt, chrome.BtnOrangeChamfer, Color.white, font, "MULTIPLAYER", "ONLINE / LAN ROOM", null, out _);
-            UnityEngine.UI.Button buildBtn = BuildHomeMenuButton("BtnCharacterBuild", dockRt, chrome.SpellCardFrame, Color.white, font, "CHARACTER BUILD", "Aqua • Balanced", chrome.OrbIcon, out TMP_Text dockBuildSubTxt);
-            UnityEngine.UI.Button optionsBtn = BuildHomeMenuButton("BtnOptions", dockRt, chrome.SpellCardFrame, Color.white, font, "OPTIONS", "AUDIO & VISUALS", chrome.GearIcon, out _);
+            UnityEngine.UI.Button singleBtn = BuildHomeMenuButton("BtnSingleplayer", dockRt, chrome.BtnRoyalPrimary, Color.white, font, "SINGLEPLAYER", "VS CPU DUEL", chrome.SwordsIcon, out _, out _);
+            UnityEngine.UI.Button multiBtn = BuildHomeMenuButton("BtnMultiplayer", dockRt, chrome.BtnRoyalSecondary, Color.white, font, "MULTIPLAYER", "ONLINE / LAN ROOM", chrome.CrownDualIcon, out _, out _);
+            UnityEngine.UI.Button buildBtn = BuildHomeMenuButton("BtnCharacterBuild", dockRt, chrome.BtnRoyalSlate, Color.white, font, "CHARACTER BUILD", "Aqua • Balanced", guilds.Count > 0 ? guilds[0].Icon : chrome.OrbIcon, out TMP_Text dockBuildSubTxt, out UnityEngine.UI.Image dockBuildGuildIcon);
+            UnityEngine.UI.Button optionsBtn = BuildHomeMenuButton("BtnOptions", dockRt, chrome.BtnRoyalSlate, Color.white, font, "OPTIONS", "AUDIO & VISUALS", chrome.GearIcon, out _, out _);
 
             // C. CHARACTER BUILD MODAL
             BuildCharacterBuildModal(
@@ -291,6 +366,9 @@ namespace AAOH.UI.Editor
             for (int i = 0; i < guilds.Count; i++) guildsProp.GetArrayElementAtIndex(i).objectReferenceValue = guilds[i];
 
             mcSo.FindProperty("menuCamera").objectReferenceValue = mainCam;
+            mcSo.FindProperty("heroWizardRenderer").objectReferenceValue = heroSr;
+            mcSo.FindProperty("heroVfxRig").objectReferenceValue = heroVfx;
+            mcSo.FindProperty("heroAccentLight").objectReferenceValue = heroLight;
             mcSo.FindProperty("baseCameraPosition").vector3Value = camPos;
             mcSo.FindProperty("baseCameraEuler").vector3Value = camEuler;
 
@@ -308,6 +386,7 @@ namespace AAOH.UI.Editor
             mcSo.FindProperty("optionsButton").objectReferenceValue = optionsBtn;
             mcSo.FindProperty("topBuildPillButton").objectReferenceValue = topBuildPillBtn;
             mcSo.FindProperty("homeBuildGuildIcon").objectReferenceValue = homeBuildGuildIcon;
+            mcSo.FindProperty("dockBuildGuildIcon").objectReferenceValue = dockBuildGuildIcon;
             mcSo.FindProperty("homeBuildSummaryText").objectReferenceValue = homeBuildSummaryTxt;
             mcSo.FindProperty("dockBuildSubtitleText").objectReferenceValue = dockBuildSubTxt;
 
@@ -572,7 +651,7 @@ namespace AAOH.UI.Editor
             {
                 string gName = i < guilds.Count && guilds[i] != null ? guilds[i].GuildName : $"Guild {i + 1}";
                 Sprite gIcon = i < guilds.Count && guilds[i] != null ? guilds[i].Icon : null;
-                UnityEngine.UI.Button qb = BuildSlicedButton($"GuildPill_{i}", guildRowGo.GetComponent<RectTransform>(), chrome.SpellCardFrame, new Color(0.11f, 0.16f, 0.24f, 0.92f));
+                UnityEngine.UI.Button qb = BuildSlicedButton($"GuildPill_{i}", guildRowGo.GetComponent<RectTransform>(), chrome.BtnRoyalSlate, new Color(0.11f, 0.15f, 0.22f, 0.96f));
                 qb.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
                 var qVlg = qb.gameObject.AddComponent<VerticalLayoutGroup>();
                 qVlg.padding = new RectOffset(4, 4, 4, 4);
@@ -611,9 +690,9 @@ namespace AAOH.UI.Editor
             prHlg.childControlHeight = true;
             prHlg.childForceExpandWidth = true;
 
-            aggrBtn = BuildFlatButton("PathAggressiveBtn", pathRowGo.GetComponent<RectTransform>(), chrome.TopBadgeBacking, font, "Aggressive", 17f);
-            balBtn = BuildFlatButton("PathBalancedBtn", pathRowGo.GetComponent<RectTransform>(), chrome.TopBadgeBacking, font, "Balanced", 17f);
-            defBtn = BuildFlatButton("PathDefensiveBtn", pathRowGo.GetComponent<RectTransform>(), chrome.TopBadgeBacking, font, "Defensive", 17f);
+            aggrBtn = BuildFlatButton("PathAggressiveBtn", pathRowGo.GetComponent<RectTransform>(), chrome.BtnRoyalSlate, font, "Aggressive", 17f);
+            balBtn = BuildFlatButton("PathBalancedBtn", pathRowGo.GetComponent<RectTransform>(), chrome.BtnRoyalSlate, font, "Balanced", 17f);
+            defBtn = BuildFlatButton("PathDefensiveBtn", pathRowGo.GetComponent<RectTransform>(), chrome.BtnRoyalSlate, font, "Defensive", 17f);
 
             pathDescTxt = CreateTmpLabel("PathDescText", rightRt, font, "Balanced modifiers", 14f, FontStyles.Normal, MutedSlateColor, TextAlignmentOptions.Left, false);
             pathDescTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
@@ -675,10 +754,10 @@ namespace AAOH.UI.Editor
             ftHlg.spacing = 14f;
             ftHlg.childControlWidth = true; ftHlg.childControlHeight = true; ftHlg.childForceExpandWidth = false;
 
-            resetBtn = BuildFlatButton("ResetBuildDefaultBtn", ftRt, chrome.TopBadgeBacking, font, "RESET DEFAULT (AQUA • BALANCED)", 15f);
+            resetBtn = BuildFlatButton("ResetBuildDefaultBtn", ftRt, chrome.BtnRoyalSlate, font, "RESET DEFAULT (AQUA • BALANCED)", 15f);
             resetBtn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 0.72f;
 
-            saveBtn = BuildHomeMenuButton("SaveBuildApplyBtn", ftRt, chrome.BtnEmeraldRunic, Color.white, font, "SAVE & APPLY BUILD", null, null, out _);
+            saveBtn = BuildHomeMenuButton("SaveBuildApplyBtn", ftRt, chrome.BtnRoyalPrimary, Color.white, font, "SAVE & APPLY BUILD", null, null, out _, out _);
             saveBtn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
         }
 
@@ -722,7 +801,7 @@ namespace AAOH.UI.Editor
             modalRt.anchorMax = new Vector2(0.5f, 0.5f);
             modalRt.pivot = new Vector2(0.5f, 0.5f);
             modalRt.anchoredPosition = Vector2.zero;
-            modalRt.sizeDelta = new Vector2(820f, 560f);
+            modalRt.sizeDelta = new Vector2(860f, 596f);
             var cardImg = cardGo.GetComponent<UnityEngine.UI.Image>();
             cardImg.sprite = chrome.ObsidianPanelFrame;
             cardImg.type = UnityEngine.UI.Image.Type.Sliced;
@@ -730,79 +809,116 @@ namespace AAOH.UI.Editor
             var medGo = CreateUiChild("OptionsStarCrest", modalRt, typeof(UnityEngine.UI.Image));
             var medRt = medGo.GetComponent<RectTransform>();
             medRt.anchorMin = new Vector2(0.5f, 1f); medRt.anchorMax = new Vector2(0.5f, 1f); medRt.pivot = new Vector2(0.5f, 0.5f);
-            medRt.anchoredPosition = new Vector2(0f, -2f); medRt.sizeDelta = new Vector2(46f, 46f);
+            medRt.anchoredPosition = new Vector2(0f, -2f); medRt.sizeDelta = new Vector2(54f, 44f);
             var medImg = medGo.GetComponent<UnityEngine.UI.Image>();
             medImg.sprite = chrome.StarCrestMedallion; medImg.preserveAspect = true; medImg.raycastTarget = false;
 
             var hdrGo = CreateUiChild("OptionsHeader", modalRt);
             var hdrRt = hdrGo.GetComponent<RectTransform>();
             hdrRt.anchorMin = new Vector2(0f, 1f); hdrRt.anchorMax = new Vector2(1f, 1f); hdrRt.pivot = new Vector2(0.5f, 1f);
-            hdrRt.offsetMin = new Vector2(28f, -66f); hdrRt.offsetMax = new Vector2(-28f, -14f);
+            hdrRt.offsetMin = new Vector2(28f, -72f); hdrRt.offsetMax = new Vector2(-28f, -14f);
 
-            TMP_Text titleTxt = CreateTmpLabel("Title", hdrRt, font, "OPTIONS & AUDIO", 24f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
-            StretchFull(titleTxt.rectTransform);
-            closeBtn = BuildDiamondIconButton("CloseOptionsButton", hdrRt, chrome.DiamondButtonFrame, font, "X", MutedSlateColor, 44f);
+            var hdrIconGo = CreateUiChild("OptionsHeaderIcon", hdrRt, typeof(UnityEngine.UI.Image));
+            var hiRt = hdrIconGo.GetComponent<RectTransform>();
+            hiRt.anchorMin = new Vector2(0f, 0.5f); hiRt.anchorMax = new Vector2(0f, 0.5f); hiRt.pivot = new Vector2(0f, 0.5f);
+            hiRt.sizeDelta = new Vector2(28f, 28f); hiRt.anchoredPosition = Vector2.zero;
+            var hiImg = hdrIconGo.GetComponent<UnityEngine.UI.Image>();
+            hiImg.sprite = chrome.GearIcon; hiImg.preserveAspect = true; hiImg.raycastTarget = false;
+
+            TMP_Text titleTxt = CreateTmpLabel("Title", hdrRt, font, "SANCTUARY OPTIONS", 25f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            titleTxt.rectTransform.anchorMin = Vector2.zero; titleTxt.rectTransform.anchorMax = Vector2.one;
+            titleTxt.rectTransform.offsetMin = new Vector2(38f, 0f); titleTxt.rectTransform.offsetMax = new Vector2(-56f, 0f);
+            closeBtn = BuildDiamondIconButton("CloseOptionsButton", hdrRt, chrome.DiamondButtonFrame, font, "X", MutedSlateColor, 46f);
             var cbRt = closeBtn.GetComponent<RectTransform>();
             cbRt.anchorMin = new Vector2(1f, 0.5f); cbRt.anchorMax = new Vector2(1f, 0.5f); cbRt.pivot = new Vector2(1f, 0.5f);
+
+            var divGo = CreateUiChild("OptionsGoldRule", modalRt, typeof(UnityEngine.UI.Image));
+            var divRt = divGo.GetComponent<RectTransform>();
+            divRt.anchorMin = new Vector2(0f, 1f); divRt.anchorMax = new Vector2(1f, 1f);
+            divRt.pivot = new Vector2(0.5f, 1f); divRt.anchoredPosition = new Vector2(0f, -74f);
+            divRt.offsetMin = new Vector2(28f, -76f); divRt.offsetMax = new Vector2(-28f, -74f);
+            divGo.GetComponent<UnityEngine.UI.Image>().color = new Color(0.84f, 0.68f, 0.34f, 0.45f);
+            divGo.GetComponent<UnityEngine.UI.Image>().raycastTarget = false;
 
             var bodyGo = CreateUiChild("OptionsBody", modalRt, typeof(VerticalLayoutGroup));
             var bodyRt = bodyGo.GetComponent<RectTransform>();
             bodyRt.anchorMin = Vector2.zero; bodyRt.anchorMax = Vector2.one;
-            bodyRt.offsetMin = new Vector2(28f, 92f); bodyRt.offsetMax = new Vector2(-28f, -76f);
+            bodyRt.offsetMin = new Vector2(28f, 94f); bodyRt.offsetMax = new Vector2(-28f, -86f);
             var vlg = bodyGo.GetComponent<VerticalLayoutGroup>();
-            vlg.spacing = 16f;
+            vlg.spacing = 12f;
             vlg.childControlWidth = true;
-            vlg.childControlHeight = false;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandHeight = false;
 
-            BuildAudioSliderRow("MusicVolumeRow", bodyRt, chrome, font, "Music Volume", new Color(0.28f, 0.84f, 0.62f, 1f),
+            TMP_Text audioSecLbl = CreateTmpLabel("AudioSectionLabel", bodyRt, font, "AUDIO CHANNELS", 13f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            audioSecLbl.gameObject.AddComponent<LayoutElement>().preferredHeight = 20f;
+
+            BuildAudioSliderRow("MusicVolumeRow", bodyRt, chrome, chrome.OrbIcon, font, "Music Volume", new Color(0.24f, 0.76f, 0.64f, 1f),
                 out musicSlider, out musicValTxt, out musicMuteBtn, out musicMuteTxt);
-            BuildAudioSliderRow("SfxVolumeRow", bodyRt, chrome, font, "UI & SFX Volume", new Color(0.22f, 0.78f, 1.0f, 1f),
+            BuildAudioSliderRow("SfxVolumeRow", bodyRt, chrome, chrome.SwordsIcon, font, "UI & SFX Volume", new Color(0.32f, 0.68f, 0.94f, 1f),
                 out sfxSlider, out sfxValTxt, out sfxMuteBtn, out sfxMuteTxt);
-            BuildAudioSliderRow("AmbientVolumeRow", bodyRt, chrome, font, "Ambience Volume", new Color(0.96f, 0.72f, 0.28f, 1f),
+            BuildAudioSliderRow("AmbientVolumeRow", bodyRt, chrome, chrome.CompassIcon, font, "Ambience Volume", new Color(0.88f, 0.66f, 0.30f, 1f),
                 out ambSlider, out ambValTxt, out ambMuteBtn, out ambMuteTxt);
 
-            reduceFlashBtn = BuildFlatButton("ReduceFlashingBtn", bodyRt, chrome.TopBadgeBacking, font, "Reduce Flashing: Auto", 17f);
-            reduceFlashBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 56f;
-            reduceFlashTxt = reduceFlashBtn.GetComponentInChildren<TMP_Text>();
+            TMP_Text visSecLbl = CreateTmpLabel("VisualSectionLabel", bodyRt, font, "DISPLAY & ACCESSIBILITY", 13f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            visSecLbl.gameObject.AddComponent<LayoutElement>().preferredHeight = 20f;
+
+            reduceFlashBtn = BuildSlicedButton("ReduceFlashingBtn", bodyRt, chrome.BtnRoyalSlate, Color.white);
+            reduceFlashBtn.gameObject.AddComponent<LayoutElement>().preferredHeight = 68f;
+            var rfVlg = reduceFlashBtn.gameObject.AddComponent<VerticalLayoutGroup>();
+            rfVlg.padding = new RectOffset(20, 20, 10, 10); rfVlg.spacing = 2f;
+            rfVlg.childAlignment = TextAnchor.MiddleCenter;
+            rfVlg.childControlWidth = true; rfVlg.childControlHeight = true; rfVlg.childForceExpandHeight = false;
+            reduceFlashTxt = CreateTmpLabel("Label", reduceFlashBtn.GetComponent<RectTransform>(), font, "REDUCE FLASHING: AUTO", 17f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, false);
+            reduceFlashTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 24f;
+            TMP_Text rfSub = CreateTmpLabel("Sub", reduceFlashBtn.GetComponent<RectTransform>(), font, "Tames intense battle hit screen flashes while keeping all spell animations crisp", 12f, FontStyles.Normal, MutedSlateColor, TextAlignmentOptions.Center, false);
+            rfSub.gameObject.AddComponent<LayoutElement>().preferredHeight = 18f;
 
             var footerGo = CreateUiChild("OptionsFooter", modalRt, typeof(HorizontalLayoutGroup));
             var ftRt = footerGo.GetComponent<RectTransform>();
             ftRt.anchorMin = new Vector2(0f, 0f); ftRt.anchorMax = new Vector2(1f, 0f); ftRt.pivot = new Vector2(0.5f, 0f);
-            ftRt.offsetMin = new Vector2(28f, 18f); ftRt.offsetMax = new Vector2(-28f, 80f);
+            ftRt.offsetMin = new Vector2(28f, 18f); ftRt.offsetMax = new Vector2(-28f, 82f);
             var ftHlg = footerGo.GetComponent<HorizontalLayoutGroup>();
             ftHlg.spacing = 14f;
             ftHlg.childControlWidth = true; ftHlg.childControlHeight = true; ftHlg.childForceExpandWidth = false;
 
-            resetBtn = BuildFlatButton("ResetAudioDefaultsBtn", ftRt, chrome.TopBadgeBacking, font, "RESET DEFAULTS", 16f);
-            resetBtn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 0.65f;
+            resetBtn = BuildFlatButton("ResetAudioDefaultsBtn", ftRt, chrome.BtnRoyalSlate, font, "RESET DEFAULTS", 16f);
+            resetBtn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 0.62f;
 
-            doneBtn = BuildHomeMenuButton("OptionsDoneBtn", ftRt, chrome.BtnEmeraldRunic, Color.white, font, "DONE", null, null, out _);
+            doneBtn = BuildHomeMenuButton("OptionsDoneBtn", ftRt, chrome.BtnRoyalPrimary, Color.white, font, "APPLY & CLOSE", null, null, out _, out _);
             doneBtn.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
         }
 
         private static void BuildAudioSliderRow(
-            string name, Transform parent, AAOHFantasyArChromeBuilder.ChromeSprites chrome, TMP_FontAsset font,
+            string name, Transform parent, AAOHFantasyArChromeBuilder.ChromeSprites chrome, Sprite rowIcon, TMP_FontAsset font,
             string label, Color fillColor,
             out UnityEngine.UI.Slider slider, out TMP_Text valTxt, out UnityEngine.UI.Button muteBtn, out TMP_Text muteTxt)
         {
             var rowGo = CreateUiChild(name, parent, typeof(UnityEngine.UI.Image), typeof(HorizontalLayoutGroup));
             rowGo.AddComponent<LayoutElement>().preferredHeight = 68f;
             var rowImg = rowGo.GetComponent<UnityEngine.UI.Image>();
-            rowImg.sprite = chrome.TopBadgeBacking;
+            rowImg.sprite = chrome.BtnRoyalSlate;
             rowImg.type = UnityEngine.UI.Image.Type.Sliced;
-            rowImg.color = new Color(0.08f, 0.12f, 0.18f, 0.90f);
+            rowImg.color = Color.white;
             rowImg.raycastTarget = false;
 
             var hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(18, 14, 10, 10);
-            hlg.spacing = 14f;
+            hlg.padding = new RectOffset(16, 14, 10, 10);
+            hlg.spacing = 12f;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
 
-            TMP_Text lbl = CreateTmpLabel("Label", rowGo.transform, font, label, 18f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
-            lbl.gameObject.AddComponent<LayoutElement>().preferredWidth = 175f;
+            var icGo = CreateUiChild("RowIcon", rowGo.transform, typeof(UnityEngine.UI.Image));
+            var icLe = icGo.AddComponent<LayoutElement>();
+            icLe.minWidth = 26f; icLe.preferredWidth = 26f; icLe.preferredHeight = 26f; icLe.flexibleWidth = 0f;
+            var icImg = icGo.GetComponent<UnityEngine.UI.Image>();
+            icImg.sprite = rowIcon; icImg.preserveAspect = true; icImg.raycastTarget = false;
+
+            TMP_Text lbl = CreateTmpLabel("Label", rowGo.transform, font, label, 17f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var lblLe = lbl.gameObject.AddComponent<LayoutElement>();
+            lblLe.minWidth = 145f; lblLe.preferredWidth = 165f; lblLe.flexibleWidth = 0f;
 
             // Slider
             var sliderGo = CreateUiChild("Slider", rowGo.transform, typeof(UnityEngine.UI.Slider));
@@ -832,27 +948,30 @@ namespace AAOH.UI.Editor
             StretchFull(handleAreaGo.GetComponent<RectTransform>(), 8f);
             var handleGo = CreateUiChild("Handle", handleAreaGo.transform, typeof(UnityEngine.UI.Image));
             var hRt = handleGo.GetComponent<RectTransform>();
-            hRt.sizeDelta = new Vector2(28f, 34f);
+            hRt.sizeDelta = new Vector2(28f, 32f);
             var hImg = handleGo.GetComponent<UnityEngine.UI.Image>();
             hImg.sprite = chrome.DiamondButtonFrame; hImg.type = UnityEngine.UI.Image.Type.Simple; hImg.preserveAspect = true;
             slider.targetGraphic = hImg;
             slider.handleRect = hRt;
 
-            valTxt = CreateTmpLabel("PercentText", rowGo.transform, font, "100%", 17f, FontStyles.Bold, Color.white, TextAlignmentOptions.Right, false);
-            valTxt.gameObject.AddComponent<LayoutElement>().preferredWidth = 68f;
+            valTxt = CreateTmpLabel("PercentText", rowGo.transform, font, "100%", 16f, FontStyles.Bold, Color.white, TextAlignmentOptions.Right, false);
+            var vLe = valTxt.gameObject.AddComponent<LayoutElement>();
+            vLe.minWidth = 62f; vLe.preferredWidth = 68f; vLe.flexibleWidth = 0f;
 
-            muteBtn = BuildFlatButton("MuteBtn", rowGo.transform, chrome.DiamondButtonFrame, font, "MUTE", 13f);
-            muteBtn.gameObject.AddComponent<LayoutElement>().preferredWidth = 88f;
+            muteBtn = BuildFlatButton("MuteBtn", rowGo.transform, chrome.TopBadgeBacking, font, "MUTE", 13f);
+            var mLe = muteBtn.gameObject.AddComponent<LayoutElement>();
+            mLe.minWidth = 88f; mLe.preferredWidth = 92f; mLe.preferredHeight = 44f; mLe.flexibleWidth = 0f;
             muteTxt = muteBtn.GetComponentInChildren<TMP_Text>();
         }
 
         private static UnityEngine.UI.Button BuildHomeMenuButton(
             string name, Transform parent, Sprite sprite, Color bgColor, TMP_FontAsset font,
-            string title, string subtitle, Sprite iconSprite, out TMP_Text subtitleTxt)
+            string title, string subtitle, Sprite iconSprite, out TMP_Text subtitleTxt, out UnityEngine.UI.Image iconOutImg)
         {
+            iconOutImg = null;
             UnityEngine.UI.Button btn = BuildSlicedButton(name, parent, sprite, bgColor);
             var vlg = btn.gameObject.AddComponent<VerticalLayoutGroup>();
-            vlg.padding = new RectOffset(12, 12, 8, 8);
+            vlg.padding = new RectOffset(14, 14, 10, 10);
             vlg.spacing = 4f;
             vlg.childAlignment = TextAnchor.MiddleCenter;
             vlg.childControlWidth = true;
@@ -862,38 +981,35 @@ namespace AAOH.UI.Editor
             if (iconSprite != null)
             {
                 var rowGo = CreateUiChild("TitleRow", btn.GetComponent<RectTransform>(), typeof(HorizontalLayoutGroup));
-                rowGo.GetComponent<RectTransform>().sizeDelta = new Vector2(220f, 30f);
                 var rowLe = rowGo.AddComponent<LayoutElement>();
-                rowLe.preferredHeight = 30f;
-                rowLe.minHeight = 30f;
+                rowLe.preferredHeight = 32f;
+                rowLe.minHeight = 32f;
                 rowLe.flexibleHeight = 0f;
                 var hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
                 hlg.spacing = 8f;
                 hlg.childAlignment = TextAnchor.MiddleCenter;
-                hlg.childControlWidth = false;
+                hlg.childControlWidth = true;
                 hlg.childControlHeight = false;
                 hlg.childForceExpandWidth = false;
 
                 var icGo = CreateUiChild("Icon", rowGo.GetComponent<RectTransform>(), typeof(UnityEngine.UI.Image));
-                icGo.GetComponent<RectTransform>().sizeDelta = new Vector2(22f, 22f);
-                var icImg = icGo.GetComponent<UnityEngine.UI.Image>();
-                icImg.sprite = iconSprite; icImg.preserveAspect = true; icImg.raycastTarget = false;
+                icGo.GetComponent<RectTransform>().sizeDelta = new Vector2(28f, 28f);
+                var icLe = icGo.AddComponent<LayoutElement>();
+                icLe.minWidth = 28f; icLe.preferredWidth = 28f; icLe.preferredHeight = 28f; icLe.flexibleWidth = 0f;
+                iconOutImg = icGo.GetComponent<UnityEngine.UI.Image>();
+                iconOutImg.sprite = iconSprite; iconOutImg.preserveAspect = true; iconOutImg.raycastTarget = false;
 
-                TMP_Text t = CreateTmpLabel("Label", rowGo.GetComponent<RectTransform>(), font, title, 18f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
-                var tRt = t.rectTransform;
-                tRt.sizeDelta = new Vector2(188f, 28f);
-                var labelLe = t.gameObject.AddComponent<LayoutElement>();
-                labelLe.preferredWidth = 188f;
-                labelLe.preferredHeight = 28f;
-                t.enableAutoSizing = true; t.fontSizeMin = 12f; t.fontSizeMax = 18f;
+                TMP_Text t = CreateTmpLabel("Label", rowGo.GetComponent<RectTransform>(), font, title, 17.5f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
+                t.textWrappingMode = TextWrappingModes.NoWrap;
+                t.enableAutoSizing = true; t.fontSizeMin = 12f; t.fontSizeMax = 17.5f;
             }
             else
             {
-                TMP_Text t = CreateTmpLabel("Label", btn.GetComponent<RectTransform>(), font, title, 20f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+                TMP_Text t = CreateTmpLabel("Label", btn.GetComponent<RectTransform>(), font, title, 19f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
                 var tLe = t.gameObject.AddComponent<LayoutElement>();
-                tLe.preferredHeight = 30f;
-                tLe.minHeight = 30f;
-                t.enableAutoSizing = true; t.fontSizeMin = 13f; t.fontSizeMax = 20f;
+                tLe.preferredHeight = 28f;
+                tLe.minHeight = 28f;
+                t.enableAutoSizing = true; t.fontSizeMin = 13f; t.fontSizeMax = 19f;
             }
 
             subtitleTxt = null;
@@ -906,6 +1022,21 @@ namespace AAOH.UI.Editor
                 subtitleTxt.enableAutoSizing = true; subtitleTxt.fontSizeMin = 10f; subtitleTxt.fontSizeMax = 12f;
             }
             return btn;
+        }
+
+        private static void ConfigureUiSfxImporter(string path)
+        {
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+            var imp = AssetImporter.GetAtPath(path) as AudioImporter;
+            if (imp == null) return;
+            imp.forceToMono = false;
+            imp.loadInBackground = false;
+            var def = imp.defaultSampleSettings;
+            def.loadType = AudioClipLoadType.DecompressOnLoad;
+            def.compressionFormat = AudioCompressionFormat.Vorbis;
+            def.quality = 0.78f;
+            imp.defaultSampleSettings = def;
+            imp.SaveAndReimport();
         }
 
         private static UnityEngine.UI.Button BuildSlicedButton(string name, Transform parent, Sprite sprite, Color color)
@@ -922,7 +1053,7 @@ namespace AAOH.UI.Editor
 
         private static UnityEngine.UI.Button BuildFlatButton(string name, Transform parent, Sprite sprite, TMP_FontAsset font, string label, float fontSize)
         {
-            UnityEngine.UI.Button btn = BuildSlicedButton(name, parent, sprite, new Color(0.14f, 0.19f, 0.27f, 0.94f));
+            UnityEngine.UI.Button btn = BuildSlicedButton(name, parent, sprite, Color.white);
             TMP_Text txt = CreateTmpLabel("Label", btn.GetComponent<RectTransform>(), font, label, fontSize, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
             StretchFull(txt.rectTransform, 6f);
             txt.enableAutoSizing = true; txt.fontSizeMin = 11f; txt.fontSizeMax = fontSize;

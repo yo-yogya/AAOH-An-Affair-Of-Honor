@@ -900,44 +900,99 @@ namespace AAOH.UI.Editor
             crestImg.sprite = chrome.StarCrestMedallion;
             crestImg.raycastTarget = false;
 
-            // Modal Header Strip
+            // Modal Header Strip + Thin Gold Hairline Rule
             var modalHeaderGo = CreateUiChild("ModalHeader", setupSettingsModalRt);
             var mhRt = modalHeaderGo.GetComponent<RectTransform>();
             mhRt.anchorMin = new Vector2(0f, 1f);
             mhRt.anchorMax = new Vector2(1f, 1f);
             mhRt.pivot = new Vector2(0.5f, 1f);
             mhRt.offsetMin = new Vector2(28f, -72f);
-            mhRt.offsetMax = new Vector2(-28f, -18f);
+            mhRt.offsetMax = new Vector2(-28f, -14f);
 
-            TMP_Text modalTitleTxt = CreateLabel("ModalTitle", mhRt, font, "ARENA & MATCH SETTINGS", 26f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var mhIconGo = CreateUiChild("ModalHeaderIcon", mhRt, typeof(Image));
+            var mhiRt = mhIconGo.GetComponent<RectTransform>();
+            mhiRt.anchorMin = new Vector2(0f, 0.5f);
+            mhiRt.anchorMax = new Vector2(0f, 0.5f);
+            mhiRt.pivot = new Vector2(0f, 0.5f);
+            mhiRt.sizeDelta = new Vector2(28f, 28f);
+            mhiRt.anchoredPosition = Vector2.zero;
+            var mhiImg = mhIconGo.GetComponent<Image>();
+            mhiImg.sprite = chrome.CompassIcon;
+            mhiImg.preserveAspect = true;
+            mhiImg.raycastTarget = false;
+
+            TMP_Text modalTitleTxt = CreateLabel("ModalTitle", mhRt, font, "ARENA & MATCH SETTINGS", 25f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
             var mtRt = modalTitleTxt.rectTransform;
             mtRt.anchorMin = new Vector2(0f, 0f);
             mtRt.anchorMax = new Vector2(0.84f, 1f);
-            mtRt.offsetMin = Vector2.zero;
+            mtRt.offsetMin = new Vector2(38f, 0f);
             mtRt.offsetMax = Vector2.zero;
             modalTitleTxt.enableAutoSizing = true;
-            modalTitleTxt.fontSizeMin = 18f;
-            modalTitleTxt.fontSizeMax = 28f;
+            modalTitleTxt.fontSizeMin = 17f;
+            modalTitleTxt.fontSizeMax = 26f;
 
-            Button closeInspectorBtn = BuildSmallChromeButton("CloseSettingsButton", mhRt, chrome.DiamondButtonFrame, font, "X", Color.white, 50f, 50f);
+            Button closeInspectorBtn = BuildSmallChromeButton("CloseSettingsButton", mhRt, chrome.DiamondButtonFrame, font, "X", MutedSlateTextColor, 48f, 48f);
             var clRt = closeInspectorBtn.GetComponent<RectTransform>();
             clRt.anchorMin = new Vector2(1f, 0.5f);
             clRt.anchorMax = new Vector2(1f, 0.5f);
             clRt.pivot = new Vector2(1f, 0.5f);
             clRt.anchoredPosition = Vector2.zero;
 
-            // Vertical ScrollRect Body inside Centered Modal (guarantees zero clipping at ANY aspect ratio!)
+            var ruleGo = CreateUiChild("ModalHeaderGoldRule", setupSettingsModalRt, typeof(Image));
+            var ruleRt = ruleGo.GetComponent<RectTransform>();
+            ruleRt.anchorMin = new Vector2(0f, 1f);
+            ruleRt.anchorMax = new Vector2(1f, 1f);
+            ruleRt.pivot = new Vector2(0.5f, 1f);
+            ruleRt.offsetMin = new Vector2(28f, -76f);
+            ruleRt.offsetMax = new Vector2(-28f, -74f);
+            var ruleImg = ruleGo.GetComponent<Image>();
+            ruleImg.color = new Color(0.84f, 0.68f, 0.34f, 0.45f);
+            ruleImg.raycastTarget = false;
+
+            // Vertical ScrollRect Body with RectMask2D + Visible Gold Scrollbar (zero overlap, buttery scroll)
             var scrollGo = CreateUiChild("ModalScrollBody", setupSettingsModalRt, typeof(ScrollRect));
             var scrollRt = scrollGo.GetComponent<RectTransform>();
             scrollRt.anchorMin = Vector2.zero;
             scrollRt.anchorMax = Vector2.one;
-            scrollRt.offsetMin = new Vector2(24f, 102f);
-            scrollRt.offsetMax = new Vector2(-24f, -78f);
+            scrollRt.offsetMin = new Vector2(24f, 96f);
+            scrollRt.offsetMax = new Vector2(-24f, -82f);
 
             var vpGo = CreateUiChild("Viewport", scrollRt, typeof(Image), typeof(RectMask2D));
-            StretchFull(vpGo, 0f);
+            var vpRt = vpGo.GetComponent<RectTransform>();
+            vpRt.anchorMin = Vector2.zero;
+            vpRt.anchorMax = Vector2.one;
+            vpRt.offsetMin = Vector2.zero;
+            vpRt.offsetMax = new Vector2(-18f, 0f);
             var vpImg = vpGo.GetComponent<Image>();
             vpImg.color = new Color(0f, 0f, 0f, 0.004f);
+            vpImg.raycastTarget = true;
+            vpGo.GetComponent<RectMask2D>().padding = new Vector4(0f, 2f, 0f, 2f);
+
+            var sbGo = CreateUiChild("ModalScrollbar", scrollRt, typeof(Image), typeof(Scrollbar));
+            var sbRt = sbGo.GetComponent<RectTransform>();
+            sbRt.anchorMin = new Vector2(1f, 0f);
+            sbRt.anchorMax = new Vector2(1f, 1f);
+            sbRt.pivot = new Vector2(1f, 0.5f);
+            sbRt.offsetMin = new Vector2(-12f, 4f);
+            sbRt.offsetMax = new Vector2(-2f, -4f);
+            var sbTrackImg = sbGo.GetComponent<Image>();
+            sbTrackImg.sprite = chrome.BarTrack;
+            sbTrackImg.type = Image.Type.Sliced;
+            sbTrackImg.color = new Color(0.28f, 0.32f, 0.40f, 0.65f);
+
+            var sbSlideGo = CreateUiChild("SlidingArea", sbRt);
+            StretchFull(sbSlideGo, 1f);
+            var sbHandleGo = CreateUiChild("Handle", sbSlideGo.transform, typeof(Image));
+            StretchFull(sbHandleGo, 0f);
+            var sbHandleImg = sbHandleGo.GetComponent<Image>();
+            sbHandleImg.sprite = chrome.BarFill;
+            sbHandleImg.type = Image.Type.Sliced;
+            sbHandleImg.color = new Color(0.86f, 0.70f, 0.34f, 0.92f);
+
+            var modalScrollbar = sbGo.GetComponent<Scrollbar>();
+            modalScrollbar.direction = Scrollbar.Direction.BottomToTop;
+            modalScrollbar.targetGraphic = sbHandleImg;
+            modalScrollbar.handleRect = sbHandleGo.GetComponent<RectTransform>();
 
             var bodyContentGo = CreateUiChild("Content", vpGo.transform, typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             var bcRt = bodyContentGo.GetComponent<RectTransform>();
@@ -945,13 +1000,13 @@ namespace AAOH.UI.Editor
             bcRt.anchorMax = new Vector2(1f, 1f);
             bcRt.pivot = new Vector2(0.5f, 1f);
             bcRt.anchoredPosition = Vector2.zero;
-            bcRt.sizeDelta = new Vector2(0f, 640f);
+            bcRt.sizeDelta = new Vector2(0f, 700f);
 
             var bodyVlg = bodyContentGo.GetComponent<VerticalLayoutGroup>();
-            bodyVlg.padding = new RectOffset(6, 6, 4, 8);
-            bodyVlg.spacing = 14f;
+            bodyVlg.padding = new RectOffset(4, 8, 4, 12);
+            bodyVlg.spacing = 12f;
             bodyVlg.childControlWidth = true;
-            bodyVlg.childControlHeight = false;
+            bodyVlg.childControlHeight = true;
             bodyVlg.childForceExpandWidth = true;
             bodyVlg.childForceExpandHeight = false;
 
@@ -962,41 +1017,51 @@ namespace AAOH.UI.Editor
             var modalScroll = scrollGo.GetComponent<ScrollRect>();
             modalScroll.horizontal = false;
             modalScroll.vertical = true;
-            modalScroll.scrollSensitivity = 36f;
-            modalScroll.viewport = vpGo.GetComponent<RectTransform>();
+            modalScroll.movementType = ScrollRect.MovementType.Elastic;
+            modalScroll.elasticity = 0.08f;
+            modalScroll.inertia = true;
+            modalScroll.decelerationRate = 0.135f;
+            modalScroll.scrollSensitivity = 48f;
+            modalScroll.viewport = vpRt;
             modalScroll.content = bcRt;
+            modalScroll.verticalScrollbar = modalScrollbar;
+            modalScroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
 
-            // --- Modal Section 1: GUILD SELECTION SHOWCASE CARD (Big Icon + Name + Trait + Affinities) ---
-            var guildCardGo = CreateUiChild("GuildSelectionCard", bcRt, typeof(Image), typeof(HorizontalLayoutGroup));
-            guildCardGo.AddComponent<LayoutElement>().preferredHeight = 148f;
+            // --- Modal Section 1: GUILD SELECTION SHOWCASE CARD ---
+            var guildCardGo = CreateUiChild("GuildSelectionCard", bcRt, typeof(Image), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+            guildCardGo.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var guildCardImg = guildCardGo.GetComponent<Image>();
-            guildCardImg.sprite = chrome.TopBadgeBacking;
+            guildCardImg.sprite = chrome.BtnRoyalSlate;
             guildCardImg.type = Image.Type.Sliced;
+            guildCardImg.color = Color.white;
+            guildCardImg.raycastTarget = false;
             var gcHlg = guildCardGo.GetComponent<HorizontalLayoutGroup>();
-            gcHlg.padding = new RectOffset(14, 14, 12, 12);
+            gcHlg.padding = new RectOffset(14, 14, 14, 14);
             gcHlg.spacing = 14f;
             gcHlg.childAlignment = TextAnchor.MiddleCenter;
             gcHlg.childControlWidth = true;
-            gcHlg.childControlHeight = false;
+            gcHlg.childControlHeight = true;
             gcHlg.childForceExpandWidth = false;
+            gcHlg.childForceExpandHeight = false;
 
-            Button prevGuildBtn = BuildFixedChromeButton("PrevGuildButton", guildCardGo.transform, chrome.DiamondButtonFrame, font, "<", GoldTextColor, 60f, 64f);
+            Button prevGuildBtn = BuildFixedChromeButton("PrevGuildButton", guildCardGo.transform, chrome.DiamondButtonFrame, font, "<", GoldTextColor, 56f, 60f);
 
-            // Square Bronze Emblem + Icon (Aspect-locked square so Guild Icon ALWAYS fits cleanly!)
-            BuildFixedSquareEmblemSlot("ModalGuildEmblemBox", guildCardGo.transform, chrome, 108f, out Image guildIconImg, out Image guildAccentImg);
+            BuildFixedSquareEmblemSlot("ModalGuildEmblemBox", guildCardGo.transform, chrome, 102f, out Image guildIconImg, out Image guildAccentImg);
 
             var guildInfoCol = CreateUiChild("GuildDetailsColumn", guildCardGo.transform, typeof(VerticalLayoutGroup));
             var giLe = guildInfoCol.AddComponent<LayoutElement>();
             giLe.minWidth = 220f;
             giLe.flexibleWidth = 1f;
-            giLe.preferredHeight = 124f;
             var giVlg = guildInfoCol.GetComponent<VerticalLayoutGroup>();
-            giVlg.spacing = 4f;
+            giVlg.spacing = 6f;
             giVlg.childControlWidth = true;
-            giVlg.childControlHeight = false;
+            giVlg.childControlHeight = true;
+            giVlg.childForceExpandHeight = false;
 
             var guildHeaderStrip = CreateUiChild("GuildTitleRow", guildInfoCol.transform, typeof(HorizontalLayoutGroup));
-            guildHeaderStrip.AddComponent<LayoutElement>().preferredHeight = 38f;
+            var ghsLe = guildHeaderStrip.AddComponent<LayoutElement>();
+            ghsLe.minHeight = 36f;
+            ghsLe.preferredHeight = 36f;
             var ghsHlg = guildHeaderStrip.GetComponent<HorizontalLayoutGroup>();
             ghsHlg.spacing = 10f;
             ghsHlg.childAlignment = TextAnchor.MiddleLeft;
@@ -1004,31 +1069,35 @@ namespace AAOH.UI.Editor
             ghsHlg.childControlHeight = true;
             ghsHlg.childForceExpandWidth = false;
 
-            TMP_Text guildNameTxt = CreateLabel("GuildNameText", guildHeaderStrip.transform, font, "Magma", 28f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
+            TMP_Text guildNameTxt = CreateLabel("GuildNameText", guildHeaderStrip.transform, font, "Magma", 26f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
             var gnLe = guildNameTxt.gameObject.AddComponent<LayoutElement>();
             gnLe.minWidth = 120f;
             gnLe.flexibleWidth = 1f;
             guildNameTxt.enableAutoSizing = true;
-            guildNameTxt.fontSizeMin = 18f;
-            guildNameTxt.fontSizeMax = 28f;
+            guildNameTxt.fontSizeMin = 17f;
+            guildNameTxt.fontSizeMax = 26f;
             guildNameTxt.textWrappingMode = TextWrappingModes.NoWrap;
 
-            TMP_Text inspHeaderTxt = CreateLabel("InspectorHeaderText", guildHeaderStrip.transform, font, "MAGMA • BALANCED", 16f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Right, false);
+            TMP_Text inspHeaderTxt = CreateLabel("InspectorHeaderText", guildHeaderStrip.transform, font, "MAGMA • BALANCED", 15f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Right, false);
             var ihLe = inspHeaderTxt.gameObject.AddComponent<LayoutElement>();
             ihLe.minWidth = 140f;
             ihLe.preferredWidth = 240f;
             inspHeaderTxt.enableAutoSizing = true;
-            inspHeaderTxt.fontSizeMin = 12f;
-            inspHeaderTxt.fontSizeMax = 17f;
+            inspHeaderTxt.fontSizeMin = 11f;
+            inspHeaderTxt.fontSizeMax = 16f;
 
-            TMP_Text guildTraitTxt = CreateLabel("GuildTraitText", guildInfoCol.transform, font, "Molten Core: +15% Fire/Earth DMG", 15f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Left, false);
-            guildTraitTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 40f;
+            TMP_Text guildTraitTxt = CreateLabel("GuildTraitText", guildInfoCol.transform, font, "Molten Core: +15% Fire/Earth DMG", 14f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Left, false);
+            var gtLe = guildTraitTxt.gameObject.AddComponent<LayoutElement>();
+            gtLe.minHeight = 44f;
+            gtLe.preferredHeight = 48f;
             guildTraitTxt.enableAutoSizing = true;
-            guildTraitTxt.fontSizeMin = 11f;
-            guildTraitTxt.fontSizeMax = 15f;
+            guildTraitTxt.fontSizeMin = 10.5f;
+            guildTraitTxt.fontSizeMax = 14.5f;
 
             var affRowGo = CreateUiChild("AffinityRow", guildInfoCol.transform, typeof(HorizontalLayoutGroup));
-            affRowGo.AddComponent<LayoutElement>().preferredHeight = 36f;
+            var affLe = affRowGo.AddComponent<LayoutElement>();
+            affLe.minHeight = 36f;
+            affLe.preferredHeight = 36f;
             var affHlg = affRowGo.GetComponent<HorizontalLayoutGroup>();
             affHlg.spacing = 10f;
             affHlg.childAlignment = TextAnchor.MiddleLeft;
@@ -1036,6 +1105,7 @@ namespace AAOH.UI.Editor
             affHlg.childControlHeight = false;
 
             TMP_Text affLbl = CreateLabel("AffinitiesLbl", affRowGo.transform, font, "Affinities:", 13f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            affLbl.rectTransform.sizeDelta = new Vector2(82f, 32f);
             affLbl.gameObject.AddComponent<LayoutElement>().preferredWidth = 82f;
             affLbl.gameObject.GetComponent<LayoutElement>().preferredHeight = 32f;
 
@@ -1044,9 +1114,9 @@ namespace AAOH.UI.Editor
             for (int i = 0; i < 3; i++)
             {
                 var orbGo = CreateUiChild($"AffinityMedallion_{i}", affRowGo.transform, typeof(Image));
-                orbGo.GetComponent<RectTransform>().sizeDelta = new Vector2(36f, 36f);
-                orbGo.AddComponent<LayoutElement>().preferredWidth = 36f;
-                orbGo.GetComponent<LayoutElement>().preferredHeight = 36f;
+                orbGo.GetComponent<RectTransform>().sizeDelta = new Vector2(34f, 34f);
+                orbGo.AddComponent<LayoutElement>().preferredWidth = 34f;
+                orbGo.GetComponent<LayoutElement>().preferredHeight = 34f;
                 var orbFill = orbGo.GetComponent<Image>();
                 orbFill.sprite = chrome.EmblemMask;
                 orbFill.color = new Color(0.22f, 0.72f, 0.98f, 1f);
@@ -1064,38 +1134,53 @@ namespace AAOH.UI.Editor
                 affCodes[i] = codeTxt;
             }
 
-            Button nextGuildBtn = BuildFixedChromeButton("NextGuildButton", guildCardGo.transform, chrome.DiamondButtonFrame, font, ">", GoldTextColor, 60f, 64f);
+            Button nextGuildBtn = BuildFixedChromeButton("NextGuildButton", guildCardGo.transform, chrome.DiamondButtonFrame, font, ">", GoldTextColor, 56f, 60f);
 
             // --- Modal Section 2: COMBAT PATH & REAL COMPUTED STATS ---
-            var statsCardGo = CreateUiChild("PathAndStatsCard", bcRt, typeof(Image), typeof(VerticalLayoutGroup));
-            statsCardGo.AddComponent<LayoutElement>().preferredHeight = 192f;
+            var statsCardGo = CreateUiChild("PathAndStatsCard", bcRt, typeof(Image), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            statsCardGo.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             var statsCardBg = statsCardGo.GetComponent<Image>();
-            statsCardBg.sprite = chrome.TopBadgeBacking;
+            statsCardBg.sprite = chrome.BtnRoyalSlate;
             statsCardBg.type = Image.Type.Sliced;
+            statsCardBg.color = Color.white;
+            statsCardBg.raycastTarget = false;
             var scVlg = statsCardGo.GetComponent<VerticalLayoutGroup>();
-            scVlg.padding = new RectOffset(16, 16, 12, 12);
+            scVlg.padding = new RectOffset(16, 16, 12, 14);
             scVlg.spacing = 10f;
             scVlg.childControlWidth = true;
-            scVlg.childControlHeight = false;
+            scVlg.childControlHeight = true;
+            scVlg.childForceExpandHeight = false;
+
+            TMP_Text pathSectionLbl = CreateLabel("PathSectionHeader", statsCardGo.transform, font, "COMBAT PATH & DUELIST VITALS", 12.5f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            pathSectionLbl.gameObject.AddComponent<LayoutElement>().preferredHeight = 18f;
 
             var pathRowGo = CreateUiChild("PathSelectorRow", statsCardGo.transform, typeof(HorizontalLayoutGroup));
-            pathRowGo.AddComponent<LayoutElement>().preferredHeight = 46f;
+            var prLe = pathRowGo.AddComponent<LayoutElement>();
+            prLe.minHeight = 50f;
+            prLe.preferredHeight = 50f;
             var pathHlg = pathRowGo.GetComponent<HorizontalLayoutGroup>();
             pathHlg.spacing = 10f;
             pathHlg.childControlWidth = true;
             pathHlg.childControlHeight = true;
             pathHlg.childForceExpandWidth = true;
 
-            Button aggrPathBtn = BuildFlatChromePill("AggressivePathButton", pathRowGo.transform, chrome.TopBadgeBacking, font, "AGGRESSIVE", 15f, 44f);
-            Button balPathBtn = BuildFlatChromePill("BalancedPathButton", pathRowGo.transform, chrome.TopBadgeBacking, font, "BALANCED", 15f, 44f);
-            Button defPathBtn = BuildFlatChromePill("DefensivePathButton", pathRowGo.transform, chrome.TopBadgeBacking, font, "DEFENSIVE", 15f, 44f);
+            Button aggrPathBtn = BuildFlatChromePill("AggressivePathButton", pathRowGo.transform, chrome.BtnRoyalSlate, font, "AGGRESSIVE", 15f, 50f);
+            Button balPathBtn = BuildFlatChromePill("BalancedPathButton", pathRowGo.transform, chrome.BtnRoyalSlate, font, "BALANCED", 15f, 50f);
+            Button defPathBtn = BuildFlatChromePill("DefensivePathButton", pathRowGo.transform, chrome.BtnRoyalSlate, font, "DEFENSIVE", 15f, 50f);
 
-            TMP_Text pathDescTxt = CreateLabel("PathDescriptionText", statsCardGo.transform, font, "+5% Max HP, +5% ATK, +5% DEF, +5 EN/turn", 14f, FontStyles.Italic, MutedSlateTextColor, TextAlignmentOptions.Center, false);
-            pathDescTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
+            TMP_Text pathDescTxt = CreateLabel("PathDescriptionText", statsCardGo.transform, font, "+5% Max HP, +5% ATK, +5% DEF, +5 EN/turn", 13.5f, FontStyles.Italic, MutedSlateTextColor, TextAlignmentOptions.Center, false);
+            var pdLe = pathDescTxt.gameObject.AddComponent<LayoutElement>();
+            pdLe.minHeight = 22f;
+            pdLe.preferredHeight = 24f;
+            pathDescTxt.enableAutoSizing = true;
+            pathDescTxt.fontSizeMin = 10.5f;
+            pathDescTxt.fontSizeMax = 14f;
 
-            // Fixed-prefix + Flexible-track resource bars (NEVER squash!)
+            // Fixed-prefix + Flexible-track resource bars (NEVER squash or overlap!)
             var barsRowGo = CreateUiChild("ResourceBarsRow", statsCardGo.transform, typeof(HorizontalLayoutGroup));
-            barsRowGo.AddComponent<LayoutElement>().preferredHeight = 28f;
+            var brLe = barsRowGo.AddComponent<LayoutElement>();
+            brLe.minHeight = 28f;
+            brLe.preferredHeight = 28f;
             var brHlg = barsRowGo.GetComponent<HorizontalLayoutGroup>();
             brHlg.spacing = 16f;
             brHlg.childControlWidth = true;
@@ -1106,36 +1191,50 @@ namespace AAOH.UI.Editor
             BuildInspectorResourceBar("InspectorEnBar", barsRowGo.transform, chrome, font, "EN:", EnBarCyanColor, out Image inspEnFill, out TMP_Text inspEnTxt);
 
             var statsNumsRow = CreateUiChild("StatsNumbersRow", statsCardGo.transform, typeof(HorizontalLayoutGroup));
-            statsNumsRow.AddComponent<LayoutElement>().preferredHeight = 38f;
+            var snLe = statsNumsRow.AddComponent<LayoutElement>();
+            snLe.minHeight = 42f;
+            snLe.preferredHeight = 44f;
             var snHlg = statsNumsRow.GetComponent<HorizontalLayoutGroup>();
             snHlg.spacing = 16f;
             snHlg.childControlWidth = true;
             snHlg.childControlHeight = true;
             snHlg.childForceExpandWidth = true;
 
-            TMP_Text statsLeftTxt = CreateLabel("StatsLeftText", statsNumsRow.transform, font, "ATK: 105   •   SPD: 100", 16f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
-            TMP_Text statsRightTxt = CreateLabel("StatsRightText", statsNumsRow.transform, font, "DEF: 52   •   CRIT: 10%", 16f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, false);
+            TMP_Text statsLeftTxt = CreateLabel("StatsLeftText", statsNumsRow.transform, font, "ATK: 105   •   SPD: 100", 15f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            TMP_Text statsRightTxt = CreateLabel("StatsRightText", statsNumsRow.transform, font, "DEF: 52   •   CRIT: 10%", 15f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, false);
 
-            // --- Modal Section 3: ARENA TERRAIN & OPPONENT / PACING ---
-            var arenaCardGo = CreateUiChild("ArenaTerrainCard", bcRt, typeof(Image), typeof(HorizontalLayoutGroup));
-            arenaCardGo.AddComponent<LayoutElement>().preferredHeight = 132f;
-            arenaCardGo.GetComponent<Image>().sprite = chrome.TopBadgeBacking;
-            arenaCardGo.GetComponent<Image>().type = Image.Type.Sliced;
+            // --- Modal Section 3: ARENA TERRAIN ---
+            var arenaCardGo = CreateUiChild("ArenaTerrainCard", bcRt, typeof(Image), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+            arenaCardGo.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var arenaCardBg = arenaCardGo.GetComponent<Image>();
+            arenaCardBg.sprite = chrome.BtnRoyalSlate;
+            arenaCardBg.type = Image.Type.Sliced;
+            arenaCardBg.color = Color.white;
+            arenaCardBg.raycastTarget = false;
             var acHlg = arenaCardGo.GetComponent<HorizontalLayoutGroup>();
-            acHlg.padding = new RectOffset(14, 14, 12, 12);
-            acHlg.spacing = 12f;
+            acHlg.padding = new RectOffset(14, 14, 14, 14);
+            acHlg.spacing = 14f;
             acHlg.childAlignment = TextAnchor.MiddleCenter;
             acHlg.childControlWidth = true;
-            acHlg.childControlHeight = false;
+            acHlg.childControlHeight = true;
             acHlg.childForceExpandWidth = false;
+            acHlg.childForceExpandHeight = false;
 
             Button prevTerrBtn = BuildFixedChromeButton("PrevTerrainButton", arenaCardGo.transform, chrome.DiamondButtonFrame, font, "<", GoldTextColor, 54f, 60f);
 
-            var terrThumbGo = CreateUiChild("TerrainBanner", arenaCardGo.transform, typeof(Image));
-            var ttLe = terrThumbGo.AddComponent<LayoutElement>();
-            ttLe.minWidth = 176f;
-            ttLe.preferredWidth = 216f;
-            ttLe.preferredHeight = 104f;
+            var terrFrameGo = CreateUiChild("TerrainBannerFrame", arenaCardGo.transform, typeof(Image));
+            var tfLe = terrFrameGo.AddComponent<LayoutElement>();
+            tfLe.minWidth = 180f;
+            tfLe.preferredWidth = 216f;
+            tfLe.minHeight = 108f;
+            tfLe.preferredHeight = 112f;
+            var tfImg = terrFrameGo.GetComponent<Image>();
+            tfImg.sprite = chrome.DetailCardFrame;
+            tfImg.type = Image.Type.Sliced;
+            tfImg.raycastTarget = false;
+
+            var terrThumbGo = CreateUiChild("TerrainBanner", terrFrameGo.transform, typeof(Image));
+            StretchFull(terrThumbGo, 5f);
             var terrainThumbImg = terrThumbGo.GetComponent<Image>();
             terrainThumbImg.preserveAspect = true;
             terrainThumbImg.raycastTarget = false;
@@ -1144,75 +1243,87 @@ namespace AAOH.UI.Editor
             var ttcLe = terrTextCol.AddComponent<LayoutElement>();
             ttcLe.minWidth = 180f;
             ttcLe.flexibleWidth = 1f;
-            ttcLe.preferredHeight = 104f;
-            terrTextCol.GetComponent<VerticalLayoutGroup>().spacing = 6f;
+            var ttVlg = terrTextCol.GetComponent<VerticalLayoutGroup>();
+            ttVlg.spacing = 6f;
+            ttVlg.childControlWidth = true;
+            ttVlg.childControlHeight = true;
+            ttVlg.childForceExpandHeight = false;
 
-            TMP_Text terrNameTxt = CreateLabel("TerrainNameText", terrTextCol.transform, font, "Volcanic Ruins", 22f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
-            terrNameTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
-            TMP_Text terrModTxt = CreateLabel("TerrainModifiersText", terrTextCol.transform, font, "+20% Magma | -15% Aqua", 15f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Left, false);
-            terrModTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 56f;
+            TMP_Text terrNameTxt = CreateLabel("TerrainNameText", terrTextCol.transform, font, "Volcanic Ruins", 21f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            terrNameTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
+            TMP_Text terrModTxt = CreateLabel("TerrainModifiersText", terrTextCol.transform, font, "+20% Magma | -15% Aqua", 14f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Left, false);
+            var tmLe = terrModTxt.gameObject.AddComponent<LayoutElement>();
+            tmLe.minHeight = 64f;
+            tmLe.preferredHeight = 74f;
             terrModTxt.enableAutoSizing = true;
-            terrModTxt.fontSizeMin = 12f;
-            terrModTxt.fontSizeMax = 15f;
+            terrModTxt.fontSizeMin = 11f;
+            terrModTxt.fontSizeMax = 14.5f;
 
             Button nextTerrBtn = BuildFixedChromeButton("NextTerrainButton", arenaCardGo.transform, chrome.DiamondButtonFrame, font, ">", GoldTextColor, 54f, 60f);
 
-            // Opponent & Mode Card
-            var enemyModeGo = CreateUiChild("OpponentAndModeCard", bcRt, typeof(Image), typeof(HorizontalLayoutGroup));
-            enemyModeGo.AddComponent<LayoutElement>().preferredHeight = 104f;
-            enemyModeGo.GetComponent<Image>().sprite = chrome.TopBadgeBacking;
-            enemyModeGo.GetComponent<Image>().type = Image.Type.Sliced;
+            // --- Modal Section 4: OPPONENT & MATCH FORMAT ---
+            var enemyModeGo = CreateUiChild("OpponentAndModeCard", bcRt, typeof(Image), typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter));
+            enemyModeGo.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var emCardBg = enemyModeGo.GetComponent<Image>();
+            emCardBg.sprite = chrome.BtnRoyalSlate;
+            emCardBg.type = Image.Type.Sliced;
+            emCardBg.color = Color.white;
+            emCardBg.raycastTarget = false;
             var emHlg = enemyModeGo.GetComponent<HorizontalLayoutGroup>();
             emHlg.padding = new RectOffset(14, 14, 12, 12);
             emHlg.spacing = 12f;
             emHlg.childAlignment = TextAnchor.MiddleLeft;
             emHlg.childControlWidth = true;
-            emHlg.childControlHeight = false;
+            emHlg.childControlHeight = true;
             emHlg.childForceExpandWidth = false;
+            emHlg.childForceExpandHeight = false;
 
-            BuildFixedSquareEmblemSlot("ModalOpponentEmblemBox", enemyModeGo.transform, chrome, 76f, out Image modalOppIcon, out _);
+            BuildFixedSquareEmblemSlot("ModalOpponentEmblemBox", enemyModeGo.transform, chrome, 74f, out Image modalOppIcon, out _);
 
             var oppTextCol = CreateUiChild("OpponentTextCol", enemyModeGo.transform, typeof(VerticalLayoutGroup));
             var otcLe = oppTextCol.AddComponent<LayoutElement>();
             otcLe.minWidth = 160f;
             otcLe.flexibleWidth = 1f;
-            otcLe.preferredHeight = 76f;
-            oppTextCol.GetComponent<VerticalLayoutGroup>().spacing = 4f;
+            var otVlg = oppTextCol.GetComponent<VerticalLayoutGroup>();
+            otVlg.spacing = 4f;
+            otVlg.childControlWidth = true;
+            otVlg.childControlHeight = true;
+            otVlg.childForceExpandHeight = false;
 
-            TMP_Text oppSummaryTxt = CreateLabel("OpponentSummaryText", oppTextCol.transform, font, "VS: Magma (Aggressive)", 19f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
-            oppSummaryTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 34f;
+            TMP_Text oppSummaryTxt = CreateLabel("OpponentSummaryText", oppTextCol.transform, font, "VS: Magma (Aggressive)", 18f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            oppSummaryTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
             oppSummaryTxt.enableAutoSizing = true;
-            oppSummaryTxt.fontSizeMin = 14f;
-            oppSummaryTxt.fontSizeMax = 20f;
+            oppSummaryTxt.fontSizeMin = 13f;
+            oppSummaryTxt.fontSizeMax = 19f;
 
             TMP_Text modalOppNameTxt = CreateLabel("ModalOpponentDetail", oppTextCol.transform, font, "Magma (Aggressive)", 14f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Left, false);
-            modalOppNameTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 24f;
+            modalOppNameTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
 
-            Button swapEnemyBtn = BuildFixedOrangeActionButton("SwapEnemyButton", enemyModeGo.transform, chrome, font, "SWAP ENEMY", 190f, 56f);
-            Button pacingBtn = BuildFixedChromePill("SetupPacingButton", enemyModeGo.transform, chrome.TopBadgeBacking, font, "Mode: Turn-Based", 14f, 196f, 56f);
+            Button swapEnemyBtn = BuildFixedChromePill("SwapEnemyButton", enemyModeGo.transform, chrome.BtnRoyalSecondary, font, "SWAP ENEMY", 15f, 178f, 54f);
+            Button pacingBtn = BuildFixedChromePill("SetupPacingButton", enemyModeGo.transform, chrome.BtnRoyalSlate, font, "Mode: Turn-Based", 13.5f, 226f, 54f);
             TMP_Text pacingTxt = pacingBtn.GetComponentInChildren<TMP_Text>();
 
-            // Sticky Modal Footer Row ("VIEW ARENA" + "START BATTLE")
+            // Sticky Modal Footer Row ("MAIN MENU" + "VIEW ARENA" + "START BATTLE")
             var modalFooterGo = CreateUiChild("ModalFooterRow", setupSettingsModalRt, typeof(HorizontalLayoutGroup));
             var mfRt = modalFooterGo.GetComponent<RectTransform>();
             mfRt.anchorMin = new Vector2(0f, 0f);
             mfRt.anchorMax = new Vector2(1f, 0f);
             mfRt.pivot = new Vector2(0.5f, 0f);
             mfRt.offsetMin = new Vector2(24f, 16f);
-            mfRt.offsetMax = new Vector2(-24f, 88f);
+            mfRt.offsetMax = new Vector2(-24f, 84f);
             var mfHlg = modalFooterGo.GetComponent<HorizontalLayoutGroup>();
             mfHlg.spacing = 14f;
             mfHlg.childControlWidth = true;
             mfHlg.childControlHeight = true;
             mfHlg.childForceExpandWidth = false;
 
-            Button returnMenuFooterBtn = BuildFlatChromePill("SetupMainMenuButton", modalFooterGo.transform, chrome.TopBadgeBacking, font, "MAIN MENU", 16f, 64f);
+            Button returnMenuFooterBtn = BuildFlatChromePill("SetupMainMenuButton", modalFooterGo.transform, chrome.BtnRoyalSlate, font, "MAIN MENU", 15f, 62f);
             returnMenuFooterBtn.gameObject.GetComponent<LayoutElement>().flexibleWidth = 0.42f;
 
-            Button viewArenaFooterBtn = BuildFlatChromePill("ViewArenaButton", modalFooterGo.transform, chrome.TopBadgeBacking, font, "VIEW ARENA", 16f, 64f);
+            Button viewArenaFooterBtn = BuildFlatChromePill("ViewArenaButton", modalFooterGo.transform, chrome.BtnRoyalSlate, font, "VIEW ARENA", 15f, 62f);
             viewArenaFooterBtn.gameObject.GetComponent<LayoutElement>().flexibleWidth = 0.45f;
 
-            Button startBattleBtn = BuildEmeraldRunicButton("StartBattleButton", modalFooterGo.transform, chrome, font, "START BATTLE", 68f);
+            Button startBattleBtn = BuildSlicedButton("StartBattleButton", modalFooterGo.transform, chrome.BtnRoyalPrimary, font, "START BATTLE", 21f, Color.white, 66f);
             startBattleBtn.gameObject.GetComponent<LayoutElement>().flexibleWidth = 1f;
 
             // Wire PreBattleSetupUI SerializedFields
@@ -1379,10 +1490,11 @@ namespace AAOH.UI.Editor
             var tcVlg = textCol.GetComponent<VerticalLayoutGroup>();
             tcVlg.spacing = 2f;
             tcVlg.childControlWidth = true;
-            tcVlg.childControlHeight = false;
+            tcVlg.childControlHeight = true;
+            tcVlg.childForceExpandHeight = false;
 
             guildNameTxt = CreateLabel("QuickGuildName", textCol.transform, font, "Magma", 22f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
-            guildNameTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 32f;
+            guildNameTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
             guildNameTxt.enableAutoSizing = true;
             guildNameTxt.fontSizeMin = 15f;
             guildNameTxt.fontSizeMax = 24f;
@@ -1397,8 +1509,8 @@ namespace AAOH.UI.Editor
 
             nextGuildBtn = BuildFixedChromeButton("QuickNextGuildBtn", barRt, chrome.DiamondButtonFrame, font, ">", GoldTextColor, 54f, 58f);
 
-            settingsBtn = BuildFixedChromePill("QuickSettingsBtn", barRt, chrome.TopBadgeBacking, font, "SETTINGS", 16f, 160f, 60f);
-            startBtn = BuildFixedEmeraldButton("QuickStartBattleBtn", barRt, chrome, font, "START BATTLE", 232f, 64f);
+            settingsBtn = BuildFixedChromePill("QuickSettingsBtn", barRt, chrome.BtnRoyalSlate, font, "SETTINGS", 16f, 160f, 60f);
+            startBtn = BuildFixedChromePill("QuickStartBattleBtn", barRt, chrome.BtnRoyalPrimary, font, "START BATTLE", 20f, 232f, 64f);
         }
 
         private static void BuildStaticHudDecor(RectTransform staticHudBgRt)

@@ -20,13 +20,13 @@ namespace AAOH.Net
     /// </summary>
     public sealed class NetLobbyOverlay : MonoBehaviour
     {
-        private static readonly Color DarkPanelBg = new Color(0.06f, 0.09f, 0.14f, 0.96f);
-        private static readonly Color DimmerBg = new Color(0f, 0f, 0f, 0.68f);
+        private static readonly Color DarkPanelBg = new Color(0.05f, 0.08f, 0.13f, 0.98f);
+        private static readonly Color DimmerBg = new Color(0.02f, 0.03f, 0.05f, 0.76f);
         private static readonly Color InputBg = new Color(0.03f, 0.05f, 0.09f, 1f);
-        private static readonly Color TealBtn = new Color(0.11f, 0.52f, 0.68f, 1f);
-        private static readonly Color EmeraldBtn = new Color(0.14f, 0.60f, 0.38f, 1f);
-        private static readonly Color AmberBtn = new Color(0.78f, 0.45f, 0.14f, 1f);
-        private static readonly Color SlateBtn = new Color(0.22f, 0.27f, 0.35f, 1f);
+        private static readonly Color TealBtn = new Color(0.11f, 0.25f, 0.38f, 1f);
+        private static readonly Color EmeraldBtn = new Color(0.10f, 0.30f, 0.26f, 1f);
+        private static readonly Color AmberBtn = new Color(0.36f, 0.20f, 0.10f, 1f);
+        private static readonly Color SlateBtn = new Color(0.14f, 0.19f, 0.27f, 1f);
         private static readonly Color GoldAccent = new Color(0.95f, 0.84f, 0.56f, 1f);
 
         private BattleSessionController _session;
@@ -73,6 +73,11 @@ namespace AAOH.Net
             ResolveFont();
             EnsureWhiteSprite();
             BuildUiHierarchy();
+            AAOHMenuSfxController.BindHierarchyStatic(transform);
+            if (_entryBtnGo != null && AAOHSceneLaunchArgs.IsSingleplayerSession)
+            {
+                _entryBtnGo.SetActive(false);
+            }
 
             if (_connection != null)
             {
@@ -134,7 +139,7 @@ namespace AAOH.Net
 
             bool setupActive = _setupUI.gameObject.activeInHierarchy;
             bool inOnlineMatch = _authority != null && _authority.IsOnlineActive;
-            bool showEntry = setupActive && !inOnlineMatch && !_lobbyOpen;
+            bool showEntry = !AAOHSceneLaunchArgs.IsSingleplayerSession && setupActive && !inOnlineMatch && !_lobbyOpen;
             if (_entryBtnGo.activeSelf != showEntry)
             {
                 _entryBtnGo.SetActive(showEntry);

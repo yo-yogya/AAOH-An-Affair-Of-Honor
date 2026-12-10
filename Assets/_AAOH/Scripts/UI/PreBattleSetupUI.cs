@@ -474,8 +474,8 @@ namespace AAOH.UI
             if (pacingModeButton != null && pacingModeButton.targetGraphic is Image img)
             {
                 img.color = _selectedPacingMode == CombatPacingMode.RealTime
-                    ? new Color(0.74f, 0.42f, 0.14f, 1f)
-                    : new Color(0.18f, 0.34f, 0.48f, 1f);
+                    ? new Color(1.0f, 0.86f, 0.62f, 1f)
+                    : Color.white;
             }
         }
 
@@ -572,8 +572,8 @@ namespace AAOH.UI
             if (img != null)
             {
                 img.color = selected
-                    ? new Color(0.24f, 0.62f, 0.95f, 1f)
-                    : new Color(0.18f, 0.22f, 0.29f, 0.9f);
+                    ? new Color(1.0f, 0.94f, 0.72f, 1f)
+                    : new Color(0.56f, 0.61f, 0.70f, 0.96f);
             }
         }
 
