@@ -3,6 +3,7 @@ using AAOH.AR;
 using AAOH.AR.Targeting;
 using AAOH.Core;
 using AAOH.Data;
+using AAOH.Presentation;
 using AAOH.Presentation.HitFx;
 using UnityEngine;
 using UnityEngine.UI;
@@ -73,6 +74,7 @@ namespace AAOH.UI
         private Vector3 _lastAppliedArenaShakeWorld;
         private ReduceFlashingMode _reduceFlashingOverride = ReduceFlashingMode.Auto;
         private bool _loadedPref;
+        private BattleMoveAudioDirector _audioDirector;
 
         public bool IsPlaying => _sequencer != null && _sequencer.IsPlaying;
         public HitFxStage ActiveStage => _sequencer != null ? _sequencer.CurrentStage : HitFxStage.None;
@@ -198,8 +200,17 @@ namespace AAOH.UI
             {
                 _sequencer.AbortAndCleanup();
             }
+            if (_audioDirector != null)
+            {
+                _audioDirector.ExitAnimationPhase(0.08f);
+            }
             RestoreDefenderVisualsImmediately();
             SetOverlayVisible(false);
+        }
+
+        public void SetAudioDirector(BattleMoveAudioDirector audioDirector)
+        {
+            _audioDirector = audioDirector;
         }
 
         public bool PlayDevTestHit(HitFxElement element, bool heavy, CombatantId attacker = CombatantId.Player)
@@ -362,6 +373,21 @@ namespace AAOH.UI
             {
                 _sequencer = new BattleHitFxSequencer(cfg, _backdrop);
                 _sequencer.SetStageTelemetryCallback(LogStageTelemetry);
+                _sequencer.SetAudioBeatCallbacks(
+                    (beat, spell, attacker) =>
+                    {
+                        if (_audioDirector != null && _audioDirector.IsSpellCovered(spell))
+                        {
+                            _audioDirector.TriggerVisualBeat(beat, spell, attacker);
+                        }
+                    },
+                    () =>
+                    {
+                        if (_audioDirector != null)
+                        {
+                            _audioDirector.ExitAnimationPhase(0.08f);
+                        }
+                    });
             }
             else
             {

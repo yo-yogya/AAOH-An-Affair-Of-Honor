@@ -285,12 +285,14 @@ namespace AAOH.UI.Editor
             var coordGo = new GameObject("BattleCoordinator",
                 typeof(MobilePerformanceConfig),
                 typeof(AudioManager),
+                typeof(BattleMoveAudioDirector),
                 typeof(VFXPoolManager),
                 typeof(BattleSessionController),
                 typeof(BattleHitFxCoordinator),
                 typeof(BattleTurnSequenceDirector),
                 typeof(ArenaHudBridge));
             var audioMgr = coordGo.GetComponent<AudioManager>();
+            var moveAudioDir = coordGo.GetComponent<BattleMoveAudioDirector>();
             var vfxMgr = coordGo.GetComponent<VFXPoolManager>();
             var sessionCtrl = coordGo.GetComponent<BattleSessionController>();
             var hitFxCoord = coordGo.GetComponent<BattleHitFxCoordinator>();
@@ -384,7 +386,13 @@ namespace AAOH.UI.Editor
             SetPrivateField(turnDirector, "hitFxCoordinator", hitFxCoord);
             SetPrivateField(turnDirector, "arenaVisuals", visualCtrl);
             SetPrivateField(turnDirector, "vfxPoolManager", vfxMgr);
+            SetPrivateField(turnDirector, "audioManager", audioMgr);
+            SetPrivateField(turnDirector, "moveAudioDirector", moveAudioDir);
             SetPrivateField(turnDirector, "opponentStandIn", opponentHitbox != null ? opponentHitbox.GetComponent<SpriteOpponentStandInSource>() : null);
+
+            BattleMoveAudioTableSO moveAudioTable = AAOHBattleMoveAudioTableBuilder.PopulateAudioTable();
+            SetPrivateField(moveAudioDir, "audioTable", moveAudioTable);
+            SetPrivateField(moveAudioDir, "audioManager", audioMgr);
 
             var battleBridge = fantasyUiCtx.BattleHud != null
                 ? fantasyUiCtx.BattleHud.GetComponent<AAOHBattleHudFantasyBridge>()

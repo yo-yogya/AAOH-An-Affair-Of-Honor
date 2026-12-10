@@ -1,0 +1,2289 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f2632f47c1fa50e41b19dd5ad02580e9, type: 3}
+  m_Name: BattleMoveAudioTable
+  m_EditorClassIdentifier: AAOH.Data::AAOH.Data.BattleMoveAudioTableSO
+  masterGain: 0.92
+  maxSimultaneousVoices: 8
+  cues:
+  - spellId: ELECTRIC_BULLET
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.52
+    pitchMin: 1.12
+    pitchMax: 1.18
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: -0.15
+    notes: Fast charge sparks
+  - spellId: ELECTRIC_BULLET
+    visualBeat: 2
+    primaryClip: {fileID: 8300000, guid: c5537ff358f848344999a2429339d349, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.62
+    pitchMin: 1.07
+    pitchMax: 1.1
+    fadeInSeconds: 0.004
+    fadeOutSeconds: 0.02
+    stereoPan: 0.05
+    notes: Quick bolt 1
+  - spellId: ELECTRIC_BULLET
+    visualBeat: 3
+    primaryClip: {fileID: 8300000, guid: c5537ff358f848344999a2429339d349, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.62
+    pitchMin: 1.14
+    pitchMax: 1.17
+    fadeInSeconds: 0.004
+    fadeOutSeconds: 0.02
+    stereoPan: 0.12
+    notes: Quick bolt 2
+  - spellId: ELECTRIC_BULLET
+    visualBeat: 4
+    primaryClip: {fileID: 8300000, guid: c5537ff358f848344999a2429339d349, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.65
+    pitchMin: 1.2
+    pitchMax: 1.24
+    fadeInSeconds: 0.004
+    fadeOutSeconds: 0.02
+    stereoPan: 0.18
+    notes: Quick bolt 3
+  - spellId: ELECTRIC_BULLET
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.45
+    gain: 0.68
+    pitchMin: 1.06
+    pitchMax: 1.12
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.04
+    stereoPan: 0.18
+    notes: Clean electric contact flare
+  - spellId: ELECTRIC_BULLET
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.4
+    gain: 0.64
+    pitchMin: 1.1
+    pitchMax: 1.16
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.04
+    stereoPan: 0
+    notes: Quick dart throw toward player
+  - spellId: ELECTRIC_BULLET
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.45
+    gain: 0.64
+    pitchMin: 1.08
+    pitchMax: 1.16
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.04
+    stereoPan: 0
+    notes: Real-time quick zap
+  - spellId: GUST
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: ac06200a0cc4e634695a168e44d2707c, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.5
+    pitchMin: 1
+    pitchMax: 1.05
+    fadeInSeconds: 0.08
+    fadeOutSeconds: 0.08
+    stereoPan: -0.15
+    notes: Rising storm air swirl
+  - spellId: GUST
+    visualBeat: 2
+    primaryClip: {fileID: 8300000, guid: 84bb02cff02b9394da6196b7af968b6b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.54
+    pitchMin: 1.1
+    pitchMax: 1.14
+    fadeInSeconds: 0.01
+    fadeOutSeconds: 0.04
+    stereoPan: 0.08
+    notes: Wind shear flash 1
+  - spellId: GUST
+    visualBeat: 4
+    primaryClip: {fileID: 8300000, guid: 84bb02cff02b9394da6196b7af968b6b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.56
+    pitchMin: 1.2
+    pitchMax: 1.25
+    fadeInSeconds: 0.01
+    fadeOutSeconds: 0.04
+    stereoPan: 0.16
+    notes: Wind shear flash 2
+  - spellId: GUST
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: e262ef7a80b742b4485592d96c8e497e, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.75
+    gain: 0.7
+    pitchMin: 1.02
+    pitchMax: 1.08
+    fadeInSeconds: 0.03
+    fadeOutSeconds: 0.22
+    stereoPan: 0.16
+    notes: Rushing gale gust contact wash
+  - spellId: GUST
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 84bb02cff02b9394da6196b7af968b6b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.4
+    gain: 0.62
+    pitchMin: 1.12
+    pitchMax: 1.18
+    fadeInSeconds: 0.015
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Wind gust throw toward player
+  - spellId: GUST
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 84bb02cff02b9394da6196b7af968b6b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.5
+    gain: 0.64
+    pitchMin: 1.04
+    pitchMax: 1.12
+    fadeInSeconds: 0.015
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time wind whip
+  - spellId: HEAL_LIGHTNING
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: 856187e44ce1ab249a84343aa4ea4484, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.56
+    pitchMin: 1.16
+    pitchMax: 1.22
+    fadeInSeconds: 0.05
+    fadeOutSeconds: 0.04
+    stereoPan: -0.15
+    notes: Ascending chime charge
+  - spellId: HEAL_LIGHTNING
+    visualBeat: 2
+    primaryClip: {fileID: 8300000, guid: c5537ff358f848344999a2429339d349, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.64
+    pitchMin: 1
+    pitchMax: 1.03
+    fadeInSeconds: 0.004
+    fadeOutSeconds: 0.02
+    stereoPan: 0.06
+    notes: Harmonic bolt 1
+  - spellId: HEAL_LIGHTNING
+    visualBeat: 3
+    primaryClip: {fileID: 8300000, guid: c5537ff358f848344999a2429339d349, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.64
+    pitchMin: 1.1
+    pitchMax: 1.14
+    fadeInSeconds: 0.004
+    fadeOutSeconds: 0.02
+    stereoPan: 0.12
+    notes: Harmonic bolt 2
+  - spellId: HEAL_LIGHTNING
+    visualBeat: 4
+    primaryClip: {fileID: 8300000, guid: c5537ff358f848344999a2429339d349, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.66
+    pitchMin: 1.22
+    pitchMax: 1.26
+    fadeInSeconds: 0.004
+    fadeOutSeconds: 0.02
+    stereoPan: 0.18
+    notes: Harmonic bolt 3
+  - spellId: HEAL_LIGHTNING
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 3487d42da57282443b75923be12f1a4b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.76
+    pitchMin: 1.06
+    pitchMax: 1.1
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.06
+    stereoPan: 0.18
+    notes: Bright restorative electric contact
+  - spellId: HEAL_LIGHTNING
+    visualBeat: 7
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.3
+    gain: 0.44
+    pitchMin: 1.14
+    pitchMax: 1.18
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.14
+    notes: Hotspot shimmer 1
+  - spellId: HEAL_LIGHTNING
+    visualBeat: 8
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.3
+    gain: 0.44
+    pitchMin: 1.2
+    pitchMax: 1.24
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.18
+    notes: Hotspot shimmer 2
+  - spellId: HEAL_LIGHTNING
+    visualBeat: 9
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.28
+    gain: 0.44
+    pitchMin: 1.25
+    pitchMax: 1.3
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.18
+    notes: Hotspot shimmer 3
+  - spellId: HEAL_LIGHTNING
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 856187e44ce1ab249a84343aa4ea4484, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.4
+    gain: 0.66
+    pitchMin: 1.12
+    pitchMax: 1.18
+    fadeInSeconds: 0.01
+    fadeOutSeconds: 0.04
+    stereoPan: 0
+    notes: Sparkling projectile launch
+  - spellId: HEAL_LIGHTNING
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 3487d42da57282443b75923be12f1a4b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.65
+    gain: 0.7
+    pitchMin: 1.06
+    pitchMax: 1.12
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time sparkling discharge
+  - spellId: ELECTRO_SWAMP
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: cf2a9e8a29bdd7d4f9a12efddb4bea99, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.58
+    pitchMin: 0.9
+    pitchMax: 0.95
+    fadeInSeconds: 0.06
+    fadeOutSeconds: 0.06
+    stereoPan: -0.12
+    notes: Dark moody storm dip
+  - spellId: ELECTRO_SWAMP
+    visualBeat: 2
+    primaryClip: {fileID: 8300000, guid: 10f947371c074ab438d446d7ecf3717c, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.68
+    pitchMin: 0.86
+    pitchMax: 0.89
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.08
+    notes: Heavy bog bolt 1
+  - spellId: ELECTRO_SWAMP
+    visualBeat: 3
+    primaryClip: {fileID: 8300000, guid: 10f947371c074ab438d446d7ecf3717c, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.68
+    pitchMin: 0.9
+    pitchMax: 0.93
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.12
+    notes: Heavy bog bolt 2
+  - spellId: ELECTRO_SWAMP
+    visualBeat: 4
+    primaryClip: {fileID: 8300000, guid: 10f947371c074ab438d446d7ecf3717c, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.7
+    pitchMin: 0.94
+    pitchMax: 0.97
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.18
+    notes: Heavy bog bolt 3
+  - spellId: ELECTRO_SWAMP
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: a30f10b65bf605e4a8e6106d1842de22, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 2.65
+    gain: 0.82
+    pitchMin: 0.92
+    pitchMax: 0.96
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.25
+    stereoPan: 0.16
+    notes: Brooding storm rumble & arc snare
+  - spellId: ELECTRO_SWAMP
+    visualBeat: 7
+    primaryClip: {fileID: 8300000, guid: 20d7c5bccbd2b2146ac370b1073035dc, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.3
+    gain: 0.46
+    pitchMin: 0.88
+    pitchMax: 0.92
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.16
+    notes: Low bog static crackle 1
+  - spellId: ELECTRO_SWAMP
+    visualBeat: 8
+    primaryClip: {fileID: 8300000, guid: 20d7c5bccbd2b2146ac370b1073035dc, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.3
+    gain: 0.46
+    pitchMin: 0.92
+    pitchMax: 0.96
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.18
+    notes: Low bog static crackle 2
+  - spellId: ELECTRO_SWAMP
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 10f947371c074ab438d446d7ecf3717c, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.7
+    pitchMin: 0.88
+    pitchMax: 0.93
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.04
+    stereoPan: 0
+    notes: Dark electric toss toward player
+  - spellId: ELECTRO_SWAMP
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 10f947371c074ab438d446d7ecf3717c, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.65
+    gain: 0.72
+    pitchMin: 0.88
+    pitchMax: 0.94
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Real-time swamp bolt
+  - spellId: VOLT_WAVE
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: 856187e44ce1ab249a84343aa4ea4484, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.6
+    pitchMin: 0.98
+    pitchMax: 1.04
+    fadeInSeconds: 0.04
+    fadeOutSeconds: 0.04
+    stereoPan: -0.15
+    notes: Electric voltage surge
+  - spellId: VOLT_WAVE
+    visualBeat: 2
+    primaryClip: {fileID: 8300000, guid: 3487d42da57282443b75923be12f1a4b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.72
+    pitchMin: 1
+    pitchMax: 1.04
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.08
+    notes: Volt pulse 1
+  - spellId: VOLT_WAVE
+    visualBeat: 3
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.7
+    pitchMin: 0.96
+    pitchMax: 1
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.14
+    notes: Volt pulse 2 alternating
+  - spellId: VOLT_WAVE
+    visualBeat: 4
+    primaryClip: {fileID: 8300000, guid: 3487d42da57282443b75923be12f1a4b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.74
+    pitchMin: 1.05
+    pitchMax: 1.1
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.18
+    notes: Volt pulse 3
+  - spellId: VOLT_WAVE
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 389be2873cade3846b89e89b6fe03728, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.95
+    gain: 0.82
+    pitchMin: 1.03
+    pitchMax: 1.07
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.24
+    stereoPan: 0.18
+    notes: Medium crackling thunder surge
+  - spellId: VOLT_WAVE
+    visualBeat: 7
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.28
+    gain: 0.48
+    pitchMin: 1.03
+    pitchMax: 1.07
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.16
+    notes: Hotspot discharge 1
+  - spellId: VOLT_WAVE
+    visualBeat: 8
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.28
+    gain: 0.48
+    pitchMin: 1.08
+    pitchMax: 1.12
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.18
+    notes: Hotspot discharge 2
+  - spellId: VOLT_WAVE
+    visualBeat: 9
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.26
+    gain: 0.46
+    pitchMin: 0.99
+    pitchMax: 1.03
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.18
+    notes: Hotspot discharge 3
+  - spellId: VOLT_WAVE
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 3487d42da57282443b75923be12f1a4b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.72
+    pitchMin: 1.04
+    pitchMax: 1.1
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.04
+    stereoPan: 0
+    notes: Volt wave throw toward player
+  - spellId: VOLT_WAVE
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 3487d42da57282443b75923be12f1a4b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.7
+    gain: 0.74
+    pitchMin: 1
+    pitchMax: 1.06
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time volt strike
+  - spellId: LIGHTNING
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: cf2a9e8a29bdd7d4f9a12efddb4bea99, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.62
+    pitchMin: 0.96
+    pitchMax: 1
+    fadeInSeconds: 0.05
+    fadeOutSeconds: 0.06
+    stereoPan: -0.1
+    notes: Storm sky darkening charge
+  - spellId: LIGHTNING
+    visualBeat: 2
+    primaryClip: {fileID: 8300000, guid: 3487d42da57282443b75923be12f1a4b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.76
+    pitchMin: 0.93
+    pitchMax: 0.97
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: -0.05
+    notes: Heavy sky bolt 1
+  - spellId: LIGHTNING
+    visualBeat: 3
+    primaryClip: {fileID: 8300000, guid: 3487d42da57282443b75923be12f1a4b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.78
+    pitchMin: 0.98
+    pitchMax: 1.02
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.08
+    notes: Heavy sky bolt 2
+  - spellId: LIGHTNING
+    visualBeat: 4
+    primaryClip: {fileID: 8300000, guid: 3487d42da57282443b75923be12f1a4b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.8
+    pitchMin: 1.04
+    pitchMax: 1.08
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.18
+    notes: Heavy sky bolt 3
+  - spellId: LIGHTNING
+    visualBeat: 5
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.35
+    gain: 0.56
+    pitchMin: 0.98
+    pitchMax: 1.02
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.04
+    stereoPan: 0.18
+    notes: Landing flare arc spark
+  - spellId: LIGHTNING
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 33cc1975ab5e5f04f9ea5dee67cb6e54, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 2.65
+    gain: 0.92
+    pitchMin: 0.98
+    pitchMax: 1.02
+    fadeInSeconds: 0.003
+    fadeOutSeconds: 0.28
+    stereoPan: 0.16
+    notes: Full trimmed thunderclap slam on contact
+  - spellId: LIGHTNING
+    visualBeat: 7
+    primaryClip: {fileID: 8300000, guid: 3487d42da57282443b75923be12f1a4b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.32
+    gain: 0.52
+    pitchMin: 1.02
+    pitchMax: 1.06
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.16
+    notes: Hotspot crackle arc 1
+  - spellId: LIGHTNING
+    visualBeat: 8
+    primaryClip: {fileID: 8300000, guid: a668e373586a64d4997f233c4f220fd1, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.3
+    gain: 0.52
+    pitchMin: 0.96
+    pitchMax: 1
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.18
+    notes: Hotspot crackle arc 2
+  - spellId: LIGHTNING
+    visualBeat: 9
+    primaryClip: {fileID: 8300000, guid: 3487d42da57282443b75923be12f1a4b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.28
+    gain: 0.5
+    pitchMin: 1.06
+    pitchMax: 1.1
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.03
+    stereoPan: 0.18
+    notes: Hotspot crackle arc 3
+  - spellId: LIGHTNING
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: b4792ddde9c1b2d4e825523a0be25309, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.42
+    gain: 0.82
+    pitchMin: 1
+    pitchMax: 1.05
+    fadeInSeconds: 0.003
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Fierce compact thunder throw toward player
+  - spellId: LIGHTNING
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: b4792ddde9c1b2d4e825523a0be25309, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.7
+    gain: 0.84
+    pitchMin: 0.98
+    pitchMax: 1.04
+    fadeInSeconds: 0.003
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time heavy thunder bolt
+  - spellId: FIREBALL
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: 412f713b5e9adb74a9298033a498a556, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.52
+    pitchMin: 1.02
+    pitchMax: 1.08
+    fadeInSeconds: 0.04
+    fadeOutSeconds: 0.06
+    stereoPan: -0.15
+    notes: Gathering ember spiral
+  - spellId: FIREBALL
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: 7a8c65e058c01ae4086a1152ef4a841e, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.85
+    gain: 0.76
+    pitchMin: 0.98
+    pitchMax: 1.04
+    fadeInSeconds: 0.02
+    fadeOutSeconds: 0.12
+    stereoPan: 0.04
+    notes: Arcing pixel fireball swoosh
+  - spellId: FIREBALL
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 7cc14565c4d897d45acd2f9f07bc4a35, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 2.2
+    gain: 0.8
+    pitchMin: 0.98
+    pitchMax: 1.03
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.22
+    stereoPan: 0.16
+    notes: Medium flame burst contact
+  - spellId: FIREBALL
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 533c6fbcfdfe5d540ad2af59af5449dd, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.74
+    pitchMin: 1.04
+    pitchMax: 1.1
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Fireball orb throw toward player
+  - spellId: FIREBALL
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 533c6fbcfdfe5d540ad2af59af5449dd, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.65
+    gain: 0.74
+    pitchMin: 0.98
+    pitchMax: 1.06
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time fireball cast
+  - spellId: GROUND_FALL
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: 1c957d31c95637b41bbc3605d509ba58, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.58
+    pitchMin: 0.96
+    pitchMax: 1.02
+    fadeInSeconds: 0.06
+    fadeOutSeconds: 0.05
+    stereoPan: -0.1
+    notes: Deep sub-bass seismic swell
+  - spellId: GROUND_FALL
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: 507064db3e93e014d80bc0830d290797, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.9
+    gain: 0.78
+    pitchMin: 0.96
+    pitchMax: 1.02
+    fadeInSeconds: 0.025
+    fadeOutSeconds: 0.12
+    stereoPan: 0.04
+    notes: Heavy seismic earth arc
+  - spellId: GROUND_FALL
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 62d4568ca2a11954396604f5ed20e912, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 2.4
+    gain: 0.86
+    pitchMin: 0.95
+    pitchMax: 1.01
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.26
+    stereoPan: 0.16
+    notes: Heavy seismic rupture & debris
+  - spellId: GROUND_FALL
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 39cea0041ac28164fb1bd27197e2c025, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.76
+    pitchMin: 0.96
+    pitchMax: 1.02
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Seismic boulder throw toward player
+  - spellId: GROUND_FALL
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 39cea0041ac28164fb1bd27197e2c025, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.65
+    gain: 0.76
+    pitchMin: 0.95
+    pitchMax: 1.02
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time seismic cast
+  - spellId: BURN_LIFE
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: 412f713b5e9adb74a9298033a498a556, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.64
+    pitchMin: 0.92
+    pitchMax: 0.98
+    fadeInSeconds: 0.03
+    fadeOutSeconds: 0.05
+    stereoPan: -0.15
+    notes: Visceral searing ignition
+  - spellId: BURN_LIFE
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: e05f9fa38613f844cb71b7e78552dbe6, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.75
+    gain: 0.82
+    pitchMin: 1.02
+    pitchMax: 1.07
+    fadeInSeconds: 0.015
+    fadeOutSeconds: 0.1
+    stereoPan: 0.05
+    notes: Fast scorching flame rush
+  - spellId: BURN_LIFE
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 7cc14565c4d897d45acd2f9f07bc4a35, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.9
+    gain: 0.82
+    pitchMin: 0.94
+    pitchMax: 0.99
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.18
+    stereoPan: 0.16
+    notes: Scorching impact burst
+  - spellId: BURN_LIFE
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 0078384e66b11bc478700b505bb2ed76, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 1
+    stopRule: 3
+    maxDurationSeconds: 2.55
+    gain: 0.52
+    pitchMin: 0.98
+    pitchMax: 1.02
+    fadeInSeconds: 0.1
+    fadeOutSeconds: 0.14
+    stereoPan: 0.16
+    notes: Sustained searing heat loop during shimmer
+  - spellId: BURN_LIFE
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 0c83ab9c81038874b82ad9207e6dc40d, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.78
+    pitchMin: 1.06
+    pitchMax: 1.12
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Aggressive flame throw toward player
+  - spellId: BURN_LIFE
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 0c83ab9c81038874b82ad9207e6dc40d, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.65
+    gain: 0.78
+    pitchMin: 1.02
+    pitchMax: 1.08
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time scorch cast
+  - spellId: FLAME_LEGION
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: 412f713b5e9adb74a9298033a498a556, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.62
+    pitchMin: 1.08
+    pitchMax: 1.14
+    fadeInSeconds: 0.02
+    fadeOutSeconds: 0.05
+    stereoPan: -0.12
+    notes: Dense barrage spark gather
+  - spellId: FLAME_LEGION
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: 082799ee3cd4dc5429808c0c09b3445f, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.9
+    gain: 0.82
+    pitchMin: 1
+    pitchMax: 1.04
+    fadeInSeconds: 0.015
+    fadeOutSeconds: 0.1
+    stereoPan: 0.05
+    notes: Overlapping dual flame rush
+  - spellId: FLAME_LEGION
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: bca74ecc1be5e524881000c46841172f, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.78
+    pitchMin: 1.02
+    pitchMax: 1.06
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.08
+    stereoPan: 0.12
+    notes: Barrage flame-lash hit 1
+  - spellId: FLAME_LEGION
+    visualBeat: 7
+    primaryClip: {fileID: 8300000, guid: bca74ecc1be5e524881000c46841172f, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.76
+    pitchMin: 1.1
+    pitchMax: 1.15
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.08
+    stereoPan: 0.18
+    notes: Barrage flame-lash hit 2
+  - spellId: FLAME_LEGION
+    visualBeat: 8
+    primaryClip: {fileID: 8300000, guid: bca74ecc1be5e524881000c46841172f, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.75
+    gain: 0.74
+    pitchMin: 0.96
+    pitchMax: 1.01
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.12
+    stereoPan: 0.16
+    notes: Barrage flame-lash hit 3
+  - spellId: FLAME_LEGION
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 7b5b21e59fecb7e4bb40a130c5ce820f, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 1
+    stopRule: 3
+    maxDurationSeconds: 2.45
+    gain: 0.54
+    pitchMin: 1.03
+    pitchMax: 1.06
+    fadeInSeconds: 0.06
+    fadeOutSeconds: 0.14
+    stereoPan: 0.16
+    notes: Rapid fire crackle bed behind barrage streaks
+  - spellId: FLAME_LEGION
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 533c6fbcfdfe5d540ad2af59af5449dd, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.8
+    pitchMin: 1.08
+    pitchMax: 1.14
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Rapid flame barrage throw
+  - spellId: FLAME_LEGION
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 533c6fbcfdfe5d540ad2af59af5449dd, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.65
+    gain: 0.8
+    pitchMin: 1.06
+    pitchMax: 1.12
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time barrage fire cast
+  - spellId: VOLCANIC_ASTEROID
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: 1c957d31c95637b41bbc3605d509ba58, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.68
+    pitchMin: 0.94
+    pitchMax: 0.98
+    fadeInSeconds: 0.06
+    fadeOutSeconds: 0.05
+    stereoPan: -0.1
+    notes: Ominous magma core build
+  - spellId: VOLCANIC_ASTEROID
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: c3ec7fa841bdfbb48935ee1332f5fa81, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.9
+    gain: 0.88
+    pitchMin: 0.96
+    pitchMax: 1
+    fadeInSeconds: 0.02
+    fadeOutSeconds: 0.12
+    stereoPan: 0.06
+    notes: Falling volcanic asteroid roar
+  - spellId: VOLCANIC_ASTEROID
+    visualBeat: 5
+    primaryClip: {fileID: 8300000, guid: 7c5293dad610f8d4e9e54574889a5485, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.42
+    gain: 0.7
+    pitchMin: 0.92
+    pitchMax: 0.96
+    fadeInSeconds: 0.05
+    fadeOutSeconds: 0.04
+    stereoPan: 0.15
+    notes: Pre-blackout edge swell
+  - spellId: VOLCANIC_ASTEROID
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: c669709ffa4f04d4294ac6b4d055cf58, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 3.3
+    gain: 0.95
+    pitchMin: 0.96
+    pitchMax: 1
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.3
+    stereoPan: 0.15
+    notes: SuperHeavy asteroid detonation
+  - spellId: VOLCANIC_ASTEROID
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 130833e853961c845bf6ba1e2dc2bfc5, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 1
+    stopRule: 3
+    maxDurationSeconds: 3.65
+    gain: 0.62
+    pitchMin: 0.94
+    pitchMax: 0.98
+    fadeInSeconds: 0.12
+    fadeOutSeconds: 0.2
+    stereoPan: 0.15
+    notes: Subterranean heavy magma roar loop during 4s blackout
+  - spellId: VOLCANIC_ASTEROID
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 39cea0041ac28164fb1bd27197e2c025, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.86
+    pitchMin: 0.92
+    pitchMax: 0.98
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Heavy volcanic projectile throw
+  - spellId: VOLCANIC_ASTEROID
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 39cea0041ac28164fb1bd27197e2c025, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.7
+    gain: 0.86
+    pitchMin: 0.92
+    pitchMax: 0.98
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time asteroid throw
+  - spellId: ROYAL_INFERNO
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: 412f713b5e9adb74a9298033a498a556, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.7
+    pitchMin: 1
+    pitchMax: 1.04
+    fadeInSeconds: 0.04
+    fadeOutSeconds: 0.05
+    stereoPan: -0.12
+    notes: Royal flame crown spiral
+  - spellId: ROYAL_INFERNO
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: 082799ee3cd4dc5429808c0c09b3445f, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.9
+    gain: 0.9
+    pitchMin: 0.98
+    pitchMax: 1.02
+    fadeInSeconds: 0.02
+    fadeOutSeconds: 0.1
+    stereoPan: 0.04
+    notes: Towering firestorm arc
+  - spellId: ROYAL_INFERNO
+    visualBeat: 5
+    primaryClip: {fileID: 8300000, guid: 7c5293dad610f8d4e9e54574889a5485, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.42
+    gain: 0.74
+    pitchMin: 1
+    pitchMax: 1.04
+    fadeInSeconds: 0.04
+    fadeOutSeconds: 0.04
+    stereoPan: 0.15
+    notes: Rising furnace climax swell
+  - spellId: ROYAL_INFERNO
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 32a947e411acf194e9430d2a4c4fdf16, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 2.85
+    gain: 1
+    pitchMin: 0.98
+    pitchMax: 1.02
+    fadeInSeconds: 0.004
+    fadeOutSeconds: 0.32
+    stereoPan: 0.14
+    notes: Loudest full-spectrum furnace detonation
+  - spellId: ROYAL_INFERNO
+    visualBeat: 7
+    primaryClip: {fileID: 8300000, guid: bca74ecc1be5e524881000c46841172f, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.75
+    gain: 0.74
+    pitchMin: 0.96
+    pitchMax: 1
+    fadeInSeconds: 0.02
+    fadeOutSeconds: 0.12
+    stereoPan: 0.18
+    notes: Blackout firestorm sweep 1
+  - spellId: ROYAL_INFERNO
+    visualBeat: 8
+    primaryClip: {fileID: 8300000, guid: bca74ecc1be5e524881000c46841172f, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.75
+    gain: 0.72
+    pitchMin: 1.04
+    pitchMax: 1.08
+    fadeInSeconds: 0.02
+    fadeOutSeconds: 0.14
+    stereoPan: 0.16
+    notes: Blackout firestorm sweep 2
+  - spellId: ROYAL_INFERNO
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 92d81e812b9d81048b22e29edb1f7f50, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 1
+    stopRule: 3
+    maxDurationSeconds: 3.65
+    gain: 0.66
+    pitchMin: 0.99
+    pitchMax: 1.01
+    fadeInSeconds: 0.12
+    fadeOutSeconds: 0.22
+    stereoPan: 0.14
+    notes: All-consuming roaring furnace loop during 4s blackout
+  - spellId: ROYAL_INFERNO
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 0c83ab9c81038874b82ad9207e6dc40d, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.9
+    pitchMin: 1
+    pitchMax: 1.05
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Blazing crimson inferno throw
+  - spellId: ROYAL_INFERNO
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 0c83ab9c81038874b82ad9207e6dc40d, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.7
+    gain: 0.9
+    pitchMin: 0.98
+    pitchMax: 1.04
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time inferno blast
+  - spellId: QUICK_FREEZE
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: acc9c2a1a80f54c42ab58bdf408457cb, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.54
+    pitchMin: 1.02
+    pitchMax: 1.08
+    fadeInSeconds: 0.01
+    fadeOutSeconds: 0.04
+    stereoPan: -0.15
+    notes: Fast cold droplet glint
+  - spellId: QUICK_FREEZE
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: 1b8ee4c6d968c744a8c6154d5074ebd2, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.5
+    gain: 0.56
+    pitchMin: 1.02
+    pitchMax: 1.08
+    fadeInSeconds: 0.03
+    fadeOutSeconds: 0.12
+    stereoPan: 0.04
+    notes: Light airy ice stream
+  - spellId: QUICK_FREEZE
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: fefb177a4df495c4583e27e320bb6a7e, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.72
+    pitchMin: 1.02
+    pitchMax: 1.08
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.08
+    stereoPan: 0.16
+    notes: Crisp tight ice-freeze snap
+  - spellId: QUICK_FREEZE
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: fefb177a4df495c4583e27e320bb6a7e, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.4
+    gain: 0.62
+    pitchMin: 1.04
+    pitchMax: 1.1
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.04
+    stereoPan: 0
+    notes: Fast icy splash toss
+  - spellId: QUICK_FREEZE
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: fefb177a4df495c4583e27e320bb6a7e, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.55
+    gain: 0.64
+    pitchMin: 1.02
+    pitchMax: 1.08
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time quick freeze
+  - spellId: AQUA_IMPACT
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: c27a0fe2c1d02b443a698efee1a054b2, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.55
+    pitchMin: 1
+    pitchMax: 1.05
+    fadeInSeconds: 0.05
+    fadeOutSeconds: 0.06
+    stereoPan: -0.14
+    notes: Bubbling droplet gather
+  - spellId: AQUA_IMPACT
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: 513128d2563d42c48a46703aa4a48aec, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.75
+    gain: 0.68
+    pitchMin: 1
+    pitchMax: 1.05
+    fadeInSeconds: 0.03
+    fadeOutSeconds: 0.12
+    stereoPan: 0.04
+    notes: Flowing water sine stream
+  - spellId: AQUA_IMPACT
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: b3e29b141be4ad14aaec82cc0bee407b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.4
+    gain: 0.82
+    pitchMin: 0.98
+    pitchMax: 1.03
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.14
+    stereoPan: 0.16
+    notes: Clean bright water splash punch
+  - spellId: AQUA_IMPACT
+    visualBeat: 7
+    primaryClip: {fileID: 8300000, guid: 98d8ddab9a2c4dd4aa82e0acf836cc59, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.9
+    gain: 0.46
+    pitchMin: 1.02
+    pitchMax: 1.06
+    fadeInSeconds: 0.025
+    fadeOutSeconds: 0.18
+    stereoPan: 0.16
+    notes: Secondary diamond splash wash
+  - spellId: AQUA_IMPACT
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 9f50bd5872d832a43a03dd0141eec205, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.72
+    pitchMin: 1
+    pitchMax: 1.05
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.045
+    stereoPan: 0
+    notes: Water splash toss toward player
+  - spellId: AQUA_IMPACT
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 9f50bd5872d832a43a03dd0141eec205, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.55
+    gain: 0.72
+    pitchMin: 0.98
+    pitchMax: 1.05
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time aqua cast
+  - spellId: AURORA_BEAM
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: acc9c2a1a80f54c42ab58bdf408457cb, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.56
+    pitchMin: 0.98
+    pitchMax: 1.04
+    fadeInSeconds: 0.04
+    fadeOutSeconds: 0.04
+    stereoPan: -0.14
+    notes: Crystalline cold halo
+  - spellId: AURORA_BEAM
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: d0c802f8688cda4479a74a00f99ec95a, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 1
+    stopRule: 2
+    maxDurationSeconds: 3.8
+    gain: 0.56
+    pitchMin: 1
+    pitchMax: 1.02
+    fadeInSeconds: 0.08
+    fadeOutSeconds: 0.18
+    stereoPan: 0.08
+    notes: Continuous shimmering beam across travel -> overlay
+  - spellId: AURORA_BEAM
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: fefb177a4df495c4583e27e320bb6a7e, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1
+    gain: 0.76
+    pitchMin: 0.96
+    pitchMax: 1.02
+    fadeInSeconds: 0.01
+    fadeOutSeconds: 0.18
+    stereoPan: 0.16
+    notes: Crystalline contact burst
+  - spellId: AURORA_BEAM
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: acc9c2a1a80f54c42ab58bdf408457cb, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.72
+    pitchMin: 1
+    pitchMax: 1.05
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.045
+    stereoPan: 0
+    notes: Bright crystalline beam throw
+  - spellId: AURORA_BEAM
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: fefb177a4df495c4583e27e320bb6a7e, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.65
+    gain: 0.72
+    pitchMin: 0.98
+    pitchMax: 1.04
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.08
+    stereoPan: 0
+    notes: Real-time aurora cast
+  - spellId: FROZEN_WOOD
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: c27a0fe2c1d02b443a698efee1a054b2, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.54
+    pitchMin: 0.86
+    pitchMax: 0.9
+    fadeInSeconds: 0.05
+    fadeOutSeconds: 0.06
+    stereoPan: -0.12
+    notes: Cold heavy stream gather
+  - spellId: FROZEN_WOOD
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: ac8dc667c9c6cbc40a553d830bd5901b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.8
+    gain: 0.68
+    pitchMin: 0.96
+    pitchMax: 1.01
+    fadeInSeconds: 0.03
+    fadeOutSeconds: 0.12
+    stereoPan: 0.04
+    notes: Heavy chilled water stream
+  - spellId: FROZEN_WOOD
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: d9b016e173b09cb46bcb00d8c241e0c3, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.85
+    gain: 0.8
+    pitchMin: 0.96
+    pitchMax: 1
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.2
+    stereoPan: 0.16
+    notes: Pitched-down weighty freeze crash
+  - spellId: FROZEN_WOOD
+    visualBeat: 7
+    primaryClip: {fileID: 8300000, guid: ace11fd7a09bc6146888f521491c2c7b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.54
+    pitchMin: 1.04
+    pitchMax: 1.09
+    fadeInSeconds: 0.004
+    fadeOutSeconds: 0.06
+    stereoPan: 0.14
+    notes: Rectangular shard frost crack 1
+  - spellId: FROZEN_WOOD
+    visualBeat: 8
+    primaryClip: {fileID: 8300000, guid: ace11fd7a09bc6146888f521491c2c7b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.52
+    pitchMin: 1.12
+    pitchMax: 1.16
+    fadeInSeconds: 0.004
+    fadeOutSeconds: 0.06
+    stereoPan: 0.18
+    notes: Rectangular shard frost crack 2
+  - spellId: FROZEN_WOOD
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: c054e379e442502419640c2692763f38, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.7
+    pitchMin: 0.94
+    pitchMax: 0.98
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Heavy frost throw toward player
+  - spellId: FROZEN_WOOD
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: c054e379e442502419640c2692763f38, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.6
+    gain: 0.7
+    pitchMin: 0.94
+    pitchMax: 0.98
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time frozen wood cast
+  - spellId: STEAM
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: f336292f5ad68a6478b39d80bc24550e, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.56
+    pitchMin: 1
+    pitchMax: 1.06
+    fadeInSeconds: 0.05
+    fadeOutSeconds: 0.06
+    stereoPan: -0.14
+    notes: Simmering water-heat gather (Aqua+Magma)
+  - spellId: STEAM
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: fcdb1b448b3cecb439287292fb90769b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.75
+    gain: 0.72
+    pitchMin: 1
+    pitchMax: 1.06
+    fadeInSeconds: 0.025
+    fadeOutSeconds: 0.12
+    stereoPan: 0.05
+    notes: Pressurized scalding steam jet
+  - spellId: STEAM
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: 6e9726d4cfa79c74db5120d86c96caf0, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.6
+    gain: 0.8
+    pitchMin: 0.98
+    pitchMax: 1.04
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.22
+    stereoPan: 0.16
+    notes: Scalding splash & steam hiss blowout
+  - spellId: STEAM
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 8d795c5b386a815478e080c6210da121, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.7
+    pitchMin: 1.02
+    pitchMax: 1.08
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Pressurized steam projectile throw
+  - spellId: STEAM
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 8d795c5b386a815478e080c6210da121, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.6
+    gain: 0.72
+    pitchMin: 1
+    pitchMax: 1.06
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time steam spray
+  - spellId: FROZEN_HEAT
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: 21de1cd16081d81479f65952f75176ba, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.6
+    pitchMin: 1
+    pitchMax: 1.04
+    fadeInSeconds: 0.05
+    fadeOutSeconds: 0.05
+    stereoPan: -0.14
+    notes: Twin water droplet & spark gather (Aqua+Magma)
+  - spellId: FROZEN_HEAT
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: f405ffed049d2d94d859952a01f66940, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 1.8
+    gain: 0.78
+    pitchMin: 0.98
+    pitchMax: 1.02
+    fadeInSeconds: 0.02
+    fadeOutSeconds: 0.12
+    stereoPan: 0.05
+    notes: Intertwined torrent & flame whoosh
+  - spellId: FROZEN_HEAT
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: a70c39a3ede186a4194f8a1ef28e48d9, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 2
+    gain: 0.86
+    pitchMin: 0.98
+    pitchMax: 1.02
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.25
+    stereoPan: 0.16
+    notes: Fire-meets-ice thermal shock explosion
+  - spellId: FROZEN_HEAT
+    visualBeat: 7
+    primaryClip: {fileID: 8300000, guid: ace11fd7a09bc6146888f521491c2c7b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.56
+    pitchMin: 1
+    pitchMax: 1.06
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.08
+    stereoPan: 0.16
+    notes: Frost & sizzle wave 1
+  - spellId: FROZEN_HEAT
+    visualBeat: 8
+    primaryClip: {fileID: 8300000, guid: ace11fd7a09bc6146888f521491c2c7b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.54
+    pitchMin: 1.06
+    pitchMax: 1.12
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.08
+    stereoPan: 0.18
+    notes: Frost & sizzle wave 2
+  - spellId: FROZEN_HEAT
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 70c1967e25f333b4bb53700a6b387aed, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.78
+    pitchMin: 1.02
+    pitchMax: 1.06
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Thermal frozen-heat orb throw
+  - spellId: FROZEN_HEAT
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 70c1967e25f333b4bb53700a6b387aed, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.65
+    gain: 0.8
+    pitchMin: 0.98
+    pitchMax: 1.04
+    fadeInSeconds: 0.008
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time frozen-heat cast
+  - spellId: SURF
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: c27a0fe2c1d02b443a698efee1a054b2, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.64
+    pitchMin: 0.92
+    pitchMax: 0.96
+    fadeInSeconds: 0.06
+    fadeOutSeconds: 0.05
+    stereoPan: -0.14
+    notes: Rising deep ocean tide
+  - spellId: SURF
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: 8d1e37dc944dec046965a2f8400fb7fe, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 1
+    stopRule: 1
+    maxDurationSeconds: 2.2
+    gain: 0.72
+    pitchMin: 0.98
+    pitchMax: 1.01
+    fadeInSeconds: 0.06
+    fadeOutSeconds: 0.1
+    stereoPan: 0.04
+    notes: Surging tidal wave stream up to crash
+  - spellId: SURF
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: b4273a35f6fa06c4ea4b73fb94196f35, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 2.35
+    gain: 0.9
+    pitchMin: 0.98
+    pitchMax: 1.02
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.26
+    stereoPan: 0.14
+    notes: Heavy plunging tidal wave slam
+  - spellId: SURF
+    visualBeat: 7
+    primaryClip: {fileID: 8300000, guid: b3e29b141be4ad14aaec82cc0bee407b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.95
+    gain: 0.66
+    pitchMin: 0.94
+    pitchMax: 0.98
+    fadeInSeconds: 0.01
+    fadeOutSeconds: 0.14
+    stereoPan: 0.16
+    notes: Diamond wave surge 2
+  - spellId: SURF
+    visualBeat: 8
+    primaryClip: {fileID: 8300000, guid: 98d8ddab9a2c4dd4aa82e0acf836cc59, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.8
+    gain: 0.54
+    pitchMin: 0.98
+    pitchMax: 1.02
+    fadeInSeconds: 0.02
+    fadeOutSeconds: 0.2
+    stereoPan: 0.18
+    notes: Receding wave wash 3 pre-Blink
+  - spellId: SURF
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: c054e379e442502419640c2692763f38, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.41
+    gain: 0.82
+    pitchMin: 0.96
+    pitchMax: 1.01
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Tidal crest throw toward player
+  - spellId: SURF
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: c054e379e442502419640c2692763f38, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.65
+    gain: 0.82
+    pitchMin: 0.94
+    pitchMax: 1
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time surf cast
+  - spellId: BLIZZARD
+    visualBeat: 0
+    primaryClip: {fileID: 8300000, guid: 47b1bd3e40de6104999b05c470316182, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.66
+    pitchMin: 0.96
+    pitchMax: 1
+    fadeInSeconds: 0.06
+    fadeOutSeconds: 0.05
+    stereoPan: -0.14
+    notes: Freezing vortex spin-up
+  - spellId: BLIZZARD
+    visualBeat: 1
+    primaryClip: {fileID: 8300000, guid: 190e2dacf9ce9ab4f96c8fcd30dc7e34, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 1
+    stopRule: 3
+    maxDurationSeconds: 4.7
+    gain: 0.68
+    pitchMin: 0.98
+    pitchMax: 1.01
+    fadeInSeconds: 0.08
+    fadeOutSeconds: 0.18
+    stereoPan: 0.1
+    notes: Continuous howling glacial storm spanning Strike -> Overlay
+  - spellId: BLIZZARD
+    visualBeat: 6
+    primaryClip: {fileID: 8300000, guid: ee82ad502e043184a8253db51e86c86a, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 2.3
+    gain: 0.92
+    pitchMin: 0.98
+    pitchMax: 1.02
+    fadeInSeconds: 0.005
+    fadeOutSeconds: 0.26
+    stereoPan: 0.14
+    notes: Heavy frozen gale crash & splash crown
+  - spellId: BLIZZARD
+    visualBeat: 7
+    primaryClip: {fileID: 8300000, guid: ace11fd7a09bc6146888f521491c2c7b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.7
+    pitchMin: 1.12
+    pitchMax: 1.18
+    fadeInSeconds: 0.004
+    fadeOutSeconds: 0.08
+    stereoPan: 0.16
+    notes: Blizzard ice hail burst 1
+  - spellId: BLIZZARD
+    visualBeat: 8
+    primaryClip: {fileID: 8300000, guid: ace11fd7a09bc6146888f521491c2c7b, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0
+    gain: 0.66
+    pitchMin: 1.18
+    pitchMax: 1.24
+    fadeInSeconds: 0.004
+    fadeOutSeconds: 0.09
+    stereoPan: 0.18
+    notes: Blizzard ice hail burst 2
+  - spellId: BLIZZARD
+    visualBeat: 10
+    primaryClip: {fileID: 8300000, guid: 36619debcf4364e4692aeb20042a8817, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.42
+    gain: 0.84
+    pitchMin: 1.02
+    pitchMax: 1.08
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.05
+    stereoPan: 0
+    notes: Glacial squall throw toward player
+  - spellId: BLIZZARD
+    visualBeat: 11
+    primaryClip: {fileID: 8300000, guid: 36619debcf4364e4692aeb20042a8817, type: 3}
+    layerClip: {fileID: 0}
+    layerDelaySeconds: 0
+    layerGainScale: 1
+    isLoop: 0
+    stopRule: 3
+    maxDurationSeconds: 0.65
+    gain: 0.84
+    pitchMin: 1
+    pitchMax: 1.06
+    fadeInSeconds: 0.006
+    fadeOutSeconds: 0.06
+    stereoPan: 0
+    notes: Real-time blizzard cast
