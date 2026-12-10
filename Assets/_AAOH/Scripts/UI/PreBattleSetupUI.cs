@@ -65,6 +65,8 @@ namespace AAOH.UI
         private CombatPathType _selectedPlayerPath = CombatPathType.Balanced;
         private CombatPathType _selectedOpponentPath = CombatPathType.Balanced;
         private CombatPacingMode _selectedPacingMode = CombatPacingMode.TurnBased;
+        private bool _hasInitializedPlayerBuild;
+        private bool _hasInitializedDefaultTerrain;
 
         public CombatPacingMode SelectedPacingMode => _selectedPacingMode;
         public IReadOnlyList<GuildSO> Guilds => guilds;
@@ -90,10 +92,12 @@ namespace AAOH.UI
             WireButton(cycleOpponentButton, CycleOpponentGuild);
             WireButton(pacingModeButton, TogglePacingMode);
             WireButton(startBattleButton, ConfirmAndStartBattle);
+            ApplyInitialDefaultsIfReady();
         }
 
         private void OnEnable()
         {
+            ApplyInitialDefaultsIfReady();
             ClampIndices();
             RefreshAllDisplays();
             if (canvasGroup != null)
@@ -110,6 +114,7 @@ namespace AAOH.UI
 
         public void Show()
         {
+            ApplyInitialDefaultsIfReady();
             ClampIndices();
             RefreshAllDisplays();
             _fader.BeginFadeIn(gameObject, canvasGroup, fadeDurationSeconds, blocksRaycasts: true, interactable: true);
@@ -138,12 +143,14 @@ namespace AAOH.UI
         public void CycleGuild(int delta)
         {
             if (guilds == null || guilds.Count == 0) return;
+            _hasInitializedPlayerBuild = true;
             _playerGuildIndex = WrapIndex(_playerGuildIndex + delta, guilds.Count);
             RefreshAllDisplays();
         }
 
         public void SelectPath(CombatPathType pathType)
         {
+            _hasInitializedPlayerBuild = true;
             _selectedPlayerPath = pathType;
             RefreshPathDisplay();
             RefreshLoadoutPreview();
@@ -152,8 +159,79 @@ namespace AAOH.UI
         public void CycleTerrain(int delta)
         {
             if (terrains == null || terrains.Count == 0) return;
+            _hasInitializedDefaultTerrain = true;
             _terrainIndex = WrapIndex(_terrainIndex + delta, terrains.Count);
             RefreshTerrainDisplay();
+            OnSetupSelectionChanged?.Invoke();
+        }
+
+        public void ApplySavedCharacterBuild()
+        {
+            if (guilds != null && guilds.Count > 0)
+            {
+                string preferredGuildId = AAOHPlayerPreferences.GetSelectedGuildId();
+                int foundGuild = FindGuildIndexById(guilds, preferredGuildId);
+                if (foundGuild >= 0)
+                {
+                    _playerGuildIndex = foundGuild;
+                }
+                _hasInitializedPlayerBuild = true;
+            }
+
+            _selectedPlayerPath = AAOHPlayerPreferences.GetSelectedPath();
+            ClampIndices();
+            RefreshAllDisplays();
+        }
+
+        private void ApplyInitialDefaultsIfReady()
+        {
+            if (!_hasInitializedPlayerBuild && guilds != null && guilds.Count > 0)
+            {
+                ApplySavedCharacterBuild();
+            }
+
+            if (!_hasInitializedDefaultTerrain && terrains != null && terrains.Count > 0)
+            {
+                int foundTerrain = FindTerrainIndexById(terrains, AAOHPlayerPreferences.DefaultTerrainId);
+                _terrainIndex = foundTerrain >= 0 ? foundTerrain : 0;
+                _hasInitializedDefaultTerrain = true;
+            }
+        }
+
+        private static int FindGuildIndexById(List<GuildSO> list, string guildId)
+        {
+            if (list == null || string.IsNullOrWhiteSpace(guildId))
+            {
+                return -1;
+            }
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                GuildSO g = list[i];
+                if (g != null && string.Equals(g.GuildId, guildId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        private static int FindTerrainIndexById(List<TerrainSO> list, string terrainId)
+        {
+            if (list == null || string.IsNullOrWhiteSpace(terrainId))
+            {
+                return -1;
+            }
+
+            for (int i = 0; i < list.Count; i++)
+            {
+                TerrainSO t = list[i];
+                if (t != null && string.Equals(t.TerrainId, terrainId, StringComparison.OrdinalIgnoreCase))
+                {
+                    return i;
+                }
+            }
+            return -1;
         }
 
         public void CycleOpponentGuild()
@@ -162,6 +240,7 @@ namespace AAOH.UI
             _opponentGuildIndex = WrapIndex(_opponentGuildIndex + 1, guilds.Count);
             _selectedOpponentPath = (CombatPathType)(((int)_selectedOpponentPath + 1) % 3);
             RefreshOpponentDisplay();
+            RefreshTerrainDisplay();
             OnSetupSelectionChanged?.Invoke();
         }
 
@@ -269,6 +348,35 @@ namespace AAOH.UI
             UpdatePathButtonHighlight(defensivePathButton, _selectedPlayerPath == CombatPathType.Defensive);
         }
 
+        public static int EvaluateGuildTerrainSynergyPercent(GuildSO guild, TerrainSO terrain)
+        {
+            if (guild == null || terrain == null) return 0;
+            if (terrain.IsGuildBoosted(guild.GuildType))
+            {
+                return Mathf.RoundToInt((terrain.BoostedGuildDamageMultiplier - 1f) * 100f);
+            }
+            if (terrain.IsGuildWeakened(guild.GuildType))
+            {
+                return Mathf.RoundToInt((terrain.WeakenedGuildDamageMultiplier - 1f) * 100f);
+            }
+            return 0;
+        }
+
+        public static string FormatSynergyRichBadge(GuildSO guild, TerrainSO terrain, string ownerPrefix = null)
+        {
+            int pct = EvaluateGuildTerrainSynergyPercent(guild, terrain);
+            string label = string.IsNullOrEmpty(ownerPrefix) ? string.Empty : ownerPrefix + " ";
+            if (pct > 0)
+            {
+                return $"<color=#3EEB8A><b>{label}BOOSTED +{pct}%</b></color>";
+            }
+            if (pct < 0)
+            {
+                return $"<color=#FF6259><b>{label}WEAKENED {pct}%</b></color>";
+            }
+            return $"<color=#C8D4E6>{label}NEUTRAL</color>";
+        }
+
         private void RefreshTerrainDisplay()
         {
             TerrainSO t = GetAt(terrains, _terrainIndex);
@@ -287,7 +395,15 @@ namespace AAOH.UI
 
             if (terrainModifiersText != null)
             {
+                GuildSO pGuild = GetAt(guilds, _playerGuildIndex);
+                GuildSO oGuild = GetAt(guilds, _opponentGuildIndex) ?? pGuild;
+
                 _terrainSb.Clear();
+                _terrainSb.Append(FormatSynergyRichBadge(pGuild, t, "YOU"))
+                          .Append(" | ")
+                          .Append(FormatSynergyRichBadge(oGuild, t, "FOE"))
+                          .Append('\n');
+
                 if (t.BoostedGuilds != null && t.BoostedGuilds.Count > 0)
                 {
                     _terrainSb.Append("+20%: ");
@@ -338,6 +454,11 @@ namespace AAOH.UI
             {
                 string pathLabel = oPath != null ? oPath.DisplayName : _selectedOpponentPath.ToString();
                 opponentSummaryText.text = $"Opponent: {oGuild.GuildName} ({pathLabel})";
+            }
+
+            if (Application.isPlaying && oGuild != null && gameObject.activeInHierarchy)
+            {
+                GuildColorThemes.SetCurrentOpponentGuild(oGuild);
             }
         }
 

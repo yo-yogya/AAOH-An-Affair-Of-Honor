@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using AAOH.Core;
+using AAOH.Data;
 using AAOH.UI;
 using TMPro;
 using UnityEngine;
@@ -116,6 +117,14 @@ namespace AAOH.Net
                 if (_whiteSprite.texture != null) Destroy(_whiteSprite.texture);
                 Destroy(_whiteSprite);
                 _whiteSprite = null;
+            }
+        }
+
+        private void Start()
+        {
+            if (AAOHSceneLaunchArgs.ConsumeOpenMultiplayerLobby())
+            {
+                OpenLobby();
             }
         }
 
@@ -412,14 +421,28 @@ namespace AAOH.Net
             safeRt.SetParent(rootRt, false);
             Stretch(safeRt, 0f, 0f, 1f, 1f);
 
-            // 1. Floating "MULTIPLAYER" Pill Button on Setup Screen (sits cleanly below SetupTopBar inside SafeArea)
-            Button entryBtn = CreateButton("NetMultiplayerEntryBtn", safeRt, "MULTIPLAYER", TealBtn, 22f, out _entryBtnGo);
+            // 1. Floating "MULTIPLAYER" Pill Button on Setup Screen (obsidian/gold matching SetupTopBar chrome)
+            Button entryBtn = CreateButton(
+                "NetMultiplayerEntryBtn",
+                safeRt,
+                "MULTIPLAYER",
+                new Color(0.07f, 0.11f, 0.17f, 0.94f),
+                18f,
+                out _entryBtnGo);
             RectTransform entryRt = _entryBtnGo.GetComponent<RectTransform>();
             entryRt.anchorMin = new Vector2(1f, 1f);
             entryRt.anchorMax = new Vector2(1f, 1f);
             entryRt.pivot = new Vector2(1f, 1f);
-            entryRt.anchoredPosition = new Vector2(-18f, -132f);
-            entryRt.sizeDelta = new Vector2(280f, 68f);
+            entryRt.anchoredPosition = new Vector2(-18f, -124f);
+            entryRt.sizeDelta = new Vector2(216f, 52f);
+            Outline entryOutline = _entryBtnGo.AddComponent<Outline>();
+            entryOutline.effectColor = GoldAccent;
+            entryOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            TMP_Text entryTmp = _entryBtnGo.transform.Find("NetMultiplayerEntryBtn_Text")?.GetComponent<TMP_Text>();
+            if (entryTmp != null)
+            {
+                entryTmp.color = GoldAccent;
+            }
             entryBtn.onClick.AddListener(OpenLobby);
 
             // 2. Centered Online + LAN Lobby Panel

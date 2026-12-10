@@ -161,8 +161,8 @@ namespace AAOH.UI.Editor
                 return;
             }
 
-            CreateOrUpdateAnchorRune(playerAnchor, "PlayerArcaneRune", 1.35f, new Color(0.36f, 0.68f, 0.92f, 0.52f), runeMaterial);
-            CreateOrUpdateAnchorRune(opponentAnchor, "OpponentArcaneRune", 1.15f, new Color(0.92f, 0.56f, 0.26f, 0.56f), runeMaterial);
+            CreateOrUpdateAnchorRune(playerAnchor, "PlayerArcaneRune", 1.30f, new Color(0.36f, 0.68f, 0.92f, 0.58f), runeMaterial);
+            CreateOrUpdateAnchorRune(opponentAnchor, "OpponentArcaneRune", 1.25f, new Color(0.92f, 0.56f, 0.26f, 0.66f), runeMaterial);
         }
 
         private static void CreateOrUpdateAnchorRune(
@@ -184,7 +184,7 @@ namespace AAOH.UI.Editor
 
             runeGo.name = childName;
             runeGo.transform.SetParent(anchor, false);
-            runeGo.transform.localPosition = new Vector3(0f, 0.018f, 0f);
+            runeGo.transform.localPosition = new Vector3(0f, 0.004f, 0f);
             runeGo.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             runeGo.transform.localScale = new Vector3(diameterMeters, diameterMeters, 1f);
 
@@ -841,6 +841,7 @@ namespace AAOH.UI.Editor
 
             TMP_Text battleBeginCaption = CreateLabel("VsOpponentCaption", detailBodyRt, font, "VS AQUA", 13f, FontStyles.Bold, MutedSlateTextColor, TextAlignmentOptions.Center, false);
             battleBeginCaption.gameObject.AddComponent<LayoutElement>().preferredHeight = 18f;
+            centerCardGo.SetActive(false);
 
             // C. ALWAYS-VISIBLE QUICK GUILD SHOWCASE + START BATTLE / SETTINGS BAR (Any Aspect!)
             BuildQuickSetupNavigationBar(
@@ -1205,7 +1206,10 @@ namespace AAOH.UI.Editor
             mfHlg.childControlHeight = true;
             mfHlg.childForceExpandWidth = false;
 
-            Button viewArenaFooterBtn = BuildFlatChromePill("ViewArenaButton", modalFooterGo.transform, chrome.TopBadgeBacking, font, "VIEW ARENA", 17f, 64f);
+            Button returnMenuFooterBtn = BuildFlatChromePill("SetupMainMenuButton", modalFooterGo.transform, chrome.TopBadgeBacking, font, "MAIN MENU", 16f, 64f);
+            returnMenuFooterBtn.gameObject.GetComponent<LayoutElement>().flexibleWidth = 0.42f;
+
+            Button viewArenaFooterBtn = BuildFlatChromePill("ViewArenaButton", modalFooterGo.transform, chrome.TopBadgeBacking, font, "VIEW ARENA", 16f, 64f);
             viewArenaFooterBtn.gameObject.GetComponent<LayoutElement>().flexibleWidth = 0.45f;
 
             Button startBattleBtn = BuildEmeraldRunicButton("StartBattleButton", modalFooterGo.transform, chrome, font, "START BATTLE", 68f);
@@ -1261,6 +1265,7 @@ namespace AAOH.UI.Editor
             sfbSo.FindProperty("toggleInspectorButton").objectReferenceValue = setupGearBtn;
             sfbSo.FindProperty("closeInspectorButton").objectReferenceValue = closeInspectorBtn;
             sfbSo.FindProperty("modalStartBattleButton").objectReferenceValue = viewArenaFooterBtn != null ? null : startBattleBtn; // startBattleBtn already calls PreBattleSetupUI; viewArena closes modal cleanly
+            sfbSo.FindProperty("modalMainMenuButton").objectReferenceValue = returnMenuFooterBtn;
             sfbSo.FindProperty("backdropCloseButton").objectReferenceValue = backdropCloseBtn;
             sfbSo.FindProperty("startInspectorExpanded").boolValue = false;
             sfbSo.FindProperty("quickGuildIconImage").objectReferenceValue = quickGuildIconImg;

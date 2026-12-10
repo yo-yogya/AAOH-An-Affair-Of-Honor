@@ -31,11 +31,13 @@ Matches open with pre-battle customization (**5 Elemental Guilds**, **3 Combat P
 | System | Highlights |
 | :--- | :--- |
 | **Dual AR & Tabletop Camera POV** | Seamless switching via `ArenaModeController`, `ARArenaManager`, and `ArenaVisualController`. Automatic XR plane placement, 1-finger drag, 2-finger pinch/twist scale & yaw (`ArenaGestureEvaluator`), and clean AR passthrough toggling (`NormalModeBackdropDome` hides automatically in AR mode). |
-| **Dual Combat Pacing** | **Turn-Based Mode** (speed-ordered turns, gated visual/audio choreography, FireRed-style battle log, turn timer) and **Real-Time Mode** (continuous energy regeneration + cooldown juggling). |
+| **1v1 LAN & Online Multiplayer** | Deterministic host-authoritative PvP (`AAOH.Net`: `NetBootstrap`, `NetLobbyOverlay`, `NetMatchAuthority`, `NetConnection`, `UnityOnlineSessionService`) supporting both local LAN IP matches and Unity Gaming Services Relay join codes (`Netcode for GameObjects 2.14.0`). |
+| **Dual Combat Pacing & Setup Synergy** | **Turn-Based** and **Real-Time** pacing alongside pre-battle **Guild × Arena Synergy badges** (`BOOSTED +20%` / `WEAKENED -15%` / `NEUTRAL`) surfaced live in `PreBattleSetupUI` and `AAOHSetupFantasyBridge`. |
+| **5 Bespoke Pixel-Art Guild Wizards** | Custom 16-bit bottom-grounded (`1.75 m`) stand-in sprites (`AQUA`, `MAGMA`, `PLASMA`, `HOLY_TRINITY`, `GAMBIT`) paired dynamically with `GuildColorThemes` opponent rune and aura sync (`SpriteOpponentStandInSource`). |
 | **10 Fierce Living 3D Colosseums** | Custom URP shaders (`AAOH_ArenaSurface`, `AAOH_ArenaFlowFx`, `AAOH_ArenaSkyDome`), sculpted horizon horns, guardian greatswords, spinning vortexes, flickering braziers, multi-bolt lightning cages, orbiting hazards, and dual particle emitters driven zero-GC by `ArenaLivingMotion`. |
-| **Retro Pixel-Art Battle HitFX** | Multi-stage `Strike -> Overlay -> Blink` elemental impact animations (`BattleHitFxSequencer`) on player strikes, heavy screen-takeover attacks for 200+ power signature spells, and projectile-only camera feedback during opponent turns. |
+| **Retro HitFX & First-Person Impact** | Multi-stage `Strike -> Overlay -> Blink` elemental pixel HitFX (`BattleHitFxSequencer`) on player strikes, projectile-only enemy attacks, plus `PlayerImpactFeedbackUI` elemental screen-edge vignette flash and AR-safe `arenaRoot` delta recoil (respecting Reduce Flashing). |
 | **Battle Log & Pixel-Stepped HP** | Classic RPG bottom battle dock (`BattleLogPanelUI`), coroutine-free turn orchestration (`BattleTurnSequenceDirector`), and stepped `SmoothHpBar` drains synced cleanly to hit flicker beats. |
-| **Phase-Gated Elemental Audio** | `BattleMoveAudioDirector` & `BattleMoveAudioTableSO` driving **61 processed 44.1 kHz stereo WAV cues** strictly between animation phase boundaries across `PLASMA`, `MAGMA` (except silent self-buff `FIRE_CLOAK`), and `AQUA` (20 animated moves; see [AUDIO_MAPPING.md](AUDIO_MAPPING.md)). |
+| **Full 44.1 kHz Stereo Audio Stack** | `BattleMoveAudioDirector` & `BattleMoveAudioTableSO` driving **61 phase-gated stereo WAV cues** across `PLASMA`, `MAGMA` (except `FIRE_CLOAK`), and `AQUA` ([AUDIO_MAPPING.md](AUDIO_MAPPING.md)), complemented by **28 upgraded 44.1 kHz stereo** Music (`16s`), Terrain Ambience (`6s` seamless loops), Holy/DarkGambit/Fire/WaterIce/ElectricWind, and core combat SFX in `AudioManager`. |
 | **Mobile-First SafeArea UI** | Portrait/landscape adaptive HUD (`SafeAreaFitter`, `MobileCanvasScalerAdapter`), thumb-zone `120x120+ px` spell buttons with radial cooldown sweeps, long-press tooltip inspection cards, live status badge counters, and pooled floating combat text. |
 
 ---
@@ -205,12 +207,13 @@ Every terrain (`TerrainSO`) spawns a bespoke prefab (`Assets/_AAOH/Prefabs/Terra
 ```text
 AAOH.Data  <──  AAOH.Core  <──┬──  AAOH.AR (ARFoundation + InputSystem + Targeting)
    ▲                          ├──  AAOH.Presentation (Audio + HitFX + VFX Pool + Living Arenas)
-   └──────────────────────────┴──  AAOH.UI (SafeArea UGUI HUD, Battle Log, Setup, Tooltips)
+   │                          ├──  AAOH.UI (SafeArea UGUI HUD, Battle Log, Setup, Impact Vignette)
+   └──────────────────────────┴──  AAOH.Net (LAN + UGS Relay Multiplayer, Determinism, Lobby)
 ```
 
 1. **Zero UI/XR Coupling in Simulation:** `AAOH.Core` references **only** `AAOH.Data`—no `UnityEngine.UI`, `TMPro`, or `UnityEngine.XR.*` imports.
 2. **Immutable Balance Assets:** Runtime match objects (`BattleState`, `CombatantState`, `ActiveStatusInstance`) wrap immutable `ScriptableObject` assets per match and never write back to `.asset` files.
-3. **Event-Driven Presentation:** `AAOH.UI`, `AAOH.AR`, and `AAOH.Presentation` react strictly to `CombatManager` events and drive player actions through public APIs.
+3. **Event-Driven Presentation:** `AAOH.UI`, `AAOH.AR`, `AAOH.Presentation`, and `AAOH.Net` react cleanly to `CombatManager` events and submit actions through public APIs.
 
 ### Tech Stack (`Packages/manifest.json`)
 
@@ -218,6 +221,8 @@ AAOH.Data  <──  AAOH.Core  <──┬──  AAOH.AR (ARFoundation + InputSy
 | :--- | :---: | :--- |
 | **Unity Editor** | `6000.6.0f1` | Core engine & Android/iOS IL2CPP build toolchain |
 | `com.unity.render-pipelines.universal` | `17.6.0` | Mobile URP Forward rendering (`AAOH_URP_Pipeline`, SRP Batcher on, HDR off, 2x MSAA) |
+| `com.unity.netcode.gameobjects` | `2.14.0` | Runtime transport & deterministic LAN / Relay multiplayer messaging |
+| `com.unity.services.multiplayer` | `2.5.1` | Unity Gaming Services Relay sessions & join-code matchmaking |
 | `com.unity.xr.arfoundation` | `6.6.2` | Cross-platform AR plane tracking & camera background |
 | `com.unity.xr.arcore` / `com.unity.xr.arkit` | `6.6.2` | Android ARCore & iOS ARKit platform loaders |
 | `com.unity.xr.management` | `4.7.0` | Runtime XR loader initialization + Editor `SimulationLoader` |
@@ -230,20 +235,21 @@ AAOH.Data  <──  AAOH.Core  <──┬──  AAOH.AR (ARFoundation + InputSy
 ```text
 Assets/_AAOH/
 ├── Art/                  # Guild emblems, 30 spell icons, 10 status icons, 10 arena banners & 1024x1024 floor textures
-├── Audio/BattleFX/       # 61 processed 44.1 kHz stereo WAV battle SFX across Aqua, Magma & Plasma
+├── Audio/                # 61 phase-gated BattleFX WAVs + 28 upgraded 44.1 kHz stereo Music, Ambience & Global SFX
 ├── DataAssets/           # Immutable ScriptableObject catalog (Config, Guilds, Paths, Spells, StatusEffects, Terrains)
 ├── Prefabs/              # UI slot prefabs, Opponent hitbox prefab, and all 10 sculpted 3D arena prefabs
-├── Resources/AAOH/       # Tabletop stand-in wizard sprite + preloaded config references
+├── Resources/AAOH/       # Bespoke 5 Guild Wizard sprites (Wizards/Wizard_*.png), fallback stand-in & preloaded configs
 ├── Scenes/               # Primary playable scene: AAOH_Battle.unity
 ├── Scripts/
-│   ├── Data/             # Schema SOs + Canonical JSON importer & art auto-binder Editor tooling
+│   ├── Data/             # Schema SOs, GuildColorThemes, Canonical JSON importer & art auto-binder Editor tooling
 │   ├── Core/             # Pure C# combat engine, AI controller, battle log formatting, RNG
 │   ├── AR/               # AR/Tabletop arena placement, gestures, visuals & opponent targeting
 │   ├── Presentation/     # Living arena animator, HitFX sequencer, phase-gated audio, VFX pooling, mobile perf
-│   └── UI/               # SafeArea HUD, PreBattleSetupUI, TurnSequenceDirector, SmoothHpBar, tooltips & scene builder
+│   ├── Net/              # Host-authoritative LAN & Unity Online Relay 1v1 multiplayer (`AAOH.Net`)
+│   └── UI/               # SafeArea HUD, PreBattleSetupUI (+ Synergy), PlayerImpactFeedbackUI, TurnSequenceDirector & scene builder
 ├── Settings/             # Mobile URP pipeline/renderer configs (ARBackgroundRendererFeature enabled)
 ├── Shaders/              # Custom URP surface, vortex/flow FX, backdrop sky dome & pixel HitFX shaders
-├── Tests/                # EditMode (61 tests) & PlayMode (8 tests) NUnit suites
+├── Tests/                # EditMode (66 tests) & PlayMode (24 tests) NUnit suites across Core/AR/UI/Audio/Net
 └── MOBILE_BUILD_CHECKLIST.md
 ```
 
@@ -283,8 +289,8 @@ Run automated tests via the Unity Test Runner window or Unity Batchmode (make su
 
 | Suite | Coverage | Latest Verified Status |
 | :--- | :--- | :--- |
-| **EditMode** (`Assets/_AAOH/Tests/Editor/`) | Canonical roster, Phase 1–5 specs, Combat math & AI, AR & Collider hygiene, HitFX stages, Battle Log & HP Sync, Audio mapping, Fantasy UI Chrome | **61 / 61 Passed** (`0` failed, `0` skipped) |
-| **PlayMode** (`Assets/_AAOH/Tests/PlayMode/`) | End-to-end game loop, Turn Sequence Director failsafe & HitFX lock, Radial cooldown HUD, AR/Tabletop stand-in, Phase-gated audio & voice cap | **8 / 8 Passed** (`0` failed, `0` skipped) |
+| **EditMode** (`Assets/_AAOH/Tests/Editor/`, `Tests/Net/`) | Canonical roster, Phase 1–5 specs, Guild Wizards, Combat math & AI, AR & Collider hygiene, HitFX stages, Impact Vignette, Synergy Badges, Audio mapping, Net determinism | **66 / 66 Passed** (`0` failed, `0` skipped) |
+| **PlayMode** (`Assets/_AAOH/Tests/PlayMode/`, `Tests/Net/PlayMode/`) | End-to-end game loop, Turn Sequence Director failsafe & vignette clear, Radial cooldown HUD, AR/Tabletop stand-in, Phase-gated audio & voice cap, LAN & Online Relay loopback | **24 / 24 Passed** (`0` failed, `0` skipped) |
 
 ### Android APK Build & Device Install
 
@@ -300,8 +306,8 @@ For full Android & iOS store configuration, URP settings, and SRP Batcher verifi
 
 ## Branches & Releases
 
-- **`main`**: Active single-player AR & Tabletop release featuring the 30-spell canonical roster, 10 living brutal 3D colosseums, retro HitFX, FireRed-style battle log, and phase-gated Plasma/Magma/Aqua battle audio.
-- **`origin/feature/multiplayer`** (`v1.1.0` / `v1.1.1`): Experimental 1v1 Online (Unity Sessions + Relay) & LAN Turn-Based PvP branch maintained separately.
+- **`main`**: Active release combining single-player AI & synced 1v1 Online/LAN PvP (`AAOH.Net`), the 30-spell canonical roster, 10 living 3D colosseums, 5 bespoke pixel-art Guild Wizards, setup Guild × Arena synergy badges, first-person enemy hit feedback, retro HitFX, FireRed-style battle log, and full 44.1 kHz stereo audio.
+- **`v1.1.0` / `v1.1.1`**: Historical milestone tags marking early multiplayer integration (`origin/feature/multiplayer`).
 
 ---
 

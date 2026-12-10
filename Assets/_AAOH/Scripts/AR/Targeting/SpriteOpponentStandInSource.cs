@@ -13,11 +13,13 @@ namespace AAOH.AR.Targeting
     {
         private const string VisualChildName = "SpriteStandInVisual";
         private const string AuraChildName = "GuildAccentAura";
+        private const string ShadowChildName = "WizardGroundShadow";
         private const string OpponentRuneChildName = "OpponentArcaneRune";
         private const string BundledSpriteResourcePath = "AAOH/TempOpponentWizard";
         private const int SilhouetteWidthPx = 128;
         private const int SilhouetteHeightPx = 256;
         private const int AuraTextureSizePx = 96;
+        private const int ShadowTextureSizePx = 64;
         private const float DefaultHeightMeters = 1.75f;
         private static readonly int BaseColorShaderId = Shader.PropertyToID("_BaseColor");
         private static readonly int LegacyColorShaderId = Shader.PropertyToID("_Color");
@@ -25,6 +27,7 @@ namespace AAOH.AR.Targeting
         private static Sprite _cachedDefaultSprite;
         private static Sprite _cachedBundledWizardSprite;
         private static Sprite _cachedAuraSprite;
+        private static Sprite _cachedGroundShadowSprite;
 
         [Header("Sprite Visual")]
         [SerializeField] private SpriteRenderer spriteRenderer = null;
@@ -60,6 +63,7 @@ namespace AAOH.AR.Targeting
         private GuildColorTheme _activeGuildTheme = GuildColorThemes.DefaultTheme;
         private bool _hasGuildThemeApplied;
         private SpriteRenderer _guildAccentAuraRenderer;
+        private SpriteRenderer _groundShadowRenderer;
         private MaterialPropertyBlock _runePropertyBlock;
 
         public override string SourceId => "SPRITE_STAND_IN";
@@ -165,6 +169,7 @@ namespace AAOH.AR.Targeting
             EnsureSpriteVisual();
             if (spriteRenderer != null && !_isFaintPlaying)
             {
+                spriteRenderer.sprite = ResolveActiveSprite();
                 spriteRenderer.color = tintColor;
             }
 
@@ -189,6 +194,7 @@ namespace AAOH.AR.Targeting
 
             if (spriteRenderer != null && !_isFaintPlaying)
             {
+                spriteRenderer.sprite = ResolveActiveSprite();
                 spriteRenderer.color = tintColor;
             }
 
@@ -234,6 +240,11 @@ namespace AAOH.AR.Targeting
                 _guildAccentAuraRenderer.enabled = isActiveAndEnabled && _hasGuildThemeApplied;
             }
 
+            if (_groundShadowRenderer != null)
+            {
+                _groundShadowRenderer.enabled = spriteRenderer != null && spriteRenderer.enabled;
+            }
+
             RefreshAndPublishFrame();
         }
 
@@ -247,6 +258,10 @@ namespace AAOH.AR.Targeting
             if (_guildAccentAuraRenderer != null)
             {
                 _guildAccentAuraRenderer.enabled = false;
+            }
+            if (_groundShadowRenderer != null)
+            {
+                _groundShadowRenderer.enabled = false;
             }
         }
 
@@ -289,6 +304,10 @@ namespace AAOH.AR.Targeting
             if (_guildAccentAuraRenderer != null)
             {
                 _guildAccentAuraRenderer.enabled = active && _hasGuildThemeApplied;
+            }
+            if (_groundShadowRenderer != null)
+            {
+                _groundShadowRenderer.enabled = active;
             }
         }
 
@@ -336,6 +355,7 @@ namespace AAOH.AR.Targeting
             }
 
             ApplyVisualAppearance();
+            EnsureGroundShadowVisual();
         }
 
         private void ApplyVisualAppearance()
@@ -349,8 +369,25 @@ namespace AAOH.AR.Targeting
             spriteRenderer.color = tintColor;
         }
 
+        private static readonly System.Collections.Generic.Dictionary<GuildType, Sprite> CachedGuildWizardSprites =
+            new System.Collections.Generic.Dictionary<GuildType, Sprite>(5);
+
         private Sprite ResolveActiveSprite()
         {
+            if (customSprite != null && !IsDefaultTempWizardSprite(customSprite))
+            {
+                return customSprite;
+            }
+
+            if (_hasGuildThemeApplied && _appliedGuildType.HasValue && GuildColorThemes.IsDefinedGuildType(_appliedGuildType.Value))
+            {
+                Sprite guildSprite = LoadGuildWizardSprite(_appliedGuildType.Value);
+                if (guildSprite != null)
+                {
+                    return guildSprite;
+                }
+            }
+
             if (customSprite != null)
             {
                 return customSprite;
@@ -364,6 +401,42 @@ namespace AAOH.AR.Targeting
             return _cachedBundledWizardSprite != null
                 ? _cachedBundledWizardSprite
                 : GetOrCreateDefaultSilhouetteSprite();
+        }
+
+        private static bool IsDefaultTempWizardSprite(Sprite sprite)
+        {
+            return sprite != null &&
+                   string.Equals(sprite.name, "TempOpponentWizard", System.StringComparison.Ordinal);
+        }
+
+        private static Sprite LoadGuildWizardSprite(GuildType guildType)
+        {
+            if (CachedGuildWizardSprites.TryGetValue(guildType, out Sprite cached) && cached != null)
+            {
+                return cached;
+            }
+
+            string resourcePath = $"AAOH/Wizards/Wizard_{GetGuildWizardSlug(guildType)}";
+            Sprite loaded = Resources.Load<Sprite>(resourcePath);
+            if (loaded != null)
+            {
+                CachedGuildWizardSprites[guildType] = loaded;
+            }
+
+            return loaded;
+        }
+
+        private static string GetGuildWizardSlug(GuildType guildType)
+        {
+            switch (guildType)
+            {
+                case GuildType.Aqua: return "AQUA";
+                case GuildType.Gambit: return "GAMBIT";
+                case GuildType.HolyTrinity: return "HOLY_TRINITY";
+                case GuildType.Magma: return "MAGMA";
+                case GuildType.Plasma: return "PLASMA";
+                default: return string.Empty;
+            }
         }
 
         private void UpdateVisualPresentation()
@@ -423,6 +496,8 @@ namespace AAOH.AR.Targeting
                 }
                 UpdateGuildAccentAuraTransform();
             }
+
+            UpdateGroundShadowVisual(faintAlphaScale);
         }
 
         private void HandleSyncedOpponentGuildChanged(GuildType? guildType)
@@ -539,6 +614,95 @@ namespace AAOH.AR.Targeting
             auraTf.position = srTf.TransformPoint(new Vector3(0f, 0.90f, 0.04f));
             auraTf.rotation = srTf.rotation;
             auraTf.localScale = new Vector3(1.55f, 1.95f, 1f);
+        }
+
+        private void EnsureGroundShadowVisual()
+        {
+            if (spriteRenderer == null)
+            {
+                return;
+            }
+
+            if (_groundShadowRenderer == null)
+            {
+                Transform existing = transform.Find(ShadowChildName);
+                GameObject shadowGo = existing != null ? existing.gameObject : new GameObject(ShadowChildName);
+                shadowGo.transform.SetParent(transform, false);
+                _groundShadowRenderer = shadowGo.GetComponent<SpriteRenderer>();
+                if (_groundShadowRenderer == null)
+                {
+                    _groundShadowRenderer = shadowGo.AddComponent<SpriteRenderer>();
+                }
+            }
+
+            _groundShadowRenderer.sprite = GetOrCreateGroundShadowSprite();
+            _groundShadowRenderer.sortingLayerID = spriteRenderer.sortingLayerID;
+            _groundShadowRenderer.sortingOrder = spriteRenderer.sortingOrder - 2;
+            _groundShadowRenderer.color = new Color(0f, 0f, 0f, 0.56f);
+            _groundShadowRenderer.enabled = isActiveAndEnabled && spriteRenderer.enabled;
+            UpdateGroundShadowVisual(1f);
+        }
+
+        private void UpdateGroundShadowVisual(float alphaMultiplier)
+        {
+            if (_groundShadowRenderer == null)
+            {
+                return;
+            }
+
+            _groundShadowRenderer.enabled = isActiveAndEnabled && spriteRenderer != null && spriteRenderer.enabled;
+            if (!_groundShadowRenderer.enabled)
+            {
+                return;
+            }
+
+            Transform shadowTf = _groundShadowRenderer.transform;
+            shadowTf.localPosition = new Vector3(_externalLocalOffset.x, 0.006f, _externalLocalOffset.z);
+            shadowTf.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            float shrink = _isFaintPlaying ? Mathf.Lerp(1f, 0.72f, Mathf.Clamp01(_faintElapsed / Mathf.Max(0.05f, _faintDuration))) : 1f;
+            shadowTf.localScale = new Vector3(1.14f * shrink, 0.64f * shrink, 1f);
+            _groundShadowRenderer.color = new Color(0f, 0f, 0f, 0.56f * Mathf.Clamp01(alphaMultiplier));
+        }
+
+        private static Sprite GetOrCreateGroundShadowSprite()
+        {
+            if (_cachedGroundShadowSprite != null)
+            {
+                return _cachedGroundShadowSprite;
+            }
+
+            var texture = new Texture2D(ShadowTextureSizePx, ShadowTextureSizePx, TextureFormat.RGBA32, false)
+            {
+                name = "AAOH_WizardGroundShadowTex",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+
+            var pixels = new Color32[ShadowTextureSizePx * ShadowTextureSizePx];
+            float invHalf = 2f / ShadowTextureSizePx;
+            for (int y = 0; y < ShadowTextureSizePx; y++)
+            {
+                float ny = (y + 0.5f) * invHalf - 1f;
+                for (int x = 0; x < ShadowTextureSizePx; x++)
+                {
+                    float nx = (x + 0.5f) * invHalf - 1f;
+                    float dist = Mathf.Sqrt(nx * nx + ny * ny);
+                    float falloff = Mathf.Clamp01(1f - dist);
+                    byte alpha = (byte)Mathf.RoundToInt(Mathf.Pow(falloff, 1.6f) * 235f);
+                    pixels[y * ShadowTextureSizePx + x] = new Color32(10, 10, 16, alpha);
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+
+            _cachedGroundShadowSprite = Sprite.Create(
+                texture,
+                new Rect(0f, 0f, ShadowTextureSizePx, ShadowTextureSizePx),
+                new Vector2(0.5f, 0.5f),
+                ShadowTextureSizePx);
+            _cachedGroundShadowSprite.name = "AAOH_WizardGroundShadowSprite";
+            return _cachedGroundShadowSprite;
         }
 
         private static Sprite GetOrCreateAuraSprite()

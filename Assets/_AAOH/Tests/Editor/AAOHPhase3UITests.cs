@@ -714,5 +714,63 @@ namespace AAOH.Tests.Editor
             setup.StepTransition(0.16f);
             Assert.AreEqual(1f, setupCg.alpha, 0.001f);
         }
+
+        [Test]
+        public void PlayerImpactFeedbackUI_FlashesVignette_AppliesArSafeRecoil_AndRestoresCleanly()
+        {
+            var arenaGo = Track(new GameObject("ArenaRoot"));
+            arenaGo.transform.position = new Vector3(1.25f, 0.40f, -0.80f);
+
+            var impactGo = Track(new GameObject("PlayerImpactHost", typeof(PlayerImpactFeedbackUI)));
+            var impact = impactGo.GetComponent<PlayerImpactFeedbackUI>();
+            impact.ConfigureReferences(null, arenaGo.transform);
+
+            var fireSpell = AssetDatabase.LoadAssetAtPath<SpellSO>("Assets/_AAOH/DataAssets/Spells/Spell_FIREBALL.asset");
+            Assert.IsNotNull(fireSpell);
+
+            impact.PlayPlayerImpact(fireSpell, damageAmount: 140, shieldAbsorbed: 0, isCritical: true);
+            Assert.IsTrue(impact.IsVignetteActive);
+            Assert.Greater(impact.CurrentVignetteAlpha, 0.35f);
+
+            impact.StepFeedback(0.05f);
+            Assert.Greater(impact.CurrentRecoilOffsetWorld.sqrMagnitude, 0f);
+            Assert.Greater(Vector3.Distance(arenaGo.transform.position, new Vector3(1.25f, 0.40f, -0.80f)), 0.001f);
+
+            impact.StepFeedback(0.50f);
+            Assert.IsFalse(impact.IsVignetteActive);
+            Assert.AreEqual(0f, impact.CurrentVignetteAlpha, 0.001f);
+            Assert.That(Vector3.Distance(arenaGo.transform.position, new Vector3(1.25f, 0.40f, -0.80f)), Is.LessThan(0.0001f));
+
+            // Full shield block also triggers cyan flash & ClearImmediate snaps zero recoil mid-impact
+            impact.PlayPlayerImpact(fireSpell, damageAmount: 0, shieldAbsorbed: 90, isCritical: false);
+            impact.StepFeedback(0.04f);
+            Assert.IsTrue(impact.IsVignetteActive);
+            impact.ClearImmediate();
+            Assert.IsFalse(impact.IsVignetteActive);
+            Assert.AreEqual(0f, impact.CurrentVignetteAlpha, 0.001f);
+            Assert.That(Vector3.Distance(arenaGo.transform.position, new Vector3(1.25f, 0.40f, -0.80f)), Is.LessThan(0.0001f));
+        }
+
+        [Test]
+        public void PreBattleSetupUI_EvaluatesAndFormatsGuildTerrainSynergy()
+        {
+            GuildSO magma = AssetDatabase.LoadAssetAtPath<GuildSO>("Assets/_AAOH/DataAssets/Guilds/Guild_Magma.asset");
+            GuildSO aqua = AssetDatabase.LoadAssetAtPath<GuildSO>("Assets/_AAOH/DataAssets/Guilds/Guild_Aqua.asset");
+            TerrainSO volcanic = AssetDatabase.LoadAssetAtPath<TerrainSO>("Assets/_AAOH/DataAssets/Terrains/Terrain_VolcanicRuins.asset");
+            TerrainSO nexus = AssetDatabase.LoadAssetAtPath<TerrainSO>("Assets/_AAOH/DataAssets/Terrains/Terrain_NullNexus.asset");
+
+            Assert.IsNotNull(magma);
+            Assert.IsNotNull(aqua);
+            Assert.IsNotNull(volcanic);
+            Assert.IsNotNull(nexus);
+
+            Assert.AreEqual(20, PreBattleSetupUI.EvaluateGuildTerrainSynergyPercent(magma, volcanic));
+            Assert.AreEqual(-15, PreBattleSetupUI.EvaluateGuildTerrainSynergyPercent(aqua, volcanic));
+            Assert.AreEqual(0, PreBattleSetupUI.EvaluateGuildTerrainSynergyPercent(magma, nexus));
+
+            StringAssert.Contains("BOOSTED +20%", PreBattleSetupUI.FormatSynergyRichBadge(magma, volcanic, "YOU"));
+            StringAssert.Contains("WEAKENED -15%", PreBattleSetupUI.FormatSynergyRichBadge(aqua, volcanic, "FOE"));
+            StringAssert.Contains("NEUTRAL", PreBattleSetupUI.FormatSynergyRichBadge(magma, nexus));
+        }
     }
 }

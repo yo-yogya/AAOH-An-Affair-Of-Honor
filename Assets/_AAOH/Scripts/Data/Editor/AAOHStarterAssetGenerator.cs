@@ -27,6 +27,8 @@ namespace AAOH.Data.Editor
             CombatConfigSO combatConfig = GenerateCombatConfig();
             Dictionary<string, StatusEffectSO> statuses = GenerateStarterStatuses();
             Dictionary<string, SpellSO> spells = GenerateStarterSpells(statuses);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
             SpellDatabaseSO spellDatabase = GenerateSpellDatabase(spells.Values);
             List<GuildSO> guilds = GenerateStarterGuilds(spells);
             CombatPathConfigSO pathConfig = GenerateStarterPaths();
@@ -610,6 +612,10 @@ namespace AAOH.Data.Editor
         {
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(asset);
+            if (asset != null)
+            {
+                AssetDatabase.SaveAssetIfDirty(asset);
+            }
         }
 
         private static void EnsureFolderHierarchy()

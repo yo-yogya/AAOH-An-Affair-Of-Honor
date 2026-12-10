@@ -65,6 +65,7 @@ namespace AAOH.UI
         [SerializeField] private BattleHUDController battleHud = null;
         [SerializeField] private AAOHBattleHudFantasyBridge battleBridge = null;
         [SerializeField] private BattleHitFxCoordinator hitFxCoordinator = null;
+        [SerializeField] private PlayerImpactFeedbackUI playerImpactFeedback = null;
         [SerializeField] private ArenaVisualController arenaVisuals = null;
         [SerializeField] private VFXPoolManager vfxPoolManager = null;
         [SerializeField] private AudioManager audioManager = null;
@@ -252,6 +253,11 @@ namespace AAOH.UI
             if (hitFxCoordinator != null)
             {
                 hitFxCoordinator.AbortAndCleanup();
+            }
+            PlayerImpactFeedbackUI impactUi = ResolvePlayerImpactFeedback();
+            if (impactUi != null)
+            {
+                impactUi.ClearImmediate();
             }
             if (moveAudioDirector != null)
             {
@@ -984,6 +990,24 @@ namespace AAOH.UI
             {
                 battleHud.SpawnDamagePopupImmediate(step.TargetSide, step.DamageAmount, step.ShieldAbsorbed, step.IsCritical);
             }
+
+            if (step.TargetSide == CombatantId.Player && (step.DamageAmount > 0 || step.ShieldAbsorbed > 0))
+            {
+                PlayerImpactFeedbackUI impactUi = ResolvePlayerImpactFeedback();
+                if (impactUi != null)
+                {
+                    impactUi.PlayPlayerImpact(step.ResolvedSpell, step.DamageAmount, step.ShieldAbsorbed, step.IsCritical);
+                }
+            }
+        }
+
+        private PlayerImpactFeedbackUI ResolvePlayerImpactFeedback()
+        {
+            if (playerImpactFeedback == null)
+            {
+                TryGetComponent(out playerImpactFeedback);
+            }
+            return playerImpactFeedback;
         }
 
         private void TriggerDeferredMessageEffects(SequenceStep step)

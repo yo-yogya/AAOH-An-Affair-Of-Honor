@@ -34,12 +34,23 @@ namespace AAOH.Tests.PlayMode
             _savedTimeScale = Time.timeScale;
             Time.timeScale = 1f;
             _sceneToUnloadName = null;
+            GuildColorThemes.ClearCurrentOpponentGuild();
+            AAOHPlayerPreferences.ResetAllPreferences();
+            AAOHSceneLaunchArgs.OpenMultiplayerLobbyOnBattleLoad = false;
         }
 
         [TearDown]
         public void TearDown()
         {
             Time.timeScale = _savedTimeScale;
+            GuildColorThemes.ClearCurrentOpponentGuild();
+            AAOHPlayerPreferences.ResetAllPreferences();
+            AAOHSceneLaunchArgs.OpenMultiplayerLobbyOnBattleLoad = false;
+            GameObject netRoot = GameObject.Find("AAOH_NetRoot");
+            if (netRoot != null)
+            {
+                Object.Destroy(netRoot);
+            }
             for (int i = _cleanup.Count - 1; i >= 0; i--)
             {
                 if (_cleanup[i] != null)
@@ -402,10 +413,12 @@ namespace AAOH.Tests.PlayMode
             Assert.IsTrue(audioMgr.IsBound);
             Assert.IsTrue(vfxMgr.IsBound);
 
-            // Select Guild/Path/Terrain & Launch Match
+            // Select Guild/Path/Terrain (default terrain is Volcanic Ruins = terrains[9]) & Launch Match
             setupUi.CycleGuild(3); // -> Magma
             setupUi.SelectPath(CombatPathType.Aggressive);
-            setupUi.CycleTerrain(9); // -> Volcanic Ruins
+            Assert.AreEqual(terrains[9], setupUi.BuildMatchSetup().Terrain, "Default terrain should initialize to Volcanic Ruins.");
+            setupUi.CycleTerrain(-1);
+            setupUi.CycleTerrain(1);
             setupUi.ConfirmAndStartBattle();
 
             yield return null;
@@ -789,16 +802,24 @@ namespace AAOH.Tests.PlayMode
             var director = Object.FindAnyObjectByType<BattleTurnSequenceDirector>(FindObjectsInactive.Include);
             var battleHud = Object.FindAnyObjectByType<BattleHUDController>(FindObjectsInactive.Include);
             var logPanel = Object.FindAnyObjectByType<BattleLogPanelUI>(FindObjectsInactive.Include);
+            var impactUi = Object.FindAnyObjectByType<PlayerImpactFeedbackUI>(FindObjectsInactive.Include);
+            var standIn = Object.FindAnyObjectByType<SpriteOpponentStandInSource>(FindObjectsInactive.Include);
 
             Assert.IsNotNull(session);
             Assert.IsNotNull(setupUi);
             Assert.IsNotNull(director);
             Assert.IsNotNull(battleHud);
             Assert.IsNotNull(logPanel);
+            Assert.IsNotNull(impactUi);
+            Assert.IsNotNull(standIn);
 
             setupUi.CycleGuild(3);
             setupUi.ConfirmAndStartBattle();
             yield return null;
+
+            Assert.IsNotNull(standIn.SpriteRenderer);
+            Assert.IsNotNull(standIn.SpriteRenderer.sprite);
+            StringAssert.StartsWith("Wizard_", standIn.SpriteRenderer.sprite.name);
 
             var moveListBar = GameObject.Find("BottomMoveListPanel")?.GetComponent<SpellBarController>();
             Assert.IsNotNull(moveListBar);
@@ -816,13 +837,150 @@ namespace AAOH.Tests.PlayMode
             Assert.IsTrue(firstSlot.SimulateTap());
             Assert.IsTrue(director.IsSequencePlaying);
 
-            // Force failsafe cleanup -> must never hang or leave Command panel deadlocked
+            impactUi.PlayPlayerImpact(firstSlot.BoundSpell, damageAmount: 120, shieldAbsorbed: 0, isCritical: false);
+            Assert.IsTrue(impactUi.IsVignetteActive);
+
+            // Force failsafe cleanup -> must never hang or leave Command panel / vignette active
             director.AbortAndCleanup(snapToLiveState: true);
             yield return null;
 
             Assert.IsFalse(director.IsSequencePlaying);
+            Assert.IsFalse(impactUi.IsVignetteActive);
+            Assert.AreEqual(0f, impactUi.CurrentVignetteAlpha, 0.001f);
             Assert.AreEqual(session.CombatManager.State.Opponent.CurrentHealth, battleHud.OpponentSmoothHpBar.DisplayedHp);
             Assert.AreEqual(session.CombatManager.State.Player.CurrentHealth, battleHud.PlayerSmoothHpBar.DisplayedHp);
+        }
+
+        [UnityTest]
+        public IEnumerator BuiltMainMenuScene_DefaultsAquaBalanced_VolcanicRuins_AndAppliesBuildAndOptions()
+        {
+            const string mainMenuPath = "Assets/_AAOH/Scenes/AAOH_MainMenu.unity";
+            Assert.IsTrue(System.IO.File.Exists(mainMenuPath));
+
+            AsyncOperation loadOp = EditorSceneManager.LoadSceneAsyncInPlayMode(
+                mainMenuPath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+            _sceneToUnloadName = "AAOH_MainMenu";
+            while (!loadOp.isDone)
+            {
+                yield return null;
+            }
+            yield return null;
+
+            var menuCtrl = Object.FindAnyObjectByType<AAOHMainMenuController>(FindObjectsInactive.Include);
+            var responsive = Object.FindAnyObjectByType<AAOHMainMenuResponsiveLayout>(FindObjectsInactive.Include);
+            Assert.IsNotNull(menuCtrl, "AAOHMainMenuController missing in AAOH_MainMenu.");
+            Assert.IsNotNull(responsive, "AAOHMainMenuResponsiveLayout missing in AAOH_MainMenu.");
+
+            var homeBadgeTxt = GameObject.Find("BuildSummaryText")?.GetComponent<TMP_Text>();
+            Assert.IsNotNull(homeBadgeTxt);
+            StringAssert.Contains("Aqua", homeBadgeTxt.text);
+            StringAssert.Contains("Balanced", homeBadgeTxt.text);
+
+            // Verify BGM started cleanly
+            bool foundBgmPlaying = false;
+            AudioSource[] sources = menuCtrl.GetComponents<AudioSource>();
+            for (int i = 0; i < sources.Length; i++)
+            {
+                if (sources[i].clip != null && sources[i].clip.name == "BGM_MainMenuTheme")
+                {
+                    foundBgmPlaying = true;
+                    break;
+                }
+            }
+            Assert.IsTrue(foundBgmPlaying, "Main Menu BGM AudioSource should bind BGM_MainMenuTheme.");
+
+            // Test Options modal live updates AAOHPlayerPreferences
+            menuCtrl.SetOptionsOpen(true, playSound: false);
+            Assert.IsTrue(menuCtrl.IsOptionsOpen);
+            var musicSlider = GameObject.Find("MusicVolumeRow/Slider")?.GetComponent<Slider>();
+            var sfxSlider = GameObject.Find("SfxVolumeRow/Slider")?.GetComponent<Slider>();
+            Assert.IsNotNull(musicSlider);
+            Assert.IsNotNull(sfxSlider);
+            musicSlider.value = 0.45f;
+            sfxSlider.value = 0.65f;
+            Assert.AreEqual(0.45f, AAOHPlayerPreferences.MusicVolume, 0.02f);
+            Assert.AreEqual(0.65f, AAOHPlayerPreferences.SfxVolume, 0.02f);
+            menuCtrl.SetOptionsOpen(false, playSound: false);
+
+            // Configure Magma + Aggressive in Character Build
+            menuCtrl.SetCharacterBuildOpen(true, playSound: false);
+            Assert.IsTrue(menuCtrl.IsCharacterBuildOpen);
+            menuCtrl.SelectBuildGuildIndex(3); // Magma
+            menuCtrl.SelectBuildPath(CombatPathType.Aggressive);
+            menuCtrl.SaveAndApplyCharacterBuild();
+            Assert.IsFalse(menuCtrl.IsCharacterBuildOpen);
+            Assert.AreEqual("MAGMA", AAOHPlayerPreferences.GetSelectedGuildId());
+            Assert.AreEqual(CombatPathType.Aggressive, AAOHPlayerPreferences.GetSelectedPath());
+
+            // Enter Singleplayer -> AAOH_Battle must apply Magma + Aggressive and default Volcanic Ruins terrain
+            _sceneToUnloadName = "AAOH_Battle";
+            menuCtrl.OpenSingleplayer();
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (SceneManager.GetActiveScene().name != "AAOH_Battle" && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+            yield return null;
+            yield return null;
+
+            Assert.AreEqual("AAOH_Battle", SceneManager.GetActiveScene().name);
+            var setupUi = Object.FindAnyObjectByType<PreBattleSetupUI>(FindObjectsInactive.Include);
+            Assert.IsNotNull(setupUi);
+            MatchSetup matchSetup = setupUi.BuildMatchSetup();
+            Assert.IsNotNull(matchSetup);
+            Assert.AreEqual("MAGMA", matchSetup.PlayerGuild.GuildId);
+            Assert.AreEqual(CombatPathType.Aggressive, matchSetup.PlayerPath.PathType);
+            Assert.AreEqual("VOLCANIC_RUINS", matchSetup.Terrain.TerrainId);
+        }
+
+        [UnityTest]
+        public IEnumerator BuiltMainMenuScene_MultiplayerOpensNetLobbyOverlay_WithSavedBuild()
+        {
+            AAOHPlayerPreferences.SetCharacterBuild("HOLY_TRINITY", CombatPathType.Defensive);
+
+            AsyncOperation loadOp = EditorSceneManager.LoadSceneAsyncInPlayMode(
+                "Assets/_AAOH/Scenes/AAOH_MainMenu.unity",
+                new LoadSceneParameters(LoadSceneMode.Single));
+            _sceneToUnloadName = "AAOH_MainMenu";
+            while (!loadOp.isDone)
+            {
+                yield return null;
+            }
+            yield return null;
+
+            var menuCtrl = Object.FindAnyObjectByType<AAOHMainMenuController>(FindObjectsInactive.Include);
+            Assert.IsNotNull(menuCtrl);
+
+            _sceneToUnloadName = "AAOH_Battle";
+            menuCtrl.OpenMultiplayer();
+            float deadline = Time.realtimeSinceStartup + 10f;
+            while (SceneManager.GetActiveScene().name != "AAOH_Battle" && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+            yield return null;
+            yield return null;
+
+            Assert.AreEqual("AAOH_Battle", SceneManager.GetActiveScene().name);
+            GameObject lobbyBackdrop = GameObject.Find("NetLobbyModalBackdrop");
+            Assert.IsNotNull(lobbyBackdrop, "NetLobbyModalBackdrop should exist and be open after clicking Multiplayer.");
+            Assert.IsTrue(lobbyBackdrop.activeInHierarchy, "Multiplayer from Main Menu must open NetLobbyOverlay immediately.");
+
+            TMP_Text[] modalTexts = lobbyBackdrop.GetComponentsInChildren<TMP_Text>(true);
+            TMP_Text picksSummary = null;
+            for (int i = 0; i < modalTexts.Length; i++)
+            {
+                if (modalTexts[i] != null && modalTexts[i].text != null && modalTexts[i].text.Contains("Your Pick:"))
+                {
+                    picksSummary = modalTexts[i];
+                    break;
+                }
+            }
+            Assert.IsNotNull(picksSummary, "NetLobbyOverlay picks summary TMP_Text should display 'Your Pick:'.");
+            StringAssert.Contains("Holy Trinity", picksSummary.text);
+            StringAssert.Contains("Defensive", picksSummary.text);
+            StringAssert.Contains("Volcanic Ruins", picksSummary.text);
         }
 #endif
     }

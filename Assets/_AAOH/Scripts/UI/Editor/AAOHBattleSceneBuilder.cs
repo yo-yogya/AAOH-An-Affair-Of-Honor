@@ -129,7 +129,7 @@ namespace AAOH.UI.Editor
             mainCam.fieldOfView = 60f;
             mainCam.nearClipPlane = 0.05f;
             mainCam.farClipPlane = 30f;
-            camGo.transform.SetPositionAndRotation(new Vector3(0f, 1.85f, -3.50f), Quaternion.Euler(14f, 0f, 0f));
+            camGo.transform.SetPositionAndRotation(new Vector3(0f, 1.40f, -1.28f), Quaternion.Euler(17.0f, 0f, 0f));
 
             xrOrigin.CameraFloorOffsetObject = cameraOffsetGo;
             xrOrigin.Camera = mainCam;
@@ -176,11 +176,11 @@ namespace AAOH.UI.Editor
 
             var playerAnchor = new GameObject("PlayerAnchor").transform;
             playerAnchor.SetParent(arenaRoot, false);
-            playerAnchor.localPosition = new Vector3(0f, 0.10f, -1.25f);
+            playerAnchor.localPosition = new Vector3(0f, 0.005f, -1.28f);
 
             var opponentAnchor = new GameObject("OpponentAnchor").transform;
             opponentAnchor.SetParent(arenaRoot, false);
-            opponentAnchor.localPosition = new Vector3(0f, 0.05f, 1.65f);
+            opponentAnchor.localPosition = new Vector3(0f, 0.005f, 1.14f);
             opponentAnchor.localRotation = Quaternion.Euler(0f, 180f, 0f);
 
             GameObject arenaPlatform = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
@@ -230,16 +230,16 @@ namespace AAOH.UI.Editor
             SetPrivateField(modeCtrl, "requestedMode", ArenaPlayMode.NonARTabletop);
             SetPrivateField(modeCtrl, "resetPlacementWhenSwitchingToAr", false);
             SetPrivateField(modeCtrl, "autoPlaceInArCameraView", true);
-            SetPrivateField(modeCtrl, "arArenaCenterDistanceMeters", 1.02f);
-            SetPrivateField(modeCtrl, "arCameraHeightOffsetMeters", -0.92f);
-            SetPrivateField(modeCtrl, "arArenaScale", 0.82f);
+            SetPrivateField(modeCtrl, "arArenaCenterDistanceMeters", 1.05f);
+            SetPrivateField(modeCtrl, "arCameraHeightOffsetMeters", -1.14f);
+            SetPrivateField(modeCtrl, "arArenaScale", 0.90f);
             SetPrivateField(modeCtrl, "forceNonArInEditor", true);
             SetPrivateField(modeCtrl, "autoPlaceInTabletopMode", true);
-            SetPrivateField(modeCtrl, "tabletopCameraPosition", new Vector3(0f, 1.48f, -1.25f));
-            SetPrivateField(modeCtrl, "tabletopCameraEuler", new Vector3(15.5f, 0f, 0f));
-            SetPrivateField(modeCtrl, "tabletopDistanceMeters", 1.25f);
-            SetPrivateField(modeCtrl, "tabletopHeightOffsetMeters", -1.48f);
-            SetPrivateField(modeCtrl, "tabletopPortraitFov", 74f);
+            SetPrivateField(modeCtrl, "tabletopCameraPosition", new Vector3(0f, 1.40f, -1.28f));
+            SetPrivateField(modeCtrl, "tabletopCameraEuler", new Vector3(17.0f, 0f, 0f));
+            SetPrivateField(modeCtrl, "tabletopDistanceMeters", 1.28f);
+            SetPrivateField(modeCtrl, "tabletopHeightOffsetMeters", -1.40f);
+            SetPrivateField(modeCtrl, "tabletopPortraitFov", 72f);
             SetPrivateField(modeCtrl, "tabletopLandscapeFov", 66f);
 
             // Default launch uses Normal (Non-AR) Mode cleanly; AR subsystems enable when the player switches to AR Camera.
@@ -290,6 +290,7 @@ namespace AAOH.UI.Editor
                 typeof(BattleSessionController),
                 typeof(BattleHitFxCoordinator),
                 typeof(BattleTurnSequenceDirector),
+                typeof(PlayerImpactFeedbackUI),
                 typeof(ArenaHudBridge));
             var audioMgr = coordGo.GetComponent<AudioManager>();
             var moveAudioDir = coordGo.GetComponent<BattleMoveAudioDirector>();
@@ -297,6 +298,7 @@ namespace AAOH.UI.Editor
             var sessionCtrl = coordGo.GetComponent<BattleSessionController>();
             var hitFxCoord = coordGo.GetComponent<BattleHitFxCoordinator>();
             var turnDirector = coordGo.GetComponent<BattleTurnSequenceDirector>();
+            var playerImpactUi = coordGo.GetComponent<PlayerImpactFeedbackUI>();
             var hudBridge = coordGo.GetComponent<ArenaHudBridge>();
 
             SetPrivateField(audioMgr, "sfxMixerGroup", audioAssets.SfxGroup);
@@ -378,6 +380,10 @@ namespace AAOH.UI.Editor
             SetPrivateField(sessionCtrl, "vfxPoolManager", vfxMgr);
             SetPrivateField(sessionCtrl, "hitFxCoordinator", hitFxCoord);
             SetPrivateField(sessionCtrl, "turnSequenceDirector", turnDirector);
+            SetPrivateField(sessionCtrl, "playerImpactFeedback", playerImpactUi);
+
+            SetPrivateField(playerImpactUi, "hitFxCoordinator", hitFxCoord);
+            SetPrivateField(playerImpactUi, "arenaRoot", arenaRoot);
 
             SetPrivateField(turnDirector, "config", battleLogCfg);
             SetPrivateField(turnDirector, "logPanel", fantasyUiCtx.BattleLogPanel);
@@ -388,7 +394,9 @@ namespace AAOH.UI.Editor
             SetPrivateField(turnDirector, "vfxPoolManager", vfxMgr);
             SetPrivateField(turnDirector, "audioManager", audioMgr);
             SetPrivateField(turnDirector, "moveAudioDirector", moveAudioDir);
+            SetPrivateField(turnDirector, "playerImpactFeedback", playerImpactUi);
             SetPrivateField(turnDirector, "opponentStandIn", opponentHitbox != null ? opponentHitbox.GetComponent<SpriteOpponentStandInSource>() : null);
+            SetPrivateField(battleHud, "playerImpactFeedback", playerImpactUi);
 
             BattleMoveAudioTableSO moveAudioTable = AAOHBattleMoveAudioTableBuilder.PopulateAudioTable();
             SetPrivateField(moveAudioDir, "audioTable", moveAudioTable);
@@ -1699,18 +1707,34 @@ namespace AAOH.UI.Editor
 
         private static void RegisterSceneInBuildSettings(string scenePath)
         {
+            const string mainMenuScenePath = "Assets/_AAOH/Scenes/AAOH_MainMenu.unity";
             var list = new List<EditorBuildSettingsScene>(EditorBuildSettings.scenes);
+            bool foundMenu = false;
+            bool foundTarget = false;
             for (int i = 0; i < list.Count; i++)
             {
-                if (string.Equals(list[i].path, scenePath, StringComparison.OrdinalIgnoreCase))
+                if (string.Equals(list[i].path, mainMenuScenePath, StringComparison.OrdinalIgnoreCase))
                 {
                     list[i].enabled = true;
-                    EditorBuildSettings.scenes = list.ToArray();
-                    return;
+                    foundMenu = true;
+                }
+                else if (string.Equals(list[i].path, scenePath, StringComparison.OrdinalIgnoreCase))
+                {
+                    list[i].enabled = true;
+                    foundTarget = true;
                 }
             }
 
-            list.Insert(0, new EditorBuildSettingsScene(scenePath, true));
+            if (!foundMenu && AssetDatabase.LoadAssetAtPath<SceneAsset>(mainMenuScenePath) != null)
+            {
+                list.Insert(0, new EditorBuildSettingsScene(mainMenuScenePath, true));
+            }
+
+            if (!foundTarget)
+            {
+                list.Add(new EditorBuildSettingsScene(scenePath, true));
+            }
+
             EditorBuildSettings.scenes = list.ToArray();
         }
 

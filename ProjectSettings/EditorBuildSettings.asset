@@ -6,6 +6,9 @@ EditorBuildSettings:
   serializedVersion: 2
   m_Scenes:
   - enabled: 1
+    path: Assets/_AAOH/Scenes/AAOH_MainMenu.unity
+    guid: 09a09f33382b2aa43bd91bbf7cb64bb9
+  - enabled: 1
     path: Assets/_AAOH/Scenes/AAOH_Battle.unity
     guid: b466752d851ac844e83172de698e142f
   m_configObjects:

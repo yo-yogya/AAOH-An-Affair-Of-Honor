@@ -11,8 +11,9 @@ namespace AAOH.AR.Editor
     public sealed class TempOpponentSpritePostprocessor : AssetPostprocessor
     {
         public const string WizardSpriteAssetPath = "Assets/_AAOH/Resources/AAOH/TempOpponentWizard.png";
+        public const string GuildWizardsFolderPrefix = "Assets/_AAOH/Resources/AAOH/Wizards/";
         private const float TargetWorldHeightMeters = 1.75f;
-        private const float SourcePixelHeight = 870f;
+        private const float FallbackSourcePixelHeight = 870f;
 
         private void OnPreprocessTexture()
         {
@@ -45,12 +46,25 @@ namespace AAOH.AR.Editor
                 return false;
             }
 
-            return string.Equals(path.Replace('\\', '/'), WizardSpriteAssetPath, StringComparison.OrdinalIgnoreCase);
+            string normalized = path.Replace('\\', '/');
+            if (string.Equals(normalized, WizardSpriteAssetPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+
+            return normalized.StartsWith(GuildWizardsFolderPrefix, StringComparison.OrdinalIgnoreCase) &&
+                   normalized.EndsWith(".png", StringComparison.OrdinalIgnoreCase);
         }
 
         private static bool ConfigureImporter(TextureImporter importer)
         {
-            float targetPpu = SourcePixelHeight / TargetWorldHeightMeters;
+            float sourceHeight = FallbackSourcePixelHeight;
+            importer.GetSourceTextureWidthAndHeight(out _, out int detectedHeight);
+            if (detectedHeight > 0)
+            {
+                sourceHeight = detectedHeight;
+            }
+            float targetPpu = sourceHeight / TargetWorldHeightMeters;
             bool changed = false;
 
             if (importer.textureType != TextureImporterType.Sprite)

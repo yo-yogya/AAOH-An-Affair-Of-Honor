@@ -88,8 +88,9 @@ namespace AAOH.Tests.Editor
         public void OpponentHitboxCreator_SpawnsStandInAndSavesPrefab()
         {
             OpponentHitboxCreator.CreateOpponentHitboxInScene();
-            GameObject spawned = GameObject.Find("OpponentHitbox_StandIn");
+            GameObject spawned = Selection.activeGameObject;
             Assert.IsNotNull(spawned);
+            Assert.AreEqual("OpponentHitbox_StandIn", spawned.name);
             _createdObjects.Add(spawned);
 
             var spriteSource = spawned.GetComponent<SpriteOpponentStandInSource>();
@@ -110,9 +111,9 @@ namespace AAOH.Tests.Editor
             Assert.AreEqual("TempOpponentWizard", spriteSource.SpriteRenderer.sprite.name);
             Assert.IsTrue(hitbox.IsTargetable);
 
-            // Verify collider bounds closely wrap the 1.75m wizard sprite
+            // Verify collider bounds closely wrap the 1.75m Magma stand-in sprite (702x870 -> ~1.47m x 1.79m)
             Assert.That(box.size.y, Is.InRange(1.75f, 1.85f));
-            Assert.That(box.size.x, Is.InRange(1.10f, 1.30f));
+            Assert.That(box.size.x, Is.InRange(1.10f, 1.55f));
             Assert.That(box.center.y, Is.EqualTo(0.875f).Within(0.05f));
 
             OpponentHitboxCreator.SaveOpponentHitboxPrefab();
@@ -124,8 +125,9 @@ namespace AAOH.Tests.Editor
         public void OpponentHitbox_RaycastZonesContainmentAndRealTimeSwapWork()
         {
             OpponentHitboxCreator.CreateOpponentHitboxInScene();
-            GameObject targetGo = GameObject.Find("OpponentHitbox_StandIn");
+            GameObject targetGo = Selection.activeGameObject;
             Assert.IsNotNull(targetGo);
+            Assert.AreEqual("OpponentHitbox_StandIn", targetGo.name);
             _createdObjects.Add(targetGo);
 
             targetGo.transform.position = new Vector3(0f, 0f, 3f);
@@ -191,6 +193,46 @@ namespace AAOH.Tests.Editor
             OpponentHitReport notifyReport = hitbox.NotifyHit(new Vector3(0f, 1.70f, 3f), Vector3.back);
             Assert.AreEqual(1, hitCount);
             Assert.AreEqual("REALTIME_PERSON_DETECTOR", notifyReport.SourceTag);
+        }
+
+        [Test]
+        public void AllFiveGuildWizards_ImportAtHumanScale_AndSwitchOnGuildTheme()
+        {
+            var expected = new (GuildType guild, string spriteName)[]
+            {
+                (GuildType.Aqua, "Wizard_AQUA"),
+                (GuildType.Magma, "Wizard_MAGMA"),
+                (GuildType.Plasma, "Wizard_PLASMA"),
+                (GuildType.HolyTrinity, "Wizard_HOLY_TRINITY"),
+                (GuildType.Gambit, "Wizard_GAMBIT"),
+            };
+
+            var host = new GameObject(
+                "TestFiveGuildWizards_StandIn",
+                typeof(SpriteOpponentStandInSource),
+                typeof(BoxCollider),
+                typeof(OpponentHitbox));
+            _createdObjects.Add(host);
+
+            var spriteSource = host.GetComponent<SpriteOpponentStandInSource>();
+            Assert.IsNotNull(spriteSource);
+            spriteSource.ClearGuildTheme();
+            spriteSource.EnsureSpriteVisual();
+            Assert.AreEqual("TempOpponentWizard", spriteSource.SpriteRenderer.sprite.name);
+
+            foreach (var entry in expected)
+            {
+                spriteSource.ApplyGuildTheme(entry.guild);
+                Sprite s = spriteSource.SpriteRenderer.sprite;
+                Assert.IsNotNull(s, $"Expected wizard sprite for {entry.guild}.");
+                Assert.AreEqual(entry.spriteName, s.name);
+                Assert.AreEqual(FilterMode.Point, s.texture.filterMode);
+                Assert.That(s.bounds.size.y, Is.EqualTo(1.75f).Within(0.02f));
+                Assert.That(s.bounds.min.y, Is.EqualTo(0f).Within(0.02f));
+            }
+
+            spriteSource.ClearGuildTheme();
+            Assert.AreEqual("TempOpponentWizard", spriteSource.SpriteRenderer.sprite.name);
         }
     }
 }

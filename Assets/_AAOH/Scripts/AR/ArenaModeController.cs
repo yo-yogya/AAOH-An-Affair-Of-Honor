@@ -32,20 +32,20 @@ namespace AAOH.AR
         [Header("AR Camera (First-Person Player Spot POV)")]
         [SerializeField] private bool autoPlaceInArCameraView = true;
         [UnityEngine.Serialization.FormerlySerializedAs("arOpponentDistanceMeters")]
-        [SerializeField] private float arArenaCenterDistanceMeters = 1.02f;
-        [SerializeField] private float arCameraHeightOffsetMeters = -0.92f;
-        [Min(0.2f)] [SerializeField] private float arArenaScale = 0.82f;
+        [SerializeField] private float arArenaCenterDistanceMeters = 1.05f;
+        [SerializeField] private float arCameraHeightOffsetMeters = -1.14f;
+        [Min(0.2f)] [SerializeField] private float arArenaScale = 0.90f;
         [SerializeField] private bool snapArToFirstDetectedPlane = true;
 
         [Header("Non-AR Tabletop Rig")]
         [Tooltip("Optional dedicated camera for Tabletop mode. When null, positions the main/AR camera cleanly.")]
         [SerializeField] private Camera tabletopCamera = null;
-        [SerializeField] private Vector3 tabletopCameraPosition = new Vector3(0f, 1.48f, -1.25f);
-        [SerializeField] private Vector3 tabletopCameraEuler = new Vector3(15.5f, 0f, 0f);
-        [Min(0.25f)] [SerializeField] private float tabletopDistanceMeters = 1.25f;
-        [SerializeField] private float tabletopHeightOffsetMeters = -1.48f;
+        [SerializeField] private Vector3 tabletopCameraPosition = new Vector3(0f, 1.40f, -1.28f);
+        [SerializeField] private Vector3 tabletopCameraEuler = new Vector3(17.0f, 0f, 0f);
+        [Min(0.25f)] [SerializeField] private float tabletopDistanceMeters = 1.28f;
+        [SerializeField] private float tabletopHeightOffsetMeters = -1.40f;
         [Min(0.1f)] [SerializeField] private float tabletopArenaScale = 1.0f;
-        [Range(35f, 85f)] [SerializeField] private float tabletopPortraitFov = 74f;
+        [Range(35f, 85f)] [SerializeField] private float tabletopPortraitFov = 72f;
         [Range(35f, 85f)] [SerializeField] private float tabletopLandscapeFov = 66f;
 
         private float _lastAppliedTabletopAspect = -1f;
@@ -518,7 +518,7 @@ namespace AAOH.AR
                         {
                             Vector3 candidatePos = new Vector3(targetRoot.position.x, planeHit.y, targetRoot.position.z);
                             Transform oppAnchor = targetRoot.Find("OpponentAnchor");
-                            Vector3 oppLocal = oppAnchor != null ? oppAnchor.localPosition : new Vector3(0f, 0.05f, 1.65f);
+                            Vector3 oppLocal = oppAnchor != null ? oppAnchor.localPosition : new Vector3(0f, 0.005f, 1.14f);
                             Vector3 scaledOppOffset = Vector3.Scale(oppLocal, targetRoot.localScale);
                             Vector3 candidateOppPos = candidatePos + (targetRoot.rotation * scaledOppOffset);
                             Vector3 vp = activeCam.WorldToViewportPoint(candidateOppPos);
@@ -545,8 +545,8 @@ namespace AAOH.AR
 
             Transform oppAnchor = targetRoot.Find("OpponentAnchor");
             Transform playerAnchor = targetRoot.Find("PlayerAnchor");
-            float localPlayerZ = playerAnchor != null ? playerAnchor.localPosition.z : -1.25f;
-            float localOppZ = oppAnchor != null ? oppAnchor.localPosition.z : 1.65f;
+            float localPlayerZ = playerAnchor != null ? playerAnchor.localPosition.z : -1.28f;
+            float localOppZ = oppAnchor != null ? oppAnchor.localPosition.z : 1.14f;
             float oppHorizDist = Mathf.Max(1.5f, (localOppZ - localPlayerZ) * arArenaScale);
 
             Vector3 playerSpotPos;
@@ -703,7 +703,7 @@ namespace AAOH.AR
             else
             {
                 Transform playerAnchor = targetRoot.Find("PlayerAnchor");
-                Vector3 localPlayer = playerAnchor != null ? playerAnchor.localPosition : new Vector3(0f, 0f, -1.25f);
+                Vector3 localPlayer = playerAnchor != null ? playerAnchor.localPosition : new Vector3(0f, 0f, -1.28f);
                 Vector3 horizOffset = new Vector3(localPlayer.x * tabletopArenaScale, 0f, localPlayer.z * tabletopArenaScale);
                 targetRoot.SetPositionAndRotation(playerSpotPos - (spawnRot * horizOffset), spawnRot);
                 targetRoot.gameObject.SetActive(true);

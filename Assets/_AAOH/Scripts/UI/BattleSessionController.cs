@@ -21,6 +21,7 @@ namespace AAOH.UI
         [SerializeField] private VFXPoolManager vfxPoolManager = null;
         [SerializeField] private BattleHitFxCoordinator hitFxCoordinator = null;
         [SerializeField] private BattleTurnSequenceDirector turnSequenceDirector = null;
+        [SerializeField] private PlayerImpactFeedbackUI playerImpactFeedback = null;
 
         [Header("AI Settings")]
         [Min(0.1f)] [SerializeField] private float defaultAiThinkDelay = 0.85f;
@@ -48,6 +49,11 @@ namespace AAOH.UI
             if (turnSequenceDirector == null)
             {
                 TryGetComponent(out turnSequenceDirector);
+            }
+
+            if (playerImpactFeedback == null)
+            {
+                TryGetComponent(out playerImpactFeedback);
             }
 
             if (battleHud != null)
@@ -101,6 +107,10 @@ namespace AAOH.UI
             {
                 hitFxCoordinator.AbortAndCleanup();
                 hitFxCoordinator.UnbindCombatManager();
+            }
+            if (playerImpactFeedback != null)
+            {
+                playerImpactFeedback.ClearImmediate();
             }
             if (audioManager != null) audioManager.UnbindCombatManager();
             if (vfxPoolManager != null) vfxPoolManager.UnbindCombatManager();
@@ -156,6 +166,10 @@ namespace AAOH.UI
             {
                 hitFxCoordinator.AbortAndCleanup();
             }
+            if (playerImpactFeedback != null)
+            {
+                playerImpactFeedback.ClearImmediate();
+            }
             _waitingForAiMove = false;
             if (setupUI != null)
             {
@@ -182,6 +196,10 @@ namespace AAOH.UI
             if (hitFxCoordinator != null)
             {
                 hitFxCoordinator.AbortAndCleanup();
+            }
+            if (playerImpactFeedback != null)
+            {
+                playerImpactFeedback.ClearImmediate();
             }
             _haltedAfterOnlineMatch = false;
             _lastMatchSetup = setup;
@@ -290,6 +308,30 @@ namespace AAOH.UI
             }
 
             ShowSetupScreen();
+        }
+
+        public void ReturnToMainMenu(string mainMenuSceneName = "AAOH_MainMenu")
+        {
+            if (MatchAuthority != null)
+            {
+                MatchAuthority.LeaveMatch();
+                MatchAuthority = null;
+            }
+
+            if (turnSequenceDirector != null)
+            {
+                turnSequenceDirector.AbortAndCleanup(snapToLiveState: false, invokePendingContinuation: false);
+            }
+            if (hitFxCoordinator != null)
+            {
+                hitFxCoordinator.AbortAndCleanup();
+            }
+            if (playerImpactFeedback != null)
+            {
+                playerImpactFeedback.ClearImmediate();
+            }
+            _waitingForAiMove = false;
+            UnityEngine.SceneManagement.SceneManager.LoadScene(mainMenuSceneName, UnityEngine.SceneManagement.LoadSceneMode.Single);
         }
 
         private void HandleTurnChanged(TurnChangedEvent evt)

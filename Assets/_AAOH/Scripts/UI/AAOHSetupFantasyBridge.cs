@@ -28,6 +28,7 @@ namespace AAOH.UI
         [SerializeField] private Button toggleInspectorButton = null;
         [SerializeField] private Button closeInspectorButton = null;
         [SerializeField] private Button modalStartBattleButton = null;
+        [SerializeField] private Button modalMainMenuButton = null;
         [SerializeField] private Button backdropCloseButton = null;
         [SerializeField] private bool startInspectorExpanded = false;
 
@@ -93,6 +94,10 @@ namespace AAOH.UI
         private void Awake()
         {
             SetInspectorExpanded(startInspectorExpanded);
+            if (centerSpellCardRoot != null)
+            {
+                centerSpellCardRoot.SetActive(false);
+            }
         }
 
         private void Start()
@@ -103,6 +108,10 @@ namespace AAOH.UI
         private void OnEnable()
         {
             BindListeners();
+            if (centerSpellCardRoot != null)
+            {
+                centerSpellCardRoot.SetActive(false);
+            }
             RefreshAllFromSetup(selectDefaultSpell: _selectedPreviewSpell == null);
         }
 
@@ -202,7 +211,13 @@ namespace AAOH.UI
                 if (quickGuildTraitText != null)
                 {
                     string pathName = playerPath != null ? playerPath.DisplayName : "Balanced";
-                    quickGuildTraitText.text = $"{pathName} • {playerGuild.PassiveTraitName}";
+                    int synergyPct = PreBattleSetupUI.EvaluateGuildTerrainSynergyPercent(playerGuild, terrain);
+                    string synergyTag = synergyPct > 0
+                        ? $"  •  <color=#3EEB8A><b>ARENA +{synergyPct}%</b></color>"
+                        : synergyPct < 0
+                            ? $"  •  <color=#FF6259><b>ARENA {synergyPct}%</b></color>"
+                            : string.Empty;
+                    quickGuildTraitText.text = $"{pathName} • {playerGuild.PassiveTraitName}{synergyTag}";
                 }
             }
 
@@ -226,9 +241,11 @@ namespace AAOH.UI
 
             if (inspectorSubheaderText != null && playerPath != null)
             {
-                inspectorSubheaderText.text = playerGuild != null
+                string baseDesc = playerGuild != null
                     ? $"{playerGuild.PassiveTraitName}: {playerGuild.PassiveTraitDescription}"
                     : playerPath.Description;
+                string terrainLabel = terrain != null ? terrain.DisplayName : "Neutral Arena";
+                inspectorSubheaderText.text = $"{baseDesc}\n{terrainLabel}: {PreBattleSetupUI.FormatSynergyRichBadge(playerGuild, terrain, "ARENA")}";
             }
 
             if (inspectorHpFill != null) inspectorHpFill.fillAmount = 1f;
@@ -258,7 +275,13 @@ namespace AAOH.UI
                 if (modalOpponentNameText != null)
                 {
                     string oppPathName = oppPath != null ? oppPath.DisplayName : "Balanced";
-                    modalOpponentNameText.text = $"{oppGuild.GuildName} ({oppPathName})";
+                    int oppSynergyPct = PreBattleSetupUI.EvaluateGuildTerrainSynergyPercent(oppGuild, terrain);
+                    string oppTag = oppSynergyPct > 0
+                        ? $" <color=#3EEB8A><b>[+{oppSynergyPct}%]</b></color>"
+                        : oppSynergyPct < 0
+                            ? $" <color=#FF6259><b>[{oppSynergyPct}%]</b></color>"
+                            : string.Empty;
+                    modalOpponentNameText.text = $"{oppGuild.GuildName} ({oppPathName}){oppTag}";
                 }
             }
 
@@ -311,16 +334,20 @@ namespace AAOH.UI
                         label.text = AAOHCombatantStatPreview.GetElementShortCode(el);
                     }
                 }
-                else if (i == elemCount && terrain != null && guild != null && terrain.IsGuildBoosted(guild.GuildType))
+                else if (i == elemCount && terrain != null && guild != null && PreBattleSetupUI.EvaluateGuildTerrainSynergyPercent(guild, terrain) != 0)
                 {
+                    int pct = PreBattleSetupUI.EvaluateGuildTerrainSynergyPercent(guild, terrain);
+                    bool boosted = pct > 0;
                     if (ring != null)
                     {
                         ring.gameObject.SetActive(true);
-                        ring.color = new Color(0.22f, 0.92f, 0.56f, 1f);
+                        ring.color = boosted
+                            ? new Color(0.22f, 0.92f, 0.56f, 1f)
+                            : new Color(0.95f, 0.34f, 0.30f, 1f);
                     }
                     if (label != null)
                     {
-                        label.text = "+20";
+                        label.text = boosted ? $"+{pct}" : pct.ToString();
                     }
                 }
                 else if (ring != null)
@@ -433,6 +460,7 @@ namespace AAOH.UI
             if (quickNextGuildButton != null) quickNextGuildButton.onClick.AddListener(HandleQuickNextGuild);
             if (quickStartBattleButton != null) quickStartBattleButton.onClick.AddListener(HandleStartBattleClicked);
             if (modalStartBattleButton != null) modalStartBattleButton.onClick.AddListener(HandleStartBattleClicked);
+            if (modalMainMenuButton != null) modalMainMenuButton.onClick.AddListener(HandleReturnToMainMenuClicked);
             if (dismissSpellCardButton != null) dismissSpellCardButton.onClick.AddListener(HandleDismissSpellCard);
 
             SyncPreviewSlotStateAndListeners();
@@ -471,6 +499,7 @@ namespace AAOH.UI
             if (quickNextGuildButton != null) quickNextGuildButton.onClick.RemoveListener(HandleQuickNextGuild);
             if (quickStartBattleButton != null) quickStartBattleButton.onClick.RemoveListener(HandleStartBattleClicked);
             if (modalStartBattleButton != null) modalStartBattleButton.onClick.RemoveListener(HandleStartBattleClicked);
+            if (modalMainMenuButton != null) modalMainMenuButton.onClick.RemoveListener(HandleReturnToMainMenuClicked);
             if (dismissSpellCardButton != null) dismissSpellCardButton.onClick.RemoveListener(HandleDismissSpellCard);
 
             UnbindPreviewSlotListeners();
@@ -587,6 +616,20 @@ namespace AAOH.UI
             if (setupUI != null)
             {
                 setupUI.ConfirmAndStartBattle();
+            }
+        }
+
+        private void HandleReturnToMainMenuClicked()
+        {
+            SetInspectorExpanded(false);
+            var session = FindAnyObjectByType<BattleSessionController>(FindObjectsInactive.Include);
+            if (session != null)
+            {
+                session.ReturnToMainMenu();
+            }
+            else
+            {
+                UnityEngine.SceneManagement.SceneManager.LoadScene("AAOH_MainMenu", UnityEngine.SceneManagement.LoadSceneMode.Single);
             }
         }
 

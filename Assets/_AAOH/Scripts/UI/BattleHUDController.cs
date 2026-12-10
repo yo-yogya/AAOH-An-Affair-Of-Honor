@@ -51,6 +51,7 @@ namespace AAOH.UI
         [SerializeField] private SmoothHpBar opponentSmoothHpBar = null;
         [SerializeField] private FloatingCombatTextPool floatingTextPool = null;
         [SerializeField] private BattleResultModalUI resultModal = null;
+        [SerializeField] private PlayerImpactFeedbackUI playerImpactFeedback = null;
 
         [Header("Popup Colors")]
         [SerializeField] private Color damagePopupColor = new Color(1f, 0.36f, 0.28f, 1f);
@@ -628,6 +629,26 @@ namespace AAOH.UI
             }
 
             SpawnDamagePopupImmediate(evt.Defender, evt.DamageAmount, evt.ShieldAbsorbed, evt.IsCritical);
+
+            if (evt.Defender == CombatantId.Player &&
+                !evt.IsSelfDamage &&
+                (evt.DamageAmount > 0 || evt.ShieldAbsorbed > 0))
+            {
+                PlayerImpactFeedbackUI impactUi = ResolvePlayerImpactFeedback();
+                if (impactUi != null)
+                {
+                    impactUi.PlayPlayerImpact(evt.SourceSpell, evt.DamageAmount, evt.ShieldAbsorbed, evt.IsCritical);
+                }
+            }
+        }
+
+        private PlayerImpactFeedbackUI ResolvePlayerImpactFeedback()
+        {
+            if (playerImpactFeedback == null)
+            {
+                playerImpactFeedback = FindAnyObjectByType<PlayerImpactFeedbackUI>();
+            }
+            return playerImpactFeedback;
         }
 
         private void HandleHealApplied(HealAppliedEvent evt)

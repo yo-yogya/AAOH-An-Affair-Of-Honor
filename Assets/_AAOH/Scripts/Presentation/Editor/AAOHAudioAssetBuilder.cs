@@ -561,12 +561,12 @@ namespace AAOH.Presentation.Editor
             var importer = AssetImporter.GetAtPath(assetPath) as AudioImporter;
             if (importer != null)
             {
-                importer.forceToMono = true;
+                importer.forceToMono = !isLooping;
                 importer.loadInBackground = isLooping;
                 AudioImporterSampleSettings def = importer.defaultSampleSettings;
                 def.loadType = isLooping ? AudioClipLoadType.CompressedInMemory : AudioClipLoadType.DecompressOnLoad;
                 def.compressionFormat = AudioCompressionFormat.Vorbis;
-                def.quality = 0.45f;
+                def.quality = 0.68f;
                 importer.defaultSampleSettings = def;
                 importer.SaveAndReimport();
             }

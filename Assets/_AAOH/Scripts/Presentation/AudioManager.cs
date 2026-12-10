@@ -46,11 +46,14 @@ namespace AAOH.Presentation
         private int _nextPoolIndex;
         private bool _isSfxMuted;
         private bool _isAmbientMuted;
+        private bool _subscribedPrefs;
 
         public int PooledSourceCount => _sfxSources.Count;
         public bool IsBound => _combatManager != null;
-        public bool IsSfxMuted => _isSfxMuted;
-        public float SfxVolume => sfxVolume;
+        public bool IsSfxMuted => _isSfxMuted || AAOHPlayerPreferences.SfxMuted;
+        public float SfxVolume => sfxVolume * AAOHPlayerPreferences.SfxVolume;
+        public float EffectiveMusicVolume => (_isAmbientMuted || AAOHPlayerPreferences.MusicMuted) ? 0f : musicVolume * AAOHPlayerPreferences.MusicVolume;
+        public float EffectiveAmbientVolume => (_isAmbientMuted || AAOHPlayerPreferences.AmbientMuted) ? 0f : ambientVolume * AAOHPlayerPreferences.AmbientVolume;
         public System.Func<SpellSO, bool> ShouldSuppressLegacySpellSfx { get; set; }
         public bool SuppressNonMoveSfxForCoveredTurn { get; set; }
         public AudioMixerGroup SfxMixerGroup => sfxMixerGroup;
@@ -64,12 +67,40 @@ namespace AAOH.Presentation
 
         public void Initialize()
         {
+            if (!_subscribedPrefs)
+            {
+                AAOHPlayerPreferences.OnPreferencesChanged += HandlePreferencesChanged;
+                _subscribedPrefs = true;
+            }
             EnsureAudioChannels();
         }
 
         private void OnDestroy()
         {
+            if (_subscribedPrefs)
+            {
+                AAOHPlayerPreferences.OnPreferencesChanged -= HandlePreferencesChanged;
+                _subscribedPrefs = false;
+            }
             UnbindCombatManager();
+        }
+
+        private void HandlePreferencesChanged()
+        {
+            ApplyChannelVolumes();
+        }
+
+        private void ApplyChannelVolumes()
+        {
+            if (_ambientSource != null)
+            {
+                _ambientSource.volume = EffectiveAmbientVolume;
+            }
+
+            if (_musicSource != null)
+            {
+                _musicSource.volume = EffectiveMusicVolume;
+            }
         }
 
         public void BindCombatManager(CombatManager combatManager)
@@ -113,7 +144,7 @@ namespace AAOH.Presentation
 
         public void PlayOneShot(AudioClip clip, float volumeScale = 1f, float pitch = 1f)
         {
-            if (clip == null || _isSfxMuted)
+            if (clip == null || IsSfxMuted)
             {
                 return;
             }
@@ -126,7 +157,7 @@ namespace AAOH.Presentation
             }
 
             source.pitch = Mathf.Clamp(pitch, 0.5f, 1.5f);
-            source.volume = sfxVolume * Mathf.Clamp01(volumeScale);
+            source.volume = SfxVolume * Mathf.Clamp01(volumeScale);
             source.PlayOneShot(clip);
         }
 
@@ -147,11 +178,12 @@ namespace AAOH.Presentation
 
             if (_ambientSource.clip == ambientClip && _ambientSource.isPlaying)
             {
+                _ambientSource.volume = EffectiveAmbientVolume;
                 return;
             }
 
             _ambientSource.clip = ambientClip;
-            _ambientSource.volume = _isAmbientMuted ? 0f : ambientVolume;
+            _ambientSource.volume = EffectiveAmbientVolume;
             _ambientSource.Play();
         }
 
@@ -163,15 +195,7 @@ namespace AAOH.Presentation
         public void SetAmbientMuted(bool muted)
         {
             _isAmbientMuted = muted;
-            if (_ambientSource != null)
-            {
-                _ambientSource.volume = muted ? 0f : ambientVolume;
-            }
-
-            if (_musicSource != null)
-            {
-                _musicSource.volume = muted ? 0f : musicVolume;
-            }
+            ApplyChannelVolumes();
         }
 
         private void EnsureAudioChannels()
@@ -204,7 +228,7 @@ namespace AAOH.Presentation
                 _ambientSource.loop = true;
                 _ambientSource.spatialBlend = 0f;
             }
-            _ambientSource.volume = _isAmbientMuted ? 0f : ambientVolume;
+            _ambientSource.volume = EffectiveAmbientVolume;
             _ambientSource.outputAudioMixerGroup = ambientMixerGroup;
 
             if (_musicSource == null)
@@ -214,7 +238,7 @@ namespace AAOH.Presentation
                 _musicSource.loop = true;
                 _musicSource.spatialBlend = 0f;
             }
-            _musicSource.volume = _isAmbientMuted ? 0f : musicVolume;
+            _musicSource.volume = EffectiveMusicVolume;
             _musicSource.outputAudioMixerGroup = musicMixerGroup;
         }
 
@@ -242,7 +266,7 @@ namespace AAOH.Presentation
             if (_musicSource != null && combatMusicClip != null && !_musicSource.isPlaying)
             {
                 _musicSource.clip = combatMusicClip;
-                _musicSource.volume = _isAmbientMuted ? 0f : musicVolume;
+                _musicSource.volume = EffectiveMusicVolume;
                 _musicSource.Play();
             }
 

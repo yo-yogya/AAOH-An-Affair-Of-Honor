@@ -27,6 +27,7 @@ namespace AAOH.AR.Editor
         {
             EnsurePrefabsFolder();
             GameObject tempRoot = BuildOpponentHitboxObject();
+            tempRoot.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
 
             try
             {
