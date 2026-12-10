@@ -322,6 +322,7 @@ namespace AAOH.UI
             {
                 arenaVisualController.ApplyTerrain(preview.Terrain);
                 arenaVisualController.ApplyPathOffsets(preview.PlayerPath, preview.OpponentPath);
+                arenaVisualController.ApplyOpponentGuild(preview.OpponentGuild);
             }
         }
 

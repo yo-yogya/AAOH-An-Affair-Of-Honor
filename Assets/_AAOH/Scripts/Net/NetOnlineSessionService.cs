@@ -111,7 +111,7 @@ namespace AAOH.Net
             private bool _closingLocally;
             private bool _disposed;
 
-            public string Code => _session != null ? (_session.Code ?? string.Empty) : string.Empty;
+            public string Code => _session != null ? NormalizeJoinCode(_session.Code) : string.Empty;
             public bool IsHost => _isHost;
 
             public event Action<string> SessionEndedExternally;
@@ -217,7 +217,40 @@ namespace AAOH.Net
 
         public static string NormalizeJoinCode(string rawCode)
         {
-            return string.IsNullOrWhiteSpace(rawCode) ? string.Empty : rawCode.Trim().ToUpperInvariant();
+            return string.IsNullOrWhiteSpace(rawCode) ? string.Empty : ToUpperInvariantFixedLength(rawCode.Trim());
+        }
+
+        public static bool AreJoinCodesEqual(string a, string b)
+        {
+            string normA = NormalizeJoinCode(a);
+            string normB = NormalizeJoinCode(b);
+            return !string.IsNullOrEmpty(normA) && string.Equals(normA, normB, StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static string ToUpperInvariantFixedLength(string value)
+        {
+            if (string.IsNullOrEmpty(value))
+            {
+                return string.Empty;
+            }
+
+            char[] chars = null;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char ch = value[i];
+                char upper = char.ToUpperInvariant(ch);
+                if (upper != ch && chars == null)
+                {
+                    chars = value.ToCharArray();
+                }
+
+                if (chars != null)
+                {
+                    chars[i] = upper;
+                }
+            }
+
+            return chars != null ? new string(chars) : value;
         }
 
         public static string FormatErrorMessage(Exception ex)

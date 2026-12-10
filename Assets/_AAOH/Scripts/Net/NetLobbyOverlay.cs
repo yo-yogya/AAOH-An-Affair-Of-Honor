@@ -104,6 +104,12 @@ namespace AAOH.Net
                 _authority.OnOnlineBusyChanged -= RefreshActionButtonsInteractable;
             }
             if (_setupUI != null) _setupUI.OnSetupSelectionChanged -= RefreshPicksSummary;
+            if (_joinCodeInput != null)
+            {
+                _joinCodeInput.onValidateInput -= ValidateUpperCaseInputChar;
+                _joinCodeInput.onValueChanged.RemoveListener(HandleJoinCodeValueChanged);
+                _joinCodeInput.onSubmit.RemoveListener(HandleJoinCodeSubmit);
+            }
 
             if (_whiteSprite != null)
             {
@@ -223,8 +229,77 @@ namespace AAOH.Net
         {
             HideNotice();
             RefreshPicksSummary();
-            string code = _joinCodeInput != null ? _joinCodeInput.text : string.Empty;
+            string code = NormalizeJoinCodeInputField();
             _authority?.StartJoinOnline(code);
+        }
+
+        private string NormalizeJoinCodeInputField()
+        {
+            if (_joinCodeInput == null)
+            {
+                return string.Empty;
+            }
+
+            string normalized = UnityOnlineSessionService.NormalizeJoinCode(_joinCodeInput.text);
+            if (!string.Equals(_joinCodeInput.text, normalized, System.StringComparison.Ordinal))
+            {
+                _joinCodeInput.SetTextWithoutNotify(normalized);
+                _joinCodeInput.ForceLabelUpdate();
+            }
+            return normalized;
+        }
+
+        private static char ValidateUpperCaseInputChar(string text, int charIndex, char addedChar)
+        {
+            return char.ToUpperInvariant(addedChar);
+        }
+
+        private void HandleJoinCodeValueChanged(string value)
+        {
+            if (_joinCodeInput == null || string.IsNullOrEmpty(value))
+            {
+                return;
+            }
+
+            bool hasLower = false;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char ch = value[i];
+                if (char.ToUpperInvariant(ch) != ch)
+                {
+                    hasLower = true;
+                    break;
+                }
+            }
+
+            if (!hasLower)
+            {
+                return;
+            }
+
+            int stringPos = _joinCodeInput.stringPosition;
+            int stringAnchor = _joinCodeInput.selectionStringAnchorPosition;
+            int stringFocus = _joinCodeInput.selectionStringFocusPosition;
+
+            string upper = UnityOnlineSessionService.ToUpperInvariantFixedLength(value);
+            _joinCodeInput.SetTextWithoutNotify(upper);
+
+            int max = upper.Length;
+            if (stringAnchor != stringFocus)
+            {
+                _joinCodeInput.selectionStringAnchorPosition = Mathf.Clamp(stringAnchor, 0, max);
+                _joinCodeInput.selectionStringFocusPosition = Mathf.Clamp(stringFocus, 0, max);
+            }
+            else
+            {
+                _joinCodeInput.stringPosition = Mathf.Clamp(stringPos, 0, max);
+            }
+            _joinCodeInput.ForceLabelUpdate();
+        }
+
+        private void HandleJoinCodeSubmit(string _)
+        {
+            NormalizeJoinCodeInputField();
         }
 
         private void OnCopyJoinCodeClicked()
@@ -401,6 +476,9 @@ namespace AAOH.Net
             GameObject onlineJoinRow = CreateHorizontalRow("JoinOnlineRow", cardRt, 54f, 10f);
             _joinCodeInput = CreateInput("JoinCodeInput", onlineJoinRow.transform, "Enter Join Code", 52f);
             _joinCodeInput.characterLimit = 16;
+            _joinCodeInput.onValidateInput += ValidateUpperCaseInputChar;
+            _joinCodeInput.onValueChanged.AddListener(HandleJoinCodeValueChanged);
+            _joinCodeInput.onSubmit.AddListener(HandleJoinCodeSubmit);
             _joinCodeInput.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.4f;
             _joinCodeInput.gameObject.GetComponent<LayoutElement>().preferredHeight = 52f;
 

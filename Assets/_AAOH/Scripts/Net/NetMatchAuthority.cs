@@ -66,6 +66,7 @@ namespace AAOH.Net
         public bool LocalRematchRequested => _localRematchRequested;
         public bool RemoteRematchRequested => _remoteRematchRequested;
         public bool IsOnlineOperationInFlight { get; private set; }
+        public GuildType? SyncedOpponentGuild { get; private set; }
         public string CurrentJoinCode => _connection != null ? _connection.CurrentJoinCode : string.Empty;
         public string LastErrorMessage { get; private set; } = string.Empty;
 
@@ -642,6 +643,8 @@ namespace AAOH.Net
                 ProtocolVersion = NetMsgNames.ProtocolVersion,
                 AppVersion = NetMsgNames.ToFixed(Application.version),
                 GuildId = NetMsgNames.ToFixed(_guestGuild != null ? _guestGuild.GuildId : string.Empty),
+                GuildType = _guestGuild != null ? _guestGuild.GuildType : default,
+                HasGuild = _guestGuild != null,
                 PathType = _guestPath != null ? _guestPath.PathType : CombatPathType.Balanced
             };
             _connection?.SendHello(in hello);
@@ -672,16 +675,18 @@ namespace AAOH.Net
                 return;
             }
 
-            GuildSO gGuild = ResolveGuild(_setupUI != null ? _setupUI.Guilds : null, msg.GuildId.ToString());
+            GuildSO gGuild = ResolveGuild(_setupUI != null ? _setupUI.Guilds : null, msg.GuildId.ToString(), msg.GuildType, msg.HasGuild);
             CombatPathSO gPath = _setupUI != null ? _setupUI.GetPath(msg.PathType) : null;
             if (gGuild == null || gPath == null || _hostGuild == null || _hostPath == null)
             {
+                ApplySyncedOpponentGuild(msg.HasGuild ? (GuildType?)msg.GuildType : null);
                 AbortAndCleanupSession("Invalid guest guild or path selection.", sendAbortToPeer: true, showNotice: true);
                 return;
             }
 
             _guestGuild = gGuild;
             _guestPath = gPath;
+            ApplySyncedOpponentGuild(gGuild.GuildType);
 
             int seed = GenerateSeed();
             bool hostFirst = (seed & 1) == 0;
@@ -697,8 +702,10 @@ namespace AAOH.Net
                 Seed = seed,
                 TerrainId = NetMsgNames.ToFixed(_activeTerrain != null ? _activeTerrain.TerrainId : string.Empty),
                 HostGuildId = NetMsgNames.ToFixed(_hostGuild.GuildId),
+                HostGuildType = _hostGuild.GuildType,
                 HostPathType = _hostPath.PathType,
                 GuestGuildId = NetMsgNames.ToFixed(_guestGuild.GuildId),
+                GuestGuildType = _guestGuild.GuildType,
                 GuestPathType = _guestPath.PathType,
                 HostFirst = hostFirst
             };
@@ -730,9 +737,9 @@ namespace AAOH.Net
                 return;
             }
 
-            GuildSO hostG = ResolveGuild(_setupUI.Guilds, msg.HostGuildId.ToString());
+            GuildSO hostG = ResolveGuild(_setupUI.Guilds, msg.HostGuildId.ToString(), msg.HostGuildType, allowTypeFallback: true);
             CombatPathSO hostP = _setupUI.GetPath(msg.HostPathType);
-            GuildSO guestG = ResolveGuild(_setupUI.Guilds, msg.GuestGuildId.ToString());
+            GuildSO guestG = ResolveGuild(_setupUI.Guilds, msg.GuestGuildId.ToString(), msg.GuestGuildType, allowTypeFallback: true);
             CombatPathSO guestP = _setupUI.GetPath(msg.GuestPathType);
             TerrainSO terrain = ResolveTerrain(_setupUI.Terrains, msg.TerrainId.ToString());
 
@@ -754,6 +761,8 @@ namespace AAOH.Net
             GuildSO theirGuild = _isHost ? guestG : hostG;
             CombatPathSO theirPath = _isHost ? guestP : hostP;
             bool iGoFirst = _isHost ? msg.HostFirst : !msg.HostFirst;
+
+            ApplySyncedOpponentGuild(theirGuild.GuildType);
 
             _rng = new CountingRandom(msg.Seed);
             var setup = new MatchSetup(
@@ -971,6 +980,8 @@ namespace AAOH.Net
             _heldGuestCastReq = null;
             _localRematchRequested = false;
             _remoteRematchRequested = false;
+            SyncedOpponentGuild = null;
+            GuildColorThemes.ClearCurrentOpponentGuild();
             _incomingCmdQueue.Clear();
             _hostChecksums.Clear();
             _guestReadyChecksums.Clear();
@@ -1032,18 +1043,45 @@ namespace AAOH.Net
             return null;
         }
 
-        private static GuildSO ResolveGuild(IReadOnlyList<GuildSO> guilds, string guildId)
+        private void ApplySyncedOpponentGuild(GuildType? opponentGuild)
         {
-            if (guilds == null || string.IsNullOrWhiteSpace(guildId)) return null;
-            string target = guildId.Trim();
-            for (int i = 0; i < guilds.Count; i++)
+            SyncedOpponentGuild = opponentGuild;
+            GuildColorThemes.SetCurrentOpponentGuild(opponentGuild);
+        }
+
+        private static GuildSO ResolveGuild(
+            IReadOnlyList<GuildSO> guilds,
+            string guildId,
+            GuildType guildType = default,
+            bool allowTypeFallback = false)
+        {
+            if (guilds == null) return null;
+
+            if (!string.IsNullOrWhiteSpace(guildId))
             {
-                GuildSO g = guilds[i];
-                if (g != null && string.Equals(g.GuildId, target, StringComparison.OrdinalIgnoreCase))
+                string target = guildId.Trim();
+                for (int i = 0; i < guilds.Count; i++)
                 {
-                    return g;
+                    GuildSO g = guilds[i];
+                    if (g != null && string.Equals(g.GuildId, target, StringComparison.OrdinalIgnoreCase))
+                    {
+                        return g;
+                    }
                 }
             }
+
+            if (allowTypeFallback)
+            {
+                for (int i = 0; i < guilds.Count; i++)
+                {
+                    GuildSO g = guilds[i];
+                    if (g != null && g.GuildType == guildType)
+                    {
+                        return g;
+                    }
+                }
+            }
+
             return null;
         }
 

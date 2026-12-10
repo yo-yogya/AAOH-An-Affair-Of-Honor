@@ -366,7 +366,7 @@ namespace AAOH.Net
 
         private void SetJoinCode(string code)
         {
-            string normalized = code ?? string.Empty;
+            string normalized = UnityOnlineSessionService.NormalizeJoinCode(code);
             if (CurrentJoinCode == normalized) return;
             CurrentJoinCode = normalized;
             OnJoinCodeChanged?.Invoke(CurrentJoinCode);

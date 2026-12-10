@@ -12,7 +12,7 @@ namespace AAOH.Net
 
     public static class NetMsgNames
     {
-        public const ushort ProtocolVersion = 2;
+        public const ushort ProtocolVersion = 3;
 
         public const string Hello = "AAOH/HELLO";
         public const string Start = "AAOH/START";
@@ -44,6 +44,8 @@ namespace AAOH.Net
         public ushort ProtocolVersion;
         public FixedString64Bytes AppVersion;
         public FixedString64Bytes GuildId;
+        public GuildType GuildType;
+        public bool HasGuild;
         public CombatPathType PathType;
 
         public void NetworkSerialize<T>(BufferSerializer<T> serializer) where T : IReaderWriter
@@ -51,6 +53,8 @@ namespace AAOH.Net
             serializer.SerializeValue(ref ProtocolVersion);
             serializer.SerializeValue(ref AppVersion);
             serializer.SerializeValue(ref GuildId);
+            serializer.SerializeValue(ref GuildType);
+            serializer.SerializeValue(ref HasGuild);
             serializer.SerializeValue(ref PathType);
         }
     }
@@ -61,8 +65,10 @@ namespace AAOH.Net
         public int Seed;
         public FixedString64Bytes TerrainId;
         public FixedString64Bytes HostGuildId;
+        public GuildType HostGuildType;
         public CombatPathType HostPathType;
         public FixedString64Bytes GuestGuildId;
+        public GuildType GuestGuildType;
         public CombatPathType GuestPathType;
         public bool HostFirst;
 
@@ -72,8 +78,10 @@ namespace AAOH.Net
             serializer.SerializeValue(ref Seed);
             serializer.SerializeValue(ref TerrainId);
             serializer.SerializeValue(ref HostGuildId);
+            serializer.SerializeValue(ref HostGuildType);
             serializer.SerializeValue(ref HostPathType);
             serializer.SerializeValue(ref GuestGuildId);
+            serializer.SerializeValue(ref GuestGuildType);
             serializer.SerializeValue(ref GuestPathType);
             serializer.SerializeValue(ref HostFirst);
         }

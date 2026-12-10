@@ -162,6 +162,7 @@ namespace AAOH.UI
             _opponentGuildIndex = WrapIndex(_opponentGuildIndex + 1, guilds.Count);
             _selectedOpponentPath = (CombatPathType)(((int)_selectedOpponentPath + 1) % 3);
             RefreshOpponentDisplay();
+            OnSetupSelectionChanged?.Invoke();
         }
 
         public void TogglePacingMode()

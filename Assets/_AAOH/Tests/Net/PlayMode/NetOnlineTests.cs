@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using AAOH.AR;
+using AAOH.AR.Targeting;
 using AAOH.Core;
 using AAOH.Data;
 using AAOH.Net;
@@ -68,7 +70,7 @@ namespace AAOH.Tests.Net.PlayMode
                 bool returnRealHandle = true)
             {
                 _port = port;
-                _code = code;
+                _code = UnityOnlineSessionService.NormalizeJoinCode(code);
                 _hostGate = hostGate;
                 _returnRealHandle = returnRealHandle;
             }
@@ -113,7 +115,7 @@ namespace AAOH.Tests.Net.PlayMode
                 cancellationToken.ThrowIfCancellationRequested();
 
                 LastJoinedNormalizedCode = UnityOnlineSessionService.NormalizeJoinCode(joinCode);
-                if (!string.Equals(LastJoinedNormalizedCode, _code, StringComparison.Ordinal))
+                if (!UnityOnlineSessionService.AreJoinCodesEqual(LastJoinedNormalizedCode, _code))
                 {
                     throw new SessionException("Join code mismatch.", SessionError.SessionNotFound, null);
                 }
@@ -204,6 +206,7 @@ namespace AAOH.Tests.Net.PlayMode
                 }
             }
             _cleanup.Clear();
+            GuildColorThemes.ClearCurrentOpponentGuild();
         }
 
         [UnityTearDown]
@@ -753,6 +756,184 @@ namespace AAOH.Tests.Net.PlayMode
             Assert.IsFalse(guest.Authority.IsOnlineActive);
             Assert.IsNull(host.Session.MatchAuthority);
             Assert.IsNull(guest.Session.MatchAuthority);
+        }
+
+        [UnityTest]
+        public IEnumerator TempOpponentWizard_AppliesSyncedGuildColorThemeAndSafeDefault_WithoutAlteringPlayer()
+        {
+            // 1. Verify central guild -> color theme mapping covers all 5 guilds and safe default fallback
+            var seenPrimary = new HashSet<Color>();
+            foreach (GuildType gt in (GuildType[])Enum.GetValues(typeof(GuildType)))
+            {
+                Assert.IsTrue(GuildColorThemes.IsDefinedGuildType(gt));
+                GuildColorTheme theme = GuildColorThemes.GetTheme(gt);
+                Assert.IsTrue(seenPrimary.Add(theme.PrimaryColor), $"Expected distinct primary color for {gt}.");
+                Assert.AreNotEqual(Color.clear, theme.SecondaryColor);
+                Assert.AreNotEqual(Color.clear, theme.AccentColor);
+            }
+
+            Assert.AreEqual(GuildColorThemes.DefaultTheme, GuildColorThemes.GetTheme((GuildSO)null));
+            Assert.AreEqual(GuildColorThemes.DefaultTheme, GuildColorThemes.GetTheme((GuildType)999));
+            Assert.AreEqual(GuildColorThemes.DefaultTheme, GuildColorThemes.GetThemeOrDefault("UNKNOWN_GUILD"));
+
+            // 2. Build player and opponent anchor rigs matching scene structure (PlayerArcaneRune must stay unchanged)
+            GameObject stageRoot = Track(new GameObject("WizardThemeStage"));
+            GameObject playerAnchor = new GameObject("PlayerAnchor");
+            playerAnchor.transform.SetParent(stageRoot.transform, false);
+            GameObject playerRune = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            playerRune.name = "PlayerArcaneRune";
+            playerRune.transform.SetParent(playerAnchor.transform, false);
+            var playerRuneRenderer = playerRune.GetComponent<Renderer>();
+            Color originalPlayerColor = new Color(0.36f, 0.68f, 0.92f, 0.52f);
+            var playerMpb = new MaterialPropertyBlock();
+            playerMpb.SetColor("_BaseColor", originalPlayerColor);
+            playerMpb.SetColor("_Color", originalPlayerColor);
+            playerRuneRenderer.SetPropertyBlock(playerMpb);
+
+            GameObject opponentAnchor = new GameObject("OpponentAnchor");
+            opponentAnchor.transform.SetParent(stageRoot.transform, false);
+            GameObject opponentRune = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            opponentRune.name = "OpponentArcaneRune";
+            opponentRune.transform.SetParent(opponentAnchor.transform, false);
+            var opponentRuneRenderer = opponentRune.GetComponent<Renderer>();
+
+            GameObject hitboxPrefab = LoadAsset<GameObject>("Assets/_AAOH/Prefabs/OpponentHitbox_StandIn.prefab");
+            GameObject earlyWizardGo = Track(UnityEngine.Object.Instantiate(hitboxPrefab, opponentAnchor.transform));
+            var earlyStandIn = earlyWizardGo.GetComponent<SpriteOpponentStandInSource>();
+            Assert.IsNotNull(earlyStandIn);
+            yield return null;
+
+            // Starts un-tinted with DefaultTheme before any opponent guild arrives
+            Assert.AreEqual(GuildColorThemes.DefaultTheme.PrimaryColor, earlyStandIn.SpriteRenderer.color);
+
+            // 3. Sync Host (Magma) vs Guest (Aqua) over network: local scene applies opponent guild (Aqua on Host -> then Guest's enemy Magma)
+            var sharedBackend = new LoopbackOnlineSessionService(NextPort(), "THM101");
+            PeerRig host = CreatePeerRig("ThemeHost", attachOverlay: false);
+            PeerRig guest = CreatePeerRig("ThemeGuest", attachOverlay: false);
+            yield return null;
+
+            host.Connection.SetOnlineSessionService(sharedBackend);
+            guest.Connection.SetOnlineSessionService(sharedBackend);
+            host.SetupUI.CycleGuild(3); // Magma
+            // Guest picks Aqua (index 0 by default)
+
+            Task<bool> hostTask = host.Authority.HostOnlineAsync();
+            float dlHost = Time.realtimeSinceStartup + 4f;
+            while (!hostTask.IsCompleted && Time.realtimeSinceStartup < dlHost)
+            {
+                yield return null;
+            }
+            Assert.IsTrue(hostTask.IsCompleted && hostTask.Result);
+
+            Task<bool> guestTask = guest.Authority.JoinOnlineAsync("THM101");
+            float dlMatch = Time.realtimeSinceStartup + 5f;
+            while ((!host.Authority.IsOnlineActive || !guest.Authority.IsOnlineActive) &&
+                   Time.realtimeSinceStartup < dlMatch)
+            {
+                yield return null;
+            }
+            Assert.IsTrue(guestTask.IsCompleted && guestTask.Result);
+            Assert.AreEqual(GuildType.Aqua, host.Authority.SyncedOpponentGuild);
+            Assert.AreEqual(GuildType.Magma, guest.Authority.SyncedOpponentGuild);
+
+            // Explicitly verify Host's enemy stand-in receives Aqua (Guest's synced guild) cleanly on arrival
+            earlyStandIn.ApplyGuildTheme(host.Authority.SyncedOpponentGuild);
+            GuildColorTheme aquaTheme = GuildColorThemes.GetTheme(GuildType.Aqua);
+            Assert.AreEqual(aquaTheme.PrimaryColor, earlyStandIn.SpriteRenderer.color);
+            Assert.IsNotNull(earlyStandIn.GuildAccentAuraRenderer);
+            Assert.IsTrue(earlyStandIn.GuildAccentAuraRenderer.enabled);
+            Assert.AreEqual(aquaTheme.AccentColor.r, earlyStandIn.GuildAccentAuraRenderer.color.r, 0.01f);
+            Assert.AreEqual(aquaTheme.AccentColor.g, earlyStandIn.GuildAccentAuraRenderer.color.g, 0.01f);
+            Assert.AreEqual(aquaTheme.AccentColor.b, earlyStandIn.GuildAccentAuraRenderer.color.b, 0.01f);
+
+            var oppMpbRead = new MaterialPropertyBlock();
+            opponentRuneRenderer.GetPropertyBlock(oppMpbRead);
+            Color appliedRuneColor = oppMpbRead.GetColor("_BaseColor");
+            Assert.AreEqual(aquaTheme.SecondaryColor.r, appliedRuneColor.r, 0.01f);
+            Assert.AreEqual(aquaTheme.SecondaryColor.g, appliedRuneColor.g, 0.01f);
+            Assert.AreEqual(aquaTheme.SecondaryColor.b, appliedRuneColor.b, 0.01f);
+
+            // Spawn-after-data: instantiate a fresh TempOpponentWizard AFTER synced guild arrived (currently Magma from guest's BeginOnlineMatch)
+            GameObject lateWizardGo = Track(UnityEngine.Object.Instantiate(hitboxPrefab, opponentAnchor.transform));
+            var lateStandIn = lateWizardGo.GetComponent<SpriteOpponentStandInSource>();
+            yield return null;
+
+            GuildColorTheme expectedCurrentTheme = GuildColorThemes.CurrentOpponentTheme;
+            Assert.AreEqual(GuildColorThemes.CurrentOpponentGuild, lateStandIn.AppliedGuildType);
+            Assert.AreEqual(expectedCurrentTheme.PrimaryColor, lateStandIn.SpriteRenderer.color);
+
+            // Missing / unknown guild falls back safely without throwing or breaking wizard visuals
+            lateStandIn.ApplyGuildTheme((GuildType)999);
+            Assert.AreEqual(GuildColorThemes.DefaultTheme.PrimaryColor, lateStandIn.SpriteRenderer.color);
+            lateStandIn.ApplyGuildTheme((GuildSO)null);
+            Assert.AreEqual(GuildColorThemes.DefaultTheme.PrimaryColor, lateStandIn.SpriteRenderer.color);
+
+            // Player arcane visual must remain completely untouched
+            var playerMpbRead = new MaterialPropertyBlock();
+            playerRuneRenderer.GetPropertyBlock(playerMpbRead);
+            Assert.AreEqual(originalPlayerColor, playerMpbRead.GetColor("_BaseColor"));
+        }
+
+        [UnityTest]
+        public IEnumerator JoinCodeInput_AutoCapitalisesTypingPasteCaretAndCaseInsensitiveLookup()
+        {
+            var lowerHostedBackend = new LoopbackOnlineSessionService(NextPort(), "ab9x2z");
+            PeerRig host = CreatePeerRig("CaseHost", attachOverlay: true);
+            PeerRig guest = CreatePeerRig("CaseGuest", attachOverlay: true);
+            yield return null;
+
+            host.Connection.SetOnlineSessionService(lowerHostedBackend);
+            guest.Connection.SetOnlineSessionService(lowerHostedBackend);
+
+            Task<bool> hostTask = host.Authority.HostOnlineAsync();
+            float dlHost = Time.realtimeSinceStartup + 4f;
+            while (!hostTask.IsCompleted && Time.realtimeSinceStartup < dlHost)
+            {
+                yield return null;
+            }
+            Assert.IsTrue(hostTask.IsCompleted && hostTask.Result);
+            Assert.AreEqual("AB9X2Z", host.Authority.CurrentJoinCode, "Created room code should be normalized to uppercase.");
+
+            guest.Overlay.OpenLobby();
+            yield return null;
+
+            TMP_InputField joinCodeInput = GameObject.Find("JoinCodeInput")?.GetComponent<TMP_InputField>();
+            Button joinOnlineBtn = GameObject.Find("JoinOnlineBtn")?.GetComponent<Button>();
+            Assert.IsNotNull(joinCodeInput);
+            Assert.IsNotNull(joinOnlineBtn);
+            Assert.AreEqual(16, joinCodeInput.characterLimit, "Code length limit must remain unchanged.");
+            Assert.AreEqual(TMP_InputField.CharacterValidation.None, joinCodeInput.characterValidation, "Allowed characters must remain unchanged.");
+            Assert.IsNotNull(joinCodeInput.onValidateInput);
+
+            // Per-character validator converts typed/pasted letters to uppercase without restricting digits or punctuation
+            Assert.AreEqual('X', joinCodeInput.onValidateInput("ab", 1, 'x'));
+            Assert.AreEqual('9', joinCodeInput.onValidateInput("AB", 2, '9'));
+            Assert.AreEqual('-', joinCodeInput.onValidateInput("AB", 2, '-'));
+
+            // Simulated lowercase input / paste with mid-string caret preserves caret position instead of jumping to end
+            joinCodeInput.SetTextWithoutNotify("ABEF");
+            joinCodeInput.stringPosition = 2;
+            joinCodeInput.text = "ABcdEF";
+            Assert.AreEqual("ABCDEF", joinCodeInput.text);
+            Assert.AreEqual(2, joinCodeInput.stringPosition, "Caret must stay at index 2 instead of jumping to the end.");
+
+            // Submitting lowercase code normalizes the field and connects via case-insensitive room lookup
+            joinCodeInput.text = "  ab9x2z ";
+            Assert.AreEqual("  AB9X2Z ", joinCodeInput.text);
+            joinOnlineBtn.onClick.Invoke();
+
+            float dlJoin = Time.realtimeSinceStartup + 5f;
+            while ((!host.Authority.IsOnlineActive || !guest.Authority.IsOnlineActive) &&
+                   Time.realtimeSinceStartup < dlJoin)
+            {
+                yield return null;
+            }
+
+            Assert.AreEqual("AB9X2Z", joinCodeInput.text);
+            Assert.AreEqual("AB9X2Z", lowerHostedBackend.LastJoinedNormalizedCode);
+            Assert.IsTrue(host.Authority.IsOnlineActive);
+            Assert.IsTrue(guest.Authority.IsOnlineActive);
+            Assert.IsTrue(UnityOnlineSessionService.AreJoinCodesEqual("ab9x2z", "AB9X2Z"));
         }
     }
 }

@@ -1,3 +1,4 @@
+using AAOH.Data;
 using UnityEngine;
 
 namespace AAOH.AR.Targeting
@@ -11,13 +12,19 @@ namespace AAOH.AR.Targeting
     public sealed class SpriteOpponentStandInSource : OpponentTrackingSourceBehaviour
     {
         private const string VisualChildName = "SpriteStandInVisual";
+        private const string AuraChildName = "GuildAccentAura";
+        private const string OpponentRuneChildName = "OpponentArcaneRune";
         private const string BundledSpriteResourcePath = "AAOH/TempOpponentWizard";
         private const int SilhouetteWidthPx = 128;
         private const int SilhouetteHeightPx = 256;
+        private const int AuraTextureSizePx = 96;
         private const float DefaultHeightMeters = 1.75f;
+        private static readonly int BaseColorShaderId = Shader.PropertyToID("_BaseColor");
+        private static readonly int LegacyColorShaderId = Shader.PropertyToID("_Color");
 
         private static Sprite _cachedDefaultSprite;
         private static Sprite _cachedBundledWizardSprite;
+        private static Sprite _cachedAuraSprite;
 
         [Header("Sprite Visual")]
         [SerializeField] private SpriteRenderer spriteRenderer = null;
@@ -39,6 +46,9 @@ namespace AAOH.AR.Targeting
         [Min(0f)] [SerializeField] private float idleBobAmplitude = 0.03f;
         [Min(0f)] [SerializeField] private float idleBobSpeed = 2.0f;
 
+        [Header("Guild Theme (Runtime)")]
+        [SerializeField] private bool autoSyncWithOpponentGuild = true;
+
         private Vector3 _baseVisualLocalPos;
         private bool _hasCapturedBaseVisualPos;
         private Vector3 _externalLocalOffset;
@@ -46,10 +56,21 @@ namespace AAOH.AR.Targeting
         private float _faintElapsed;
         private float _faintDuration = 0.45f;
         private float _faintDropMeters = 0.40f;
+        private GuildType? _appliedGuildType;
+        private GuildColorTheme _activeGuildTheme = GuildColorThemes.DefaultTheme;
+        private bool _hasGuildThemeApplied;
+        private SpriteRenderer _guildAccentAuraRenderer;
+        private MaterialPropertyBlock _runePropertyBlock;
 
         public override string SourceId => "SPRITE_STAND_IN";
         public override bool IsRealTimePersonDetector => false;
         public SpriteRenderer SpriteRenderer => spriteRenderer;
+        public GuildType? AppliedGuildType => _appliedGuildType;
+        public GuildColorTheme ActiveGuildTheme => _activeGuildTheme;
+        public Color TintColor => tintColor;
+        public Color SecondaryColor => _activeGuildTheme.SecondaryColor;
+        public Color AccentColor => _activeGuildTheme.AccentColor;
+        public SpriteRenderer GuildAccentAuraRenderer => _guildAccentAuraRenderer;
 
         public void SetExternalVisualOffsetLocal(Vector3 localOffset)
         {
@@ -79,6 +100,103 @@ namespace AAOH.AR.Targeting
                     spriteRenderer.transform.localPosition = _baseVisualLocalPos + _externalLocalOffset;
                 }
             }
+            UpdateGuildAccentAuraVisual(1f);
+        }
+
+        public void SetAutoSyncWithOpponentGuild(bool enabled)
+        {
+            if (autoSyncWithOpponentGuild == enabled)
+            {
+                return;
+            }
+
+            autoSyncWithOpponentGuild = enabled;
+            GuildColorThemes.OnOpponentGuildChanged -= HandleSyncedOpponentGuildChanged;
+            if (Application.isPlaying && isActiveAndEnabled && autoSyncWithOpponentGuild)
+            {
+                GuildColorThemes.OnOpponentGuildChanged += HandleSyncedOpponentGuildChanged;
+                SyncWithGlobalOpponentGuildIfAvailable();
+            }
+        }
+
+        /// <summary>
+        /// Applies the color theme for a GuildSO (or safe default theme if null/unknown).
+        /// </summary>
+        public void ApplyGuildTheme(GuildSO guild)
+        {
+            if (guild == null)
+            {
+                ApplyGuildTheme(GuildColorThemes.DefaultTheme, null);
+                return;
+            }
+
+            GuildType? resolvedType = GuildColorThemes.IsDefinedGuildType(guild.GuildType)
+                ? guild.GuildType
+                : (!string.IsNullOrWhiteSpace(guild.GuildId) && GuildColorThemes.TryParseGuildType(guild.GuildId, out GuildType parsed)
+                    ? parsed
+                    : guild.GuildType);
+
+            ApplyGuildTheme(GuildColorThemes.GetTheme(guild), resolvedType);
+        }
+
+        /// <summary>
+        /// Applies the color theme for a GuildType (or safe default theme if null/unknown).
+        /// </summary>
+        public void ApplyGuildTheme(GuildType? guildType)
+        {
+            ApplyGuildTheme(GuildColorThemes.GetThemeOrDefault(guildType), guildType);
+        }
+
+        /// <summary>
+        /// Applies an explicit GuildColorTheme (Primary -> wizard sprite tint, Secondary -> opponent rune, Accent -> aura glow).
+        /// </summary>
+        public void ApplyGuildTheme(GuildColorTheme theme, GuildType? guildType = null)
+        {
+            Color primary = theme.PrimaryColor.a > 0.01f
+                ? theme.PrimaryColor
+                : new Color(theme.PrimaryColor.r, theme.PrimaryColor.g, theme.PrimaryColor.b, 1f);
+            theme = new GuildColorTheme(primary, theme.SecondaryColor, theme.AccentColor);
+
+            _appliedGuildType = guildType;
+            _activeGuildTheme = theme;
+            _hasGuildThemeApplied = true;
+            tintColor = primary;
+
+            EnsureSpriteVisual();
+            if (spriteRenderer != null && !_isFaintPlaying)
+            {
+                spriteRenderer.color = tintColor;
+            }
+
+            ApplySecondaryThemeToOpponentRune(theme.SecondaryColor);
+            if (Application.isPlaying)
+            {
+                EnsureGuildAccentAuraVisual();
+                UpdateGuildAccentAuraVisual(_isFaintPlaying ? 0.18f : 1f);
+                UpdateGuildAccentAuraTransform();
+            }
+        }
+
+        /// <summary>
+        /// Resets the opponent wizard back to the safe default un-tinted theme.
+        /// </summary>
+        public void ClearGuildTheme()
+        {
+            _appliedGuildType = null;
+            _activeGuildTheme = GuildColorThemes.DefaultTheme;
+            _hasGuildThemeApplied = false;
+            tintColor = _activeGuildTheme.PrimaryColor;
+
+            if (spriteRenderer != null && !_isFaintPlaying)
+            {
+                spriteRenderer.color = tintColor;
+            }
+
+            ApplySecondaryThemeToOpponentRune(_activeGuildTheme.SecondaryColor);
+            if (_guildAccentAuraRenderer != null)
+            {
+                _guildAccentAuraRenderer.enabled = false;
+            }
         }
 
         private void Awake()
@@ -89,6 +207,10 @@ namespace AAOH.AR.Targeting
             }
 
             EnsureSpriteVisual();
+            if (Application.isPlaying && autoSyncWithOpponentGuild)
+            {
+                SyncWithGlobalOpponentGuildIfAvailable();
+            }
             RefreshAndPublishFrame();
         }
 
@@ -100,14 +222,31 @@ namespace AAOH.AR.Targeting
                 spriteRenderer.enabled = true;
             }
 
+            if (Application.isPlaying && autoSyncWithOpponentGuild)
+            {
+                GuildColorThemes.OnOpponentGuildChanged -= HandleSyncedOpponentGuildChanged;
+                GuildColorThemes.OnOpponentGuildChanged += HandleSyncedOpponentGuildChanged;
+                SyncWithGlobalOpponentGuildIfAvailable();
+            }
+
+            if (_guildAccentAuraRenderer != null)
+            {
+                _guildAccentAuraRenderer.enabled = isActiveAndEnabled && _hasGuildThemeApplied;
+            }
+
             RefreshAndPublishFrame();
         }
 
         private void OnDisable()
         {
+            GuildColorThemes.OnOpponentGuildChanged -= HandleSyncedOpponentGuildChanged;
             if (spriteRenderer != null)
             {
                 spriteRenderer.enabled = false;
+            }
+            if (_guildAccentAuraRenderer != null)
+            {
+                _guildAccentAuraRenderer.enabled = false;
             }
         }
 
@@ -146,6 +285,10 @@ namespace AAOH.AR.Targeting
             if (spriteRenderer != null)
             {
                 spriteRenderer.enabled = active;
+            }
+            if (_guildAccentAuraRenderer != null)
+            {
+                _guildAccentAuraRenderer.enabled = active && _hasGuildThemeApplied;
             }
         }
 
@@ -231,6 +374,7 @@ namespace AAOH.AR.Targeting
             }
 
             Vector3 faintOffset = Vector3.zero;
+            float faintAlphaScale = 1f;
             if (_isFaintPlaying && Application.isPlaying)
             {
                 _faintElapsed = Mathf.Min(_faintDuration, _faintElapsed + Time.deltaTime);
@@ -238,6 +382,7 @@ namespace AAOH.AR.Targeting
                 faintOffset = new Vector3(0f, -_faintDropMeters * t, 0f);
                 Color col = tintColor;
                 col.a = Mathf.Lerp(tintColor.a, 0.18f, t);
+                faintAlphaScale = col.a;
                 spriteRenderer.color = col;
             }
 
@@ -269,6 +414,172 @@ namespace AAOH.AR.Targeting
                     }
                 }
             }
+
+            if (Application.isPlaying && _guildAccentAuraRenderer != null && _guildAccentAuraRenderer.enabled)
+            {
+                if (_isFaintPlaying)
+                {
+                    UpdateGuildAccentAuraVisual(faintAlphaScale);
+                }
+                UpdateGuildAccentAuraTransform();
+            }
+        }
+
+        private void HandleSyncedOpponentGuildChanged(GuildType? guildType)
+        {
+            if (!autoSyncWithOpponentGuild || !Application.isPlaying)
+            {
+                return;
+            }
+
+            if (guildType.HasValue)
+            {
+                ApplyGuildTheme(guildType);
+            }
+            else
+            {
+                ClearGuildTheme();
+            }
+        }
+
+        private void SyncWithGlobalOpponentGuildIfAvailable()
+        {
+            if (GuildColorThemes.CurrentOpponentGuild.HasValue)
+            {
+                ApplyGuildTheme(GuildColorThemes.CurrentOpponentGuild.Value);
+            }
+            else if (!_hasGuildThemeApplied)
+            {
+                tintColor = GuildColorThemes.DefaultTheme.PrimaryColor;
+                if (spriteRenderer != null && !_isFaintPlaying)
+                {
+                    spriteRenderer.color = tintColor;
+                }
+            }
+        }
+
+        private void ApplySecondaryThemeToOpponentRune(Color secondaryColor)
+        {
+            if (transform.parent == null)
+            {
+                return;
+            }
+
+            Transform opponentRune = transform.parent.Find(OpponentRuneChildName);
+            if (opponentRune == null || !opponentRune.TryGetComponent(out Renderer runeRenderer))
+            {
+                return;
+            }
+
+            _runePropertyBlock ??= new MaterialPropertyBlock();
+            runeRenderer.GetPropertyBlock(_runePropertyBlock);
+            Color runeTint = new Color(
+                secondaryColor.r,
+                secondaryColor.g,
+                secondaryColor.b,
+                secondaryColor.a < 0.99f ? secondaryColor.a : 0.62f);
+            _runePropertyBlock.SetColor(BaseColorShaderId, runeTint);
+            _runePropertyBlock.SetColor(LegacyColorShaderId, runeTint);
+            runeRenderer.SetPropertyBlock(_runePropertyBlock);
+        }
+
+        private void EnsureGuildAccentAuraVisual()
+        {
+            if (!Application.isPlaying || spriteRenderer == null)
+            {
+                return;
+            }
+
+            if (_guildAccentAuraRenderer == null)
+            {
+                Transform existing = transform.Find(AuraChildName);
+                GameObject auraGo = existing != null ? existing.gameObject : new GameObject(AuraChildName);
+                auraGo.transform.SetParent(transform, false);
+                _guildAccentAuraRenderer = auraGo.GetComponent<SpriteRenderer>();
+                if (_guildAccentAuraRenderer == null)
+                {
+                    _guildAccentAuraRenderer = auraGo.AddComponent<SpriteRenderer>();
+                }
+            }
+
+            _guildAccentAuraRenderer.sprite = GetOrCreateAuraSprite();
+            _guildAccentAuraRenderer.sortingLayerID = spriteRenderer.sortingLayerID;
+            _guildAccentAuraRenderer.sortingOrder = spriteRenderer.sortingOrder - 1;
+            _guildAccentAuraRenderer.enabled = isActiveAndEnabled && _hasGuildThemeApplied;
+        }
+
+        private void UpdateGuildAccentAuraVisual(float alphaMultiplier)
+        {
+            if (_guildAccentAuraRenderer == null)
+            {
+                return;
+            }
+
+            _guildAccentAuraRenderer.enabled = isActiveAndEnabled && _hasGuildThemeApplied && spriteRenderer != null && spriteRenderer.enabled;
+            if (!_guildAccentAuraRenderer.enabled)
+            {
+                return;
+            }
+
+            Color accent = _activeGuildTheme.AccentColor;
+            float baseAlpha = accent.a < 0.99f ? accent.a : 0.36f;
+            accent.a = baseAlpha * Mathf.Clamp01(alphaMultiplier);
+            _guildAccentAuraRenderer.color = accent;
+        }
+
+        private void UpdateGuildAccentAuraTransform()
+        {
+            if (_guildAccentAuraRenderer == null || spriteRenderer == null)
+            {
+                return;
+            }
+
+            Transform srTf = spriteRenderer.transform;
+            Transform auraTf = _guildAccentAuraRenderer.transform;
+            auraTf.position = srTf.TransformPoint(new Vector3(0f, 0.90f, 0.04f));
+            auraTf.rotation = srTf.rotation;
+            auraTf.localScale = new Vector3(1.55f, 1.95f, 1f);
+        }
+
+        private static Sprite GetOrCreateAuraSprite()
+        {
+            if (_cachedAuraSprite != null)
+            {
+                return _cachedAuraSprite;
+            }
+
+            var texture = new Texture2D(AuraTextureSizePx, AuraTextureSizePx, TextureFormat.RGBA32, false)
+            {
+                name = "AAOH_GuildAccentAuraTex",
+                wrapMode = TextureWrapMode.Clamp,
+                filterMode = FilterMode.Bilinear
+            };
+
+            var pixels = new Color32[AuraTextureSizePx * AuraTextureSizePx];
+            float invHalf = 2f / AuraTextureSizePx;
+            for (int y = 0; y < AuraTextureSizePx; y++)
+            {
+                float ny = (y + 0.5f) * invHalf - 1f;
+                for (int x = 0; x < AuraTextureSizePx; x++)
+                {
+                    float nx = (x + 0.5f) * invHalf - 1f;
+                    float dist = Mathf.Sqrt(nx * nx + ny * ny);
+                    float falloff = Mathf.Clamp01(1f - dist);
+                    byte alpha = (byte)Mathf.RoundToInt(falloff * falloff * 255f);
+                    pixels[y * AuraTextureSizePx + x] = new Color32(255, 255, 255, alpha);
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply(false, true);
+
+            _cachedAuraSprite = Sprite.Create(
+                texture,
+                new Rect(0f, 0f, AuraTextureSizePx, AuraTextureSizePx),
+                new Vector2(0.5f, 0.5f),
+                AuraTextureSizePx);
+            _cachedAuraSprite.name = "AAOH_GuildAccentAuraSprite";
+            return _cachedAuraSprite;
         }
 
         private void RefreshAndPublishFrame()
