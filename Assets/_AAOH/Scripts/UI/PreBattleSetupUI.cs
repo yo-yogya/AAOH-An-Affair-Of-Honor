@@ -67,6 +67,9 @@ namespace AAOH.UI
         private CombatPacingMode _selectedPacingMode = CombatPacingMode.TurnBased;
 
         public CombatPacingMode SelectedPacingMode => _selectedPacingMode;
+        public IReadOnlyList<GuildSO> Guilds => guilds;
+        public IReadOnlyList<TerrainSO> Terrains => terrains;
+        public CombatPathSO GetPath(CombatPathType type) => ResolvePath(type);
         public event Action<MatchSetup> OnMatchSetupConfirmed;
         public event Action OnSetupSelectionChanged;
 
@@ -159,6 +162,7 @@ namespace AAOH.UI
             _opponentGuildIndex = WrapIndex(_opponentGuildIndex + 1, guilds.Count);
             _selectedOpponentPath = (CombatPathType)(((int)_selectedOpponentPath + 1) % 3);
             RefreshOpponentDisplay();
+            OnSetupSelectionChanged?.Invoke();
         }
 
         public void TogglePacingMode()

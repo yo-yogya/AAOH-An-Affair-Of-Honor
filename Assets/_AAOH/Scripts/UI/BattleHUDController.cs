@@ -75,6 +75,19 @@ namespace AAOH.UI
         public bool DeferFloatingPopupsToDirector { get; set; }
         public bool DeferStatusBadgeRefreshToDirector { get; set; }
         public bool DeferResultModalToDirector { get; set; }
+        public bool PacingToggleLocked
+        {
+            get => _pacingToggleLocked;
+            set
+            {
+                _pacingToggleLocked = value;
+                if (pacingToggleButton != null)
+                {
+                    pacingToggleButton.interactable = !value;
+                }
+            }
+        }
+        private bool _pacingToggleLocked;
 
         private bool ShouldDeferFloatingPopups()
         {
@@ -383,7 +396,7 @@ namespace AAOH.UI
 
         public void TogglePacingMode()
         {
-            if (_combatManager == null || !_combatManager.IsMatchActive)
+            if (PacingToggleLocked || _combatManager == null || !_combatManager.IsMatchActive)
             {
                 return;
             }
