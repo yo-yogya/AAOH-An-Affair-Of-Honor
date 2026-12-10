@@ -62,6 +62,7 @@ MonoBehaviour:
   enableIdleBob: 0
   idleBobAmplitude: 0.03
   idleBobSpeed: 2
+  autoSyncWithOpponentGuild: 1
 --- !u!114 &4089051297286135227
 MonoBehaviour:
   m_ObjectHideFlags: 0

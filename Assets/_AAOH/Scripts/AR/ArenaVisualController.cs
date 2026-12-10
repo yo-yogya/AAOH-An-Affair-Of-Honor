@@ -49,6 +49,8 @@ namespace AAOH.AR
         private CombatManager _combatManager;
         private TerrainSO _currentTerrain;
         private GameObject _spawnedTerrainInstance;
+        private SpriteOpponentStandInSource _opponentStandInSource;
+        private GuildType? _currentOpponentGuildType;
         private Vector3 _basePlayerAnchorLocalPos;
         private Vector3 _baseOpponentAnchorLocalPos;
         private bool _capturedBaseAnchors;
@@ -72,6 +74,7 @@ namespace AAOH.AR
         }
 
         public TerrainSO CurrentTerrain => _currentTerrain;
+        public GuildType? CurrentOpponentGuildType => _currentOpponentGuildType;
         public Transform PlayerAnchor => playerAnchor;
         public Transform OpponentAnchor => opponentAnchor;
         public bool IsArPassthroughStage => _isArPassthroughStage;
@@ -382,6 +385,70 @@ namespace AAOH.AR
         {
             ApplyTerrain(evt.Terrain);
             ApplyPathOffsets(evt.PlayerPath, evt.OpponentPath);
+            ApplyOpponentGuild(evt.OpponentGuild);
+        }
+
+        public void ApplyOpponentGuild(GuildSO opponentGuild, bool updateGlobalSync = true)
+        {
+            if (opponentGuild == null)
+            {
+                ApplyOpponentGuild((GuildType?)null, updateGlobalSync);
+                return;
+            }
+
+            if (updateGlobalSync)
+            {
+                GuildColorThemes.SetCurrentOpponentGuild(opponentGuild);
+            }
+
+            ApplyOpponentGuild(GuildColorThemes.IsDefinedGuildType(opponentGuild.GuildType)
+                ? (GuildType?)opponentGuild.GuildType
+                : (!string.IsNullOrWhiteSpace(opponentGuild.GuildId) && GuildColorThemes.TryParseGuildType(opponentGuild.GuildId, out GuildType parsed)
+                    ? (GuildType?)parsed
+                    : opponentGuild.GuildType),
+                updateGlobalSync: false);
+        }
+
+        public void ApplyOpponentGuild(GuildType? opponentGuildType, bool updateGlobalSync = true)
+        {
+            _currentOpponentGuildType = opponentGuildType;
+            if (updateGlobalSync)
+            {
+                GuildColorThemes.SetCurrentOpponentGuild(opponentGuildType);
+            }
+
+            SpriteOpponentStandInSource standIn = ResolveOpponentStandInSource();
+            if (standIn != null)
+            {
+                if (opponentGuildType.HasValue)
+                {
+                    standIn.ApplyGuildTheme(opponentGuildType.Value);
+                }
+                else
+                {
+                    standIn.ClearGuildTheme();
+                }
+            }
+        }
+
+        private SpriteOpponentStandInSource ResolveOpponentStandInSource()
+        {
+            if (_opponentStandInSource != null)
+            {
+                return _opponentStandInSource;
+            }
+
+            if (opponentHitbox != null)
+            {
+                _opponentStandInSource = opponentHitbox.GetComponent<SpriteOpponentStandInSource>();
+            }
+
+            if (_opponentStandInSource == null && opponentAnchor != null)
+            {
+                _opponentStandInSource = opponentAnchor.GetComponentInChildren<SpriteOpponentStandInSource>(true);
+            }
+
+            return _opponentStandInSource;
         }
 
         private void HandleSpellCast(SpellCastEvent evt)
