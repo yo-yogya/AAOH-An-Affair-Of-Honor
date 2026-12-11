@@ -92,18 +92,39 @@ namespace AAOH.Tests.Editor
             Texture2D hdMarble = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_AshlarMarble_HD.png");
             Texture2D hdMarbleNorm = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_AshlarMarble_Normal_HD.png");
             Texture2D hdBronze = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_VerdigrisBronze_HD.png");
+            Texture2D hdGold = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_HammeredGold_HD.png");
             Texture2D hdMosaic = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_PlazaMosaic_HD.png");
             Texture2D hdCrest = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_AAOHCrest_HD.png");
+            Texture2D hdFiligree = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_FiligreeBay_HD.png");
+            Texture2D hdBanner = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_SanctuaryBanner_HD.png");
+            Texture2D hdCypress = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_CypressFoliage_HD.png");
+            Texture2D hdSky = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/_AAOH/Prefabs/MainMenu/Textures/Tex_Menu_TwilightSky_HD.png");
             Assert.IsNotNull(hdMarble);
             Assert.IsNotNull(hdMarbleNorm);
             Assert.IsNotNull(hdBronze);
+            Assert.IsNotNull(hdGold);
             Assert.IsNotNull(hdMosaic);
             Assert.IsNotNull(hdCrest);
+            Assert.IsNotNull(hdFiligree);
+            Assert.IsNotNull(hdBanner);
+            Assert.IsNotNull(hdCypress);
+            Assert.IsNotNull(hdSky);
             Assert.GreaterOrEqual(hdMarble.width, 1024);
             Assert.GreaterOrEqual(hdMarbleNorm.width, 1024);
             Assert.GreaterOrEqual(hdBronze.width, 1024);
+            Assert.GreaterOrEqual(hdGold.width, 1024);
             Assert.GreaterOrEqual(hdMosaic.width, 1024);
             Assert.GreaterOrEqual(hdCrest.width, 1024);
+            Assert.GreaterOrEqual(hdFiligree.width, 1024);
+            Assert.GreaterOrEqual(hdCypress.width, 1024);
+            Assert.GreaterOrEqual(hdSky.width, 2048);
+
+            Material crestMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_AAOH/Prefabs/MainMenu/Materials/Mat_Menu_AAOHCrest_HD.mat");
+            Material skyMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/_AAOH/Prefabs/Terrains/Materials/Mat_SkyDome_MAIN_MENU_DUSK.mat");
+            Assert.IsNotNull(crestMat);
+            Assert.AreEqual(1f, crestMat.GetFloat("_AlphaClip"), 0.01f, "AAOH Crest must enable alpha-cutout sculpt silhouette.");
+            Assert.IsNotNull(skyMat);
+            Assert.AreEqual(hdSky, skyMat.GetTexture("_SkyTex"), "Main Menu SkyDome must bind panoramic twilight sky backdrop.");
 
             Scene scene = EditorSceneManager.OpenScene(menuScenePath, OpenSceneMode.Additive);
             try
@@ -112,6 +133,7 @@ namespace AAOH.Tests.Editor
                 AAOHMainMenuResponsiveLayout responsive = null;
                 AAOHMenuSfxController menuSfx = null;
                 SpriteRenderer heroSr = null;
+                UnityEngine.UI.Image topGuildImg = null;
                 GameObject[] roots = scene.GetRootGameObjects();
                 for (int i = 0; i < roots.Length; i++)
                 {
@@ -119,6 +141,11 @@ namespace AAOH.Tests.Editor
                     if (responsive == null) responsive = roots[i].GetComponentInChildren<AAOHMainMenuResponsiveLayout>(true);
                     if (menuSfx == null) menuSfx = roots[i].GetComponentInChildren<AAOHMenuSfxController>(true);
                     if (heroSr == null && roots[i].name == "MenuHeroWizard") heroSr = roots[i].GetComponent<SpriteRenderer>();
+                    if (topGuildImg == null)
+                    {
+                        Transform tf = roots[i].transform.Find("SafeAreaRoot/MainMenuBuildPillBtn/TopGuildIconFrame/Icon");
+                        if (tf != null) topGuildImg = tf.GetComponent<UnityEngine.UI.Image>();
+                    }
                 }
 
                 Assert.IsNotNull(controller, "AAOH_MainMenu.unity must include AAOHMainMenuController.");
@@ -130,6 +157,9 @@ namespace AAOH.Tests.Editor
                 Assert.IsNotNull(heroVfx, "MenuHeroWizard must include AAOHMainMenuHeroVfx for elemental staff animations.");
                 Assert.GreaterOrEqual(heroSr.GetComponentsInChildren<ParticleSystem>(true).Length, 3,
                     "MenuHeroWizard must host at least 3 configured elemental ParticleSystems.");
+
+                Assert.IsNotNull(topGuildImg, "Top-right build pill icon Image must exist.");
+                Assert.IsNotNull(topGuildImg.sprite, "Top-right build pill icon must have Aqua guild sprite pre-bound in EditMode (no white square).");
             }
             finally
             {

@@ -836,10 +836,13 @@ namespace AAOH.Tests.Net.PlayMode
             Assert.AreEqual(GuildType.Aqua, host.Authority.SyncedOpponentGuild);
             Assert.AreEqual(GuildType.Magma, guest.Authority.SyncedOpponentGuild);
 
-            // Explicitly verify Host's enemy stand-in receives Aqua (Guest's synced guild) cleanly on arrival
+            // Explicitly verify Host's enemy stand-in receives Aqua (Guest's synced guild) cleanly on arrival,
+            // keeping the wizard sprite itself untinted (Color.white) while theming rune + aura.
             earlyStandIn.ApplyGuildTheme(host.Authority.SyncedOpponentGuild);
             GuildColorTheme aquaTheme = GuildColorThemes.GetTheme(GuildType.Aqua);
-            Assert.AreEqual(aquaTheme.PrimaryColor, earlyStandIn.SpriteRenderer.color);
+            Assert.AreEqual(GuildType.Aqua, earlyStandIn.AppliedGuildType);
+            Assert.AreEqual(aquaTheme, earlyStandIn.ActiveGuildTheme);
+            Assert.AreEqual(Color.white, earlyStandIn.SpriteRenderer.color);
             Assert.IsNotNull(earlyStandIn.GuildAccentAuraRenderer);
             Assert.IsTrue(earlyStandIn.GuildAccentAuraRenderer.enabled);
             Assert.AreEqual(aquaTheme.AccentColor.r, earlyStandIn.GuildAccentAuraRenderer.color.r, 0.01f);
@@ -860,13 +863,14 @@ namespace AAOH.Tests.Net.PlayMode
 
             GuildColorTheme expectedCurrentTheme = GuildColorThemes.CurrentOpponentTheme;
             Assert.AreEqual(GuildColorThemes.CurrentOpponentGuild, lateStandIn.AppliedGuildType);
-            Assert.AreEqual(expectedCurrentTheme.PrimaryColor, lateStandIn.SpriteRenderer.color);
+            Assert.AreEqual(expectedCurrentTheme, lateStandIn.ActiveGuildTheme);
+            Assert.AreEqual(Color.white, lateStandIn.SpriteRenderer.color);
 
             // Missing / unknown guild falls back safely without throwing or breaking wizard visuals
             lateStandIn.ApplyGuildTheme((GuildType)999);
-            Assert.AreEqual(GuildColorThemes.DefaultTheme.PrimaryColor, lateStandIn.SpriteRenderer.color);
+            Assert.AreEqual(Color.white, lateStandIn.SpriteRenderer.color);
             lateStandIn.ApplyGuildTheme((GuildSO)null);
-            Assert.AreEqual(GuildColorThemes.DefaultTheme.PrimaryColor, lateStandIn.SpriteRenderer.color);
+            Assert.AreEqual(Color.white, lateStandIn.SpriteRenderer.color);
 
             // Player arcane visual must remain completely untouched
             var playerMpbRead = new MaterialPropertyBlock();

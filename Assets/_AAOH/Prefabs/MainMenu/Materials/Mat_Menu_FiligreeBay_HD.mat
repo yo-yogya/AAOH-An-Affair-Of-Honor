@@ -1,0 +1,65 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_Menu_FiligreeBay_HD
+  m_Shader: {fileID: 4800000, guid: 56b170e033201a14c99130b5cbd83a33, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _ALPHACLIP_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 26618d7034bc43d44b58a360916fa7fc, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 0a97b3ae344adf74ca64be13e1558a37, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmitMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 1
+    - _AmbientBoost: 0.14
+    - _BumpScale: 1.25
+    - _CullMode: 0
+    - _Cutoff: 0.42
+    - _DetailScale: 8.5
+    - _DetailStrength: 0.02
+    - _EmitPulseMax: 1.24
+    - _EmitPulseMin: 0.76
+    - _EmitPulseSpeed: 1.4
+    - _EmitStrength: 0.14
+    - _RimPower: 3.1
+    - _RimStrength: 0.22
+    - _ShockwaveSpeed: 0
+    - _ShockwaveStrength: 0
+    - _Smoothness: 0.62
+    - _SpecStrength: 0.42
+    m_Colors:
+    - _BaseColor: {r: 0.86, g: 0.88, b: 0.88, a: 1}
+    - _EmitColor: {r: 0.05, g: 0.06, b: 0.06, a: 1}
+    - _RimColor: {r: 0.95, g: 0.82, b: 0.56, a: 1}
+    - _ScrollSpeed: {r: 0, g: 0, b: 0, a: 0}
+    - _ShockwaveColor: {r: 1, g: 0.6, b: 0.2, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

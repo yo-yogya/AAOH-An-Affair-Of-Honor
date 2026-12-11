@@ -93,10 +93,10 @@ namespace AAOH.UI.Editor
             var dirLightGo = new GameObject("DuskSunLight", typeof(Light));
             Light dirLight = dirLightGo.GetComponent<Light>();
             dirLight.type = LightType.Directional;
-            dirLight.intensity = 1.24f;
-            dirLight.color = new Color(1.0f, 0.86f, 0.72f, 1f);
+            dirLight.intensity = 1.18f;
+            dirLight.color = new Color(1.0f, 0.86f, 0.74f, 1f);
             dirLight.shadows = LightShadows.None;
-            dirLightGo.transform.rotation = Quaternion.Euler(26f, 152f, 0f);
+            dirLightGo.transform.rotation = Quaternion.Euler(30f, 174f, 0f);
 
             RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.50f, 0.45f, 0.68f, 1f);
@@ -251,6 +251,7 @@ namespace AAOH.UI.Editor
             var crestIconGo = CreateUiChild("Icon", crestRingGo.GetComponent<RectTransform>(), typeof(UnityEngine.UI.Image));
             StretchFull(crestIconGo.GetComponent<RectTransform>(), 7f);
             var homeBuildGuildIcon = crestIconGo.GetComponent<UnityEngine.UI.Image>();
+            homeBuildGuildIcon.sprite = (guilds.Count > 0 && guilds[0] != null) ? guilds[0].Icon : null;
             homeBuildGuildIcon.preserveAspect = true;
             homeBuildGuildIcon.raycastTarget = false;
 

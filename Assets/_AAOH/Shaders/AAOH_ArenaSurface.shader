@@ -26,6 +26,10 @@ Shader "AAOH/ArenaSurface"
         [NoScaleOffset] _BumpMap ("Normal Map (Base UV)", 2D) = "bump" {}
         _BumpScale ("Normal Bump Scale", Range(0, 2.5)) = 0.0
 
+        [Toggle(_ALPHACLIP_ON)] _AlphaClip ("Enable Alpha Clipping", Float) = 0.0
+        _Cutoff ("Alpha Clip Cutoff", Range(0, 1)) = 0.45
+        [Enum(UnityEngine.Rendering.CullMode)] _CullMode ("Face Cull Mode", Float) = 2.0
+
         _ShockwaveColor ("Floor Shockwave Color", Color) = (1, 0.6, 0.2, 1)
         _ShockwaveSpeed ("Floor Shockwave Speed", Range(0, 4)) = 0.0
         _ShockwaveStrength ("Floor Shockwave Strength", Range(0, 3)) = 0.0
@@ -40,7 +44,7 @@ Shader "AAOH/ArenaSurface"
             "RenderPipeline" = "UniversalPipeline"
         }
 
-        Cull Back
+        Cull [_CullMode]
         ZWrite On
 
         Pass
@@ -98,9 +102,11 @@ Shader "AAOH/ArenaSurface"
                 half4  _RimColor;
                 half   _RimPower;
                 half   _RimStrength;
-                half   _AmbientBoost;
-                half   _BumpScale;
-                half4  _ShockwaveColor;
+                half _AmbientBoost;
+                half _BumpScale;
+                half _AlphaClip;
+                half _Cutoff;
+                half4 _ShockwaveColor;
                 half   _ShockwaveSpeed;
                 half   _ShockwaveStrength;
             CBUFFER_END
@@ -157,6 +163,10 @@ Shader "AAOH/ArenaSurface"
                 UNITY_SETUP_INSTANCE_ID(input);
 
                 half4 texCol = SAMPLE_TEXTURE2D(_BaseMap, sampler_BaseMap, input.uv);
+                if (_AlphaClip > 0.5h)
+                {
+                    clip(texCol.a - _Cutoff);
+                }
                 half3 albedo = texCol.rgb * _BaseColor.rgb;
 
                 // Subtle organic stone/mineral variation with zero rectangular grid seams

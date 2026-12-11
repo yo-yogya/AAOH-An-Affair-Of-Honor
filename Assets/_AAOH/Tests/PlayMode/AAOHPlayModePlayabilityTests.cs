@@ -824,6 +824,15 @@ namespace AAOH.Tests.PlayMode
             Assert.IsNotNull(standIn.SpriteRenderer);
             Assert.IsNotNull(standIn.SpriteRenderer.sprite);
             StringAssert.StartsWith("Wizard_", standIn.SpriteRenderer.sprite.name);
+            Assert.AreEqual(Color.white, standIn.SpriteRenderer.color,
+                "Wizard sprite must render completely untinted (Color.white) across guilds.");
+
+            foreach (GuildType gt in (GuildType[])System.Enum.GetValues(typeof(GuildType)))
+            {
+                standIn.ApplyGuildTheme(gt);
+                Assert.AreEqual(Color.white, standIn.SpriteRenderer.color,
+                    $"Wizard sprite tint must stay Color.white for guild {gt}.");
+            }
 
             var moveListBar = GameObject.Find("BottomMoveListPanel")?.GetComponent<SpellBarController>();
             Assert.IsNotNull(moveListBar);

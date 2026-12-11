@@ -25,7 +25,7 @@ Material:
     m_TexEnvs:
     - _BaseMap:
         m_Texture: {fileID: 2800000, guid: 571d7137390cb8c4db2110d8881a17da, type: 3}
-        m_Scale: {x: 10, y: 7}
+        m_Scale: {x: 9, y: 6.5}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
         m_Texture: {fileID: 2800000, guid: e93472d37b7cc2647be7dc3061c44ffa, type: 3}
@@ -37,23 +37,26 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 0
     - _AmbientBoost: 0.14
-    - _BumpScale: 1.35
+    - _BumpScale: 1.45
+    - _CullMode: 2
+    - _Cutoff: 0.45
     - _DetailScale: 8.5
-    - _DetailStrength: 0.08
+    - _DetailStrength: 0.06
     - _EmitPulseMax: 1.24
     - _EmitPulseMin: 0.76
     - _EmitPulseSpeed: 1.4
-    - _EmitStrength: 0.08
+    - _EmitStrength: 0.06
     - _RimPower: 3.1
-    - _RimStrength: 0.24
+    - _RimStrength: 0.22
     - _ShockwaveSpeed: 0
     - _ShockwaveStrength: 0
-    - _Smoothness: 0.62
-    - _SpecStrength: 0.34
+    - _Smoothness: 0.72
+    - _SpecStrength: 0.42
     m_Colors:
-    - _BaseColor: {r: 0.42, g: 0.4, b: 0.45, a: 1}
-    - _EmitColor: {r: 0.07, g: 0.06, b: 0.08, a: 1}
+    - _BaseColor: {r: 0.52, g: 0.5, b: 0.56, a: 1}
+    - _EmitColor: {r: 0.05, g: 0.05, b: 0.07, a: 1}
     - _RimColor: {r: 0.95, g: 0.72, b: 0.5, a: 1}
     - _ScrollSpeed: {r: 0, g: 0, b: 0, a: 0}
     - _ShockwaveColor: {r: 1, g: 0.6, b: 0.2, a: 1}

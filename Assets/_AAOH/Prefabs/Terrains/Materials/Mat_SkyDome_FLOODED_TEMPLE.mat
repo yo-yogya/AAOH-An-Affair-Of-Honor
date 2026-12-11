@@ -22,7 +22,11 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _SkyTex:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
     - _AuroraStrength: 0
@@ -32,6 +36,7 @@ Material:
     - _FlashSpeed: 1.1
     - _FlashStrength: 0.35
     - _HorizonGlowStrength: 0.75
+    - _SkyTexStrength: 0
     - _StarStrength: 0.1
     m_Colors:
     - _AuroraColor: {r: 0, g: 1, b: 1, a: 1}

@@ -37,22 +37,25 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 0
     - _AmbientBoost: 0.14
-    - _BumpScale: 1.15
+    - _BumpScale: 1.4
+    - _CullMode: 2
+    - _Cutoff: 0.45
     - _DetailScale: 8.5
-    - _DetailStrength: 0.1
-    - _EmitPulseMax: 1.12
-    - _EmitPulseMin: 0.78
-    - _EmitPulseSpeed: 1.2
-    - _EmitStrength: 0.42
+    - _DetailStrength: 0.05
+    - _EmitPulseMax: 1.1
+    - _EmitPulseMin: 0.8
+    - _EmitPulseSpeed: 1.1
+    - _EmitStrength: 0.38
     - _RimPower: 3.1
-    - _RimStrength: 0.22
+    - _RimStrength: 0.2
     - _ShockwaveSpeed: 0
     - _ShockwaveStrength: 0
-    - _Smoothness: 0.68
-    - _SpecStrength: 0.28
+    - _Smoothness: 0.74
+    - _SpecStrength: 0.38
     m_Colors:
-    - _BaseColor: {r: 0.92, g: 0.9, b: 0.88, a: 1}
+    - _BaseColor: {r: 0.94, g: 0.93, b: 0.92, a: 1}
     - _EmitColor: {r: 1, g: 0.84, b: 0.48, a: 1}
     - _RimColor: {r: 0.92, g: 0.72, b: 0.44, a: 1}
     - _ScrollSpeed: {r: 0, g: 0, b: 0, a: 0}

@@ -23,6 +23,9 @@ Shader "AAOH/ArenaSkyDome"
         _CelestialColor ("Eclipse / Sun Halo Color", Color) = (1, 0.85, 0.45, 1)
         _CelestialDir ("Celestial Disc Direction", Vector) = (0, 0.42, 0.91, 0)
         _CelestialSize ("Celestial Halo Size", Range(0, 0.5)) = 0.0
+
+        [NoScaleOffset] _SkyTex ("Panoramic Sky Backdrop", 2D) = "black" {}
+        _SkyTexStrength ("Panoramic Sky Blend", Range(0, 1)) = 0.0
     }
 
     SubShader
@@ -59,6 +62,9 @@ Shader "AAOH/ArenaSkyDome"
                 float3 dirOS      : TEXCOORD0;
             };
 
+            TEXTURE2D(_SkyTex);
+            SAMPLER(sampler_SkyTex);
+
             CBUFFER_START(UnityPerMaterial)
                 half4 _ZenithColor;
                 half4 _MidColor;
@@ -77,6 +83,7 @@ Shader "AAOH/ArenaSkyDome"
                 half4 _CelestialColor;
                 float4 _CelestialDir;
                 half  _CelestialSize;
+                half  _SkyTexStrength;
             CBUFFER_END
 
             half SmoothSkyFbm(float3 dir, float speed, float timeVal)
@@ -110,6 +117,14 @@ Shader "AAOH/ArenaSkyDome"
 
                 half3 sky = lerp(_HorizonColor.rgb, _MidColor.rgb, smoothstep(0.0, 0.42, y));
                 sky = lerp(sky, _ZenithColor.rgb, smoothstep(0.35, 0.95, y));
+
+                if (_SkyTexStrength > 0.001h)
+                {
+                    float panU = clamp(0.5 + atan2(d.x, max(0.06, abs(d.z))) / 2.25, 0.002, 0.998);
+                    float panV = clamp((d.y + 0.08) / 0.85, 0.002, 0.998);
+                    half3 panSample = SAMPLE_TEXTURE2D(_SkyTex, sampler_SkyTex, float2(panU, panV)).rgb;
+                    sky = lerp(sky, panSample, _SkyTexStrength * smoothstep(-0.15, 0.25, d.z));
+                }
 
                 // Horizon back-glow concentrated behind the Wizard (+Z)
                 half northMask = saturate(d.z * 0.65 + 0.35);

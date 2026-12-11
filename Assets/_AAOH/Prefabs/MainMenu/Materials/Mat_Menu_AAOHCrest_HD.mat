@@ -12,7 +12,8 @@ Material:
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
-  m_InvalidKeywords: []
+  m_InvalidKeywords:
+  - _ALPHACLIP_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
@@ -37,24 +38,27 @@ Material:
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 1
     - _AmbientBoost: 0.14
-    - _BumpScale: 1.45
+    - _BumpScale: 1.6
+    - _CullMode: 0
+    - _Cutoff: 0.4
     - _DetailScale: 8.5
-    - _DetailStrength: 0.04
-    - _EmitPulseMax: 1.14
-    - _EmitPulseMin: 0.86
-    - _EmitPulseSpeed: 1.6
-    - _EmitStrength: 1.35
+    - _DetailStrength: 0.02
+    - _EmitPulseMax: 1.12
+    - _EmitPulseMin: 0.88
+    - _EmitPulseSpeed: 1.5
+    - _EmitStrength: 0.95
     - _RimPower: 3.1
-    - _RimStrength: 0.4
+    - _RimStrength: 0.38
     - _ShockwaveSpeed: 0
     - _ShockwaveStrength: 0
-    - _Smoothness: 0.78
-    - _SpecStrength: 0.72
+    - _Smoothness: 0.82
+    - _SpecStrength: 0.84
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
-    - _EmitColor: {r: 1, g: 0.88, b: 0.52, a: 1}
-    - _RimColor: {r: 1, g: 0.84, b: 0.44, a: 1}
+    - _EmitColor: {r: 1, g: 0.88, b: 0.54, a: 1}
+    - _RimColor: {r: 1, g: 0.86, b: 0.52, a: 1}
     - _ScrollSpeed: {r: 0, g: 0, b: 0, a: 0}
     - _ShockwaveColor: {r: 1, g: 0.6, b: 0.2, a: 1}
   m_BuildTextureStacks: []

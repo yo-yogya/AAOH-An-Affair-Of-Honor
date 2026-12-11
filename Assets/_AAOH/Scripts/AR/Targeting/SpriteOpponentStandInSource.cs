@@ -152,7 +152,7 @@ namespace AAOH.AR.Targeting
         }
 
         /// <summary>
-        /// Applies an explicit GuildColorTheme (Primary -> wizard sprite tint, Secondary -> opponent rune, Accent -> aura glow).
+        /// Applies an explicit GuildColorTheme (keeps wizard sprite untinted at Color.white; Secondary -> opponent rune, Accent -> aura glow).
         /// </summary>
         public void ApplyGuildTheme(GuildColorTheme theme, GuildType? guildType = null)
         {
@@ -164,7 +164,7 @@ namespace AAOH.AR.Targeting
             _appliedGuildType = guildType;
             _activeGuildTheme = theme;
             _hasGuildThemeApplied = true;
-            tintColor = primary;
+            tintColor = Color.white;
 
             EnsureSpriteVisual();
             if (spriteRenderer != null && !_isFaintPlaying)
@@ -190,7 +190,7 @@ namespace AAOH.AR.Targeting
             _appliedGuildType = null;
             _activeGuildTheme = GuildColorThemes.DefaultTheme;
             _hasGuildThemeApplied = false;
-            tintColor = _activeGuildTheme.PrimaryColor;
+            tintColor = Color.white;
 
             if (spriteRenderer != null && !_isFaintPlaying)
             {

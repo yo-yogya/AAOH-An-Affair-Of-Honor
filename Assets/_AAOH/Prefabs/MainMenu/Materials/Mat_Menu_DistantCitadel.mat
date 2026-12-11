@@ -24,37 +24,40 @@ Material:
     serializedVersion: 3
     m_TexEnvs:
     - _BaseMap:
-        m_Texture: {fileID: 2800000, guid: 3f9bcacd5571aa64e8404ac0708f4f4d, type: 3}
-        m_Scale: {x: 1.5, y: 1.2}
+        m_Texture: {fileID: 2800000, guid: 571d7137390cb8c4db2110d8881a17da, type: 3}
+        m_Scale: {x: 6, y: 2}
         m_Offset: {x: 0, y: 0}
     - _BumpMap:
-        m_Texture: {fileID: 2800000, guid: fdecac46f455c02488613dc9633f9804, type: 3}
+        m_Texture: {fileID: 2800000, guid: e93472d37b7cc2647be7dc3061c44ffa, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _EmitMap:
-        m_Texture: {fileID: 2800000, guid: 6f420b1e618ea304594ae7f5fb8f162e, type: 3}
+        m_Texture: {fileID: 0}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
+    - _AlphaClip: 0
     - _AmbientBoost: 0.14
-    - _BumpScale: 0.95
+    - _BumpScale: 0.8
+    - _CullMode: 2
+    - _Cutoff: 0.45
     - _DetailScale: 8.5
     - _DetailStrength: 0.04
-    - _EmitPulseMax: 1.1
-    - _EmitPulseMin: 0.88
-    - _EmitPulseSpeed: 1.1
-    - _EmitStrength: 0.95
+    - _EmitPulseMax: 1.24
+    - _EmitPulseMin: 0.76
+    - _EmitPulseSpeed: 1.4
+    - _EmitStrength: 0.08
     - _RimPower: 3.1
-    - _RimStrength: 0.46
+    - _RimStrength: 0.24
     - _ShockwaveSpeed: 0
     - _ShockwaveStrength: 0
-    - _Smoothness: 0.34
-    - _SpecStrength: 0.16
+    - _Smoothness: 0.45
+    - _SpecStrength: 0.22
     m_Colors:
-    - _BaseColor: {r: 0.58, g: 0.48, b: 0.62, a: 1}
-    - _EmitColor: {r: 1, g: 0.76, b: 0.4, a: 1}
-    - _RimColor: {r: 1, g: 0.74, b: 0.5, a: 1}
+    - _BaseColor: {r: 0.32, g: 0.28, b: 0.38, a: 1}
+    - _EmitColor: {r: 0.05, g: 0.04, b: 0.07, a: 1}
+    - _RimColor: {r: 0.95, g: 0.72, b: 0.48, a: 1}
     - _ScrollSpeed: {r: 0, g: 0, b: 0, a: 0}
     - _ShockwaveColor: {r: 1, g: 0.6, b: 0.2, a: 1}
   m_BuildTextureStacks: []

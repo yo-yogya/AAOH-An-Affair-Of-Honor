@@ -22,26 +22,31 @@ Material:
   m_LockedProperties: 
   m_SavedProperties:
     serializedVersion: 3
-    m_TexEnvs: []
+    m_TexEnvs:
+    - _SkyTex:
+        m_Texture: {fileID: 2800000, guid: 5fa786928a0ea3a41abb37b476827aec, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
     m_Ints: []
     m_Floats:
-    - _AuroraStrength: 0.2
-    - _CelestialSize: 0.11
-    - _CloudSpeed: 0.016
-    - _CloudStrength: 0.62
+    - _AuroraStrength: 0.1
+    - _CelestialSize: 0
+    - _CloudSpeed: 0.012
+    - _CloudStrength: 0.12
     - _FlashSpeed: 1.6
     - _FlashStrength: 0
-    - _HorizonGlowStrength: 0.94
-    - _StarStrength: 0.5
+    - _HorizonGlowStrength: 0.38
+    - _SkyTexStrength: 0.95
+    - _StarStrength: 0.46
     m_Colors:
     - _AuroraColor: {r: 0.45, g: 0.84, b: 0.88, a: 1}
-    - _CelestialColor: {r: 1, g: 0.84, b: 0.54, a: 1}
+    - _CelestialColor: {r: 1, g: 1, b: 1, a: 1}
     - _CelestialDir: {r: -0.18, g: 0.28, b: 0.94, a: 0}
     - _CloudTint: {r: 0.95, g: 0.67, b: 0.56, a: 1}
     - _FlashColor: {r: 1, g: 1, b: 1, a: 1}
-    - _HorizonColor: {r: 0.88, g: 0.53, b: 0.39, a: 1}
+    - _HorizonColor: {r: 0.88, g: 0.54, b: 0.39, a: 1}
     - _HorizonGlowColor: {r: 1, g: 0.77, b: 0.45, a: 1}
-    - _MidColor: {r: 0.36, g: 0.25, b: 0.43, a: 1}
-    - _ZenithColor: {r: 0.1, g: 0.12, b: 0.27, a: 1}
+    - _MidColor: {r: 0.34, g: 0.24, b: 0.41, a: 1}
+    - _ZenithColor: {r: 0.09, g: 0.11, b: 0.25, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
