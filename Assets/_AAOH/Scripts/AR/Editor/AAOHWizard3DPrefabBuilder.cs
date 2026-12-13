@@ -204,8 +204,17 @@ namespace AAOH.AR.Editor
                     mat.shader = urpLit;
                 }
 
-                // Material BaseColor property stores sRGB in Unity .mat assets regardless of Linear/Gamma color space.
-                Color baseSrgb = spec.LinearBase.gamma;
+                // Compensate for Gamma-space Unity lighting without Blender AgX tone-mapping so dark/mid
+                // crimson, plum, and cobalt fabrics stay rich and saturated rather than milky.
+                Color baseSrgb = spec.LinearBase;
+                if (colorSpace == ColorSpace.Gamma)
+                {
+                    baseSrgb = ToFilmicGamma(spec.LinearBase);
+                }
+                else
+                {
+                    baseSrgb = spec.LinearBase.gamma;
+                }
                 baseSrgb.a = 1f;
                 mat.SetColor("_BaseColor", baseSrgb);
                 mat.SetColor("_Color", baseSrgb);
@@ -233,6 +242,16 @@ namespace AAOH.AR.Editor
             }
 
             return created;
+        }
+
+        private static Color ToFilmicGamma(Color linear)
+        {
+            const float invGamma = 1f / 1.50f;
+            return new Color(
+                Mathf.Pow(Mathf.Clamp01(linear.r), invGamma),
+                Mathf.Pow(Mathf.Clamp01(linear.g), invGamma),
+                Mathf.Pow(Mathf.Clamp01(linear.b), invGamma),
+                linear.a);
         }
 
         private static Color NormalizeEmissionForLdrOrHdr(Color linearEm, float strength)
