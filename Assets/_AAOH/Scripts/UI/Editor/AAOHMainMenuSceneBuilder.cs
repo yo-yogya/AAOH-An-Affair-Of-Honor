@@ -117,6 +117,29 @@ namespace AAOH.UI.Editor
             heroSr.sprite = defaultHeroWizardSprite;
             heroSr.sortingOrder = 2;
 
+            var defaultHero3DPrefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/_AAOH/Resources/AAOH/Wizards3D/Wizard_AQUA.prefab");
+            if (defaultHero3DPrefab != null)
+            {
+                var hero3DRoot = new GameObject("HeroWizard3DRoot");
+                hero3DRoot.transform.SetParent(heroGo.transform, false);
+                hero3DRoot.transform.localPosition = Vector3.zero;
+                hero3DRoot.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                hero3DRoot.transform.localScale = Vector3.one;
+
+                var hero3DInstance = PrefabUtility.InstantiatePrefab(defaultHero3DPrefab, hero3DRoot.transform) as GameObject;
+                if (hero3DInstance == null)
+                {
+                    hero3DInstance = UnityEngine.Object.Instantiate(defaultHero3DPrefab, hero3DRoot.transform, false);
+                }
+
+                hero3DInstance.name = "Wizard_AQUA";
+                hero3DInstance.transform.localPosition = Vector3.zero;
+                hero3DInstance.transform.localRotation = Quaternion.identity;
+                hero3DInstance.transform.localScale = Vector3.one;
+                heroSr.forceRenderingOff = true;
+            }
+
             var staffLightGo = new GameObject("StaffGlowLight", typeof(Light));
             staffLightGo.transform.SetParent(heroGo.transform, false);
             staffLightGo.transform.localPosition = new Vector3(-0.37f, 1.46f, -0.22f);
@@ -293,10 +316,10 @@ namespace AAOH.UI.Editor
             dockGrid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             dockGrid.constraintCount = 4;
 
-            UnityEngine.UI.Button singleBtn = BuildHomeMenuButton("BtnSingleplayer", dockRt, chrome.BtnRoyalPrimary, Color.white, font, "SINGLEPLAYER", "VS CPU DUEL", chrome.SwordsIcon, out _, out _);
-            UnityEngine.UI.Button multiBtn = BuildHomeMenuButton("BtnMultiplayer", dockRt, chrome.BtnRoyalSecondary, Color.white, font, "MULTIPLAYER", "ONLINE / LAN ROOM", chrome.CrownDualIcon, out _, out _);
-            UnityEngine.UI.Button buildBtn = BuildHomeMenuButton("BtnCharacterBuild", dockRt, chrome.BtnRoyalSlate, Color.white, font, "CHARACTER BUILD", "Aqua • Balanced", guilds.Count > 0 ? guilds[0].Icon : chrome.OrbIcon, out TMP_Text dockBuildSubTxt, out UnityEngine.UI.Image dockBuildGuildIcon);
-            UnityEngine.UI.Button optionsBtn = BuildHomeMenuButton("BtnOptions", dockRt, chrome.BtnRoyalSlate, Color.white, font, "OPTIONS", "AUDIO & VISUALS", chrome.GearIcon, out _, out _);
+            UnityEngine.UI.Button singleBtn = BuildHomeMenuButton("BtnSingleplayer", dockRt, chrome.BtnRoyalPrimary, Color.white, font, "SINGLEPLAYER", "VS CPU DUEL", null, out _, out _);
+            UnityEngine.UI.Button multiBtn = BuildHomeMenuButton("BtnMultiplayer", dockRt, chrome.BtnRoyalSecondary, Color.white, font, "MULTIPLAYER", "ONLINE / LAN ROOM", null, out _, out _);
+            UnityEngine.UI.Button buildBtn = BuildHomeMenuButton("BtnCharacterBuild", dockRt, chrome.BtnRoyalSlate, Color.white, font, "CHARACTER BUILD", "Aqua • Balanced", null, out TMP_Text dockBuildSubTxt, out UnityEngine.UI.Image dockBuildGuildIcon);
+            UnityEngine.UI.Button optionsBtn = BuildHomeMenuButton("BtnOptions", dockRt, chrome.BtnRoyalSlate, Color.white, font, "OPTIONS", "AUDIO & VISUALS", null, out _, out _);
 
             // C. CHARACTER BUILD MODAL
             BuildCharacterBuildModal(

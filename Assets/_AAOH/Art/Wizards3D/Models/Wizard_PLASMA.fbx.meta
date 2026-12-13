@@ -1,0 +1,401 @@
+fileFormatVersion: 2
+guid: f1c39486fe9acd6468fe1f2ced094c48
+ModelImporter:
+  serializedVersion: 24600
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aqua_BeltLeather
+    second: {fileID: 2100000, guid: 128f2cf509b732a4cb4d19b1805faad6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aqua_CyanEye
+    second: {fileID: 2100000, guid: e3ce709b652ed0e479bea0caa39ed700, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aqua_IceCrystal
+    second: {fileID: 2100000, guid: 6cfc47c1ada42424183e83092a5956dc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aqua_IceTrim
+    second: {fileID: 2100000, guid: 7ffdf9f76fb94004697ee299ec059103, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aqua_NavyInner
+    second: {fileID: 2100000, guid: 595a405fe4379dc4f9859a7c791f7e5f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aqua_RoyalBlue
+    second: {fileID: 2100000, guid: 46436961e7976884a94355590b6fad5a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aqua_Silver
+    second: {fileID: 2100000, guid: da3c7b9b242f23248b8da20747dd4234, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aqua_Skin
+    second: {fileID: 2100000, guid: 5569d1f879159d742919b64bc789afb7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aqua_StaffWood
+    second: {fileID: 2100000, guid: 7ea83c55706e75f4e9d55b1fda047b88, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aqua_TealStole
+    second: {fileID: 2100000, guid: 0d933308b554ecf4a90cc3ffd10efc6f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Aqua_WhiteHair
+    second: {fileID: 2100000, guid: 9eec62b7d39f3b34c9308f214758ee96, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_CrescentMoon
+    second: {fileID: 2100000, guid: 4723ae664eaec2e49aff7abba69b9c40, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_Crimson
+    second: {fileID: 2100000, guid: 6b6f2286f2dcdda4faf58d51362a7f61, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_DarkPants
+    second: {fileID: 2100000, guid: e52862c6500eb5e4bb5223509d9f9361, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_GoldTrim
+    second: {fileID: 2100000, guid: f79cc8b1e05f7fd49915f4aea31d5eed, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_IvoryMask
+    second: {fileID: 2100000, guid: 427cce898accb704fbc3640800a74005, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_MagentaEye
+    second: {fileID: 2100000, guid: 70fba287a1b996348afd60ad8ab25117, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_PlumCloth
+    second: {fileID: 2100000, guid: 36b88d0f83a2df046b59e3f93783f1e9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_RubyGem
+    second: {fileID: 2100000, guid: b83593ddbb282e64fb0cec3da78891f9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_Skin
+    second: {fileID: 2100000, guid: 255d9b29610386c419db7d1ccafa911c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_StaffWood
+    second: {fileID: 2100000, guid: 15c04756604de0f4bbb9f61eda7f7f4d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_StarGlow
+    second: {fileID: 2100000, guid: 2393a7f909d67a149baafad7da044c14, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Gambit_Void
+    second: {fileID: 2100000, guid: 446e3aa501b2b4943a3c434787dac48b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Holy_BlondeHair
+    second: {fileID: 2100000, guid: 22f686b57ffe1cf4b8327e0be89585e6, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Holy_BrownShoes
+    second: {fileID: 2100000, guid: 88d462b967d415a46a419055eb8299d0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Holy_DarkEye
+    second: {fileID: 2100000, guid: 237f8151a201fe840a6f43ba351a4445, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Holy_EmeraldSash
+    second: {fileID: 2100000, guid: 5b05fce0486577546805a6e30ceb99d3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Holy_Gold
+    second: {fileID: 2100000, guid: 7e323ce8b0cbf4a4582746c97d2874e0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Holy_IvoryRobe
+    second: {fileID: 2100000, guid: 8990bc7bc1ee45c41a4a04108e080e66, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Holy_PureWhite
+    second: {fileID: 2100000, guid: e9da3dc35328cd546bebc16ed2c9c71e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Holy_RadiantHalo
+    second: {fileID: 2100000, guid: d00f02fc9fbc46c4e92228713b1c0bb1, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Holy_Skin
+    second: {fileID: 2100000, guid: 34f3f085e6f2f324d83da11a61e24801, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_Boot
+    second: {fileID: 2100000, guid: 894a20f6007a1dc478c96ef853a73b7c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_CharcoalCloth
+    second: {fileID: 2100000, guid: 8cf23cd9ccc461f41b210f5a0a8f7fef, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_CrimsonRobe
+    second: {fileID: 2100000, guid: 1da0637b33548f846b9cd680a22980ea, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_DarkMetal
+    second: {fileID: 2100000, guid: 73cbdd1360ded10448f3c6532c3ea8d4, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_EyeGlow
+    second: {fileID: 2100000, guid: 547be80eb2352eb4bb2d48830fd9237d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_FlameCore
+    second: {fileID: 2100000, guid: 2281e6695b5c97f47b8d081bdceb5fa0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_FlameOuter
+    second: {fileID: 2100000, guid: 563f4dc40121cda4b810e5bfbcea6962, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_GoldTrim
+    second: {fileID: 2100000, guid: 169d8fcf1939ec241b23e65408a0c6d0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_HandSkin
+    second: {fileID: 2100000, guid: 98448556f1e150249980d9093eb790b3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_Hood
+    second: {fileID: 2100000, guid: b05e66ec3b579e6499bb68855afbb053, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_Horn
+    second: {fileID: 2100000, guid: 46ae7e911188d02469415d534ed0c3d9, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_LavaArmor
+    second: {fileID: 2100000, guid: 6504d6bad35037044aa24c83696a6300, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_RubyGem
+    second: {fileID: 2100000, guid: fb146df98f4da3a4f9714fa0657af7fb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_ShadowVoid
+    second: {fileID: 2100000, guid: 8eac971e813ee304296c9cfa8c06ba86, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Magma_StaffWood
+    second: {fileID: 2100000, guid: 533bbe3579edcb44aab872416e57356b, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plasma_BrownLeather
+    second: {fileID: 2100000, guid: 07904ce41f97fa841954286a848b4cc2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plasma_CyanGlow
+    second: {fileID: 2100000, guid: f1fc746118e65d14cba8ce3493192e20, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plasma_DarkNavy
+    second: {fileID: 2100000, guid: 8b4c5f83e037e784a9dfed3683834d98, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plasma_PurpleHorn
+    second: {fileID: 2100000, guid: b3d6537225bfc2448869e9d8a69d09a7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plasma_RoyalPurple
+    second: {fileID: 2100000, guid: 300d8eacef2912244b9fc835a9267bc8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plasma_ShadowVoid
+    second: {fileID: 2100000, guid: 9e16a4751f8c93d45a79b5ebff0bf697, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plasma_SilverArmor
+    second: {fileID: 2100000, guid: 98fc07681cb160949b3b92d37b40cb6d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plasma_Skin
+    second: {fileID: 2100000, guid: aa90debe4c149d34b9d5093e966b890e, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plasma_StaffShaft
+    second: {fileID: 2100000, guid: 81a26d503e26e404f8eaa484ffbe833d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: Plasma_TealAccent
+    second: {fileID: 2100000, guid: 15036ca693dba5a4886a60d51a84a2e8, type: 2}
+  materials:
+    materialImportMode: 2
+    materialName: 1
+    materialSearch: 1
+    materialLocation: 0
+    searchTexturesGlobally: 0
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 2
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    preBakeConvexCollisionMesh: 0
+    preBakeTriangleCollisionMesh: 0
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    importUVs: -1
+    importVertexColors: 1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+    calculateBlendshapeNormalsDeltaFromImportedNormals: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 0
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

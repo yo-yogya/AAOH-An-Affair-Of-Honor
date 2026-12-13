@@ -12,10 +12,12 @@ namespace AAOH.AR.Targeting
     public sealed class SpriteOpponentStandInSource : OpponentTrackingSourceBehaviour
     {
         private const string VisualChildName = "SpriteStandInVisual";
+        private const string Wizard3DChildName = "Wizard3DVisualRoot";
         private const string AuraChildName = "GuildAccentAura";
         private const string ShadowChildName = "WizardGroundShadow";
         private const string OpponentRuneChildName = "OpponentArcaneRune";
         private const string BundledSpriteResourcePath = "AAOH/TempOpponentWizard";
+        private const string Default3DGuildSlug = "MAGMA";
         private const int SilhouetteWidthPx = 128;
         private const int SilhouetteHeightPx = 256;
         private const int AuraTextureSizePx = 96;
@@ -51,6 +53,21 @@ namespace AAOH.AR.Targeting
 
         [Header("Guild Theme (Runtime)")]
         [SerializeField] private bool autoSyncWithOpponentGuild = true;
+
+        [Header("3D Wizard Model")]
+        [SerializeField] private bool use3DWizardModel = true;
+        [SerializeField] private string default3DGuildSlug = Default3DGuildSlug;
+
+        private Transform _wizard3DRoot;
+        private readonly System.Collections.Generic.Dictionary<string, GameObject> _instantiated3DWizards =
+            new System.Collections.Generic.Dictionary<string, GameObject>(5, System.StringComparer.OrdinalIgnoreCase);
+        private readonly System.Collections.Generic.List<MeshRenderer> _active3DMeshRenderers =
+            new System.Collections.Generic.List<MeshRenderer>(4);
+        private string _active3DSlug;
+        private MaterialPropertyBlock _hitFlashMpb;
+        private static readonly int EmissionColorShaderId = Shader.PropertyToID("_EmissionColor");
+        private static readonly System.Collections.Generic.Dictionary<string, GameObject> CachedWizard3DPrefabs =
+            new System.Collections.Generic.Dictionary<string, GameObject>(5, System.StringComparer.OrdinalIgnoreCase);
 
         private Vector3 _baseVisualLocalPos;
         private bool _hasCapturedBaseVisualPos;
@@ -104,6 +121,12 @@ namespace AAOH.AR.Targeting
                     spriteRenderer.transform.localPosition = _baseVisualLocalPos + _externalLocalOffset;
                 }
             }
+            if (_wizard3DRoot != null)
+            {
+                _wizard3DRoot.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                _wizard3DRoot.localScale = Vector3.one;
+            }
+            ClearHitFlashOn3DModel();
             UpdateGuildAccentAuraVisual(1f);
         }
 
@@ -244,6 +267,7 @@ namespace AAOH.AR.Targeting
             {
                 _groundShadowRenderer.enabled = spriteRenderer != null && spriteRenderer.enabled;
             }
+            Update3DWizardVisibility();
 
             RefreshAndPublishFrame();
         }
@@ -262,6 +286,14 @@ namespace AAOH.AR.Targeting
             if (_groundShadowRenderer != null)
             {
                 _groundShadowRenderer.enabled = false;
+            }
+            if (_wizard3DRoot != null)
+            {
+                _wizard3DRoot.gameObject.SetActive(false);
+            }
+            if (spriteRenderer != null)
+            {
+                spriteRenderer.forceRenderingOff = false;
             }
         }
 
@@ -309,6 +341,7 @@ namespace AAOH.AR.Targeting
             {
                 _groundShadowRenderer.enabled = active;
             }
+            Update3DWizardVisibility();
         }
 
         /// <summary>
@@ -367,6 +400,7 @@ namespace AAOH.AR.Targeting
 
             spriteRenderer.sprite = ResolveActiveSprite();
             spriteRenderer.color = tintColor;
+            Ensure3DWizardVisual();
         }
 
         private static readonly System.Collections.Generic.Dictionary<GuildType, Sprite> CachedGuildWizardSprites =
@@ -457,6 +491,11 @@ namespace AAOH.AR.Targeting
                 col.a = Mathf.Lerp(tintColor.a, 0.18f, t);
                 faintAlphaScale = col.a;
                 spriteRenderer.color = col;
+                if (_wizard3DRoot != null)
+                {
+                    _wizard3DRoot.localRotation = Quaternion.Euler(-20f * t, 180f, 0f);
+                    _wizard3DRoot.localScale = Vector3.one * Mathf.Lerp(1f, 0.85f, t);
+                }
             }
 
             if (enableIdleBob && Application.isPlaying && !_isFaintPlaying)
@@ -498,6 +537,215 @@ namespace AAOH.AR.Targeting
             }
 
             UpdateGroundShadowVisual(faintAlphaScale);
+            Update3DWizardVisibility();
+        }
+
+        /// <summary>
+        /// Zero-GC hit-flash & squash hook invoked by BattleHitFxCoordinator so the 3D wizard reacts to impacts.
+        /// </summary>
+        public void SetExternalHitFlash(bool active, Color flashColor, float flashMix, float squashAmount = 0f)
+        {
+            if (_wizard3DRoot != null && !_isFaintPlaying)
+            {
+                float s = Mathf.Clamp01(squashAmount);
+                _wizard3DRoot.localScale = s > 0.001f
+                    ? new Vector3(1f + s * 0.14f, 1f - s * 0.14f, 1f)
+                    : Vector3.one;
+            }
+
+            if (!active || flashMix <= 0.01f)
+            {
+                ClearHitFlashOn3DModel();
+                return;
+            }
+
+            _hitFlashMpb ??= new MaterialPropertyBlock();
+            Color emissive = flashColor * (1.25f * Mathf.Clamp01(flashMix));
+            emissive.a = 1f;
+            _hitFlashMpb.SetColor(EmissionColorShaderId, emissive);
+
+            for (int i = 0; i < _active3DMeshRenderers.Count; i++)
+            {
+                MeshRenderer mr = _active3DMeshRenderers[i];
+                if (mr != null)
+                {
+                    mr.SetPropertyBlock(_hitFlashMpb);
+                }
+            }
+        }
+
+        private void ClearHitFlashOn3DModel()
+        {
+            for (int i = 0; i < _active3DMeshRenderers.Count; i++)
+            {
+                MeshRenderer mr = _active3DMeshRenderers[i];
+                if (mr != null)
+                {
+                    mr.SetPropertyBlock(null);
+                }
+            }
+        }
+
+        private bool ShouldRender3DForCurrentState()
+        {
+            if (!use3DWizardModel)
+            {
+                return false;
+            }
+
+            if (customSprite != null &&
+                !IsDefaultTempWizardSprite(customSprite) &&
+                !customSprite.name.StartsWith("Wizard_", System.StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            string slug = ResolveDesired3DGuildSlug();
+            return ResolveWizard3DPrefab(slug) != null;
+        }
+
+        private string ResolveDesired3DGuildSlug()
+        {
+            if (_hasGuildThemeApplied && _appliedGuildType.HasValue && GuildColorThemes.IsDefinedGuildType(_appliedGuildType.Value))
+            {
+                string slug = GetGuildWizardSlug(_appliedGuildType.Value);
+                if (!string.IsNullOrEmpty(slug))
+                {
+                    return slug;
+                }
+            }
+
+            return !string.IsNullOrWhiteSpace(default3DGuildSlug)
+                ? default3DGuildSlug.Trim().ToUpperInvariant()
+                : Default3DGuildSlug;
+        }
+
+        private static GameObject ResolveWizard3DPrefab(string slug)
+        {
+            if (string.IsNullOrEmpty(slug))
+            {
+                return null;
+            }
+
+            if (CachedWizard3DPrefabs.TryGetValue(slug, out GameObject cached) && cached != null)
+            {
+                return cached;
+            }
+
+            GameObject loaded = Resources.Load<GameObject>($"AAOH/Wizards3D/Wizard_{slug}");
+            if (loaded != null)
+            {
+                CachedWizard3DPrefabs[slug] = loaded;
+            }
+
+            return loaded;
+        }
+
+        private void Ensure3DWizardVisual()
+        {
+            if (spriteRenderer == null)
+            {
+                return;
+            }
+
+            if (_wizard3DRoot == null)
+            {
+                Transform existingRoot = spriteRenderer.transform.Find(Wizard3DChildName);
+                if (existingRoot == null)
+                {
+                    var rootGo = new GameObject(Wizard3DChildName);
+                    existingRoot = rootGo.transform;
+                    existingRoot.SetParent(spriteRenderer.transform, false);
+                }
+
+                _wizard3DRoot = existingRoot;
+            }
+
+            _wizard3DRoot.localPosition = Vector3.zero;
+            if (!_isFaintPlaying)
+            {
+                _wizard3DRoot.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                _wizard3DRoot.localScale = Vector3.one;
+            }
+
+            if (!use3DWizardModel ||
+                (customSprite != null &&
+                 !IsDefaultTempWizardSprite(customSprite) &&
+                 !customSprite.name.StartsWith("Wizard_", System.StringComparison.OrdinalIgnoreCase)))
+            {
+                _wizard3DRoot.gameObject.SetActive(false);
+                spriteRenderer.forceRenderingOff = false;
+                return;
+            }
+
+            string desiredSlug = ResolveDesired3DGuildSlug();
+            GameObject prefab = ResolveWizard3DPrefab(desiredSlug);
+            if (prefab == null)
+            {
+                _wizard3DRoot.gameObject.SetActive(false);
+                spriteRenderer.forceRenderingOff = false;
+                return;
+            }
+
+            string targetChildName = $"Wizard_{desiredSlug}";
+            if (!string.Equals(_active3DSlug, desiredSlug, System.StringComparison.OrdinalIgnoreCase) ||
+                _active3DMeshRenderers.Count == 0)
+            {
+                if (!_instantiated3DWizards.TryGetValue(desiredSlug, out GameObject instance) || instance == null)
+                {
+                    Transform existingChild = _wizard3DRoot.Find(targetChildName);
+                    if (existingChild != null)
+                    {
+                        instance = existingChild.gameObject;
+                    }
+                    else
+                    {
+                        instance = Instantiate(prefab, _wizard3DRoot, false);
+                        instance.name = targetChildName;
+                        instance.transform.localPosition = Vector3.zero;
+                        instance.transform.localRotation = Quaternion.identity;
+                        instance.transform.localScale = Vector3.one;
+                    }
+
+                    _instantiated3DWizards[desiredSlug] = instance;
+                }
+
+                for (int i = 0; i < _wizard3DRoot.childCount; i++)
+                {
+                    Transform child = _wizard3DRoot.GetChild(i);
+                    bool isTarget = child.gameObject == instance;
+                    if (child.gameObject.activeSelf != isTarget)
+                    {
+                        child.gameObject.SetActive(isTarget);
+                    }
+                }
+
+                _active3DMeshRenderers.Clear();
+                instance.GetComponentsInChildren(true, _active3DMeshRenderers);
+                _active3DSlug = desiredSlug;
+            }
+
+            Update3DWizardVisibility();
+        }
+
+        private void Update3DWizardVisibility()
+        {
+            if (spriteRenderer == null)
+            {
+                return;
+            }
+
+            bool show3D = use3DWizardModel &&
+                          isActiveAndEnabled &&
+                          spriteRenderer.enabled &&
+                          ShouldRender3DForCurrentState();
+
+            if (_wizard3DRoot != null && _wizard3DRoot.gameObject.activeSelf != show3D)
+            {
+                _wizard3DRoot.gameObject.SetActive(show3D);
+            }
+
+            spriteRenderer.forceRenderingOff = show3D;
         }
 
         private void HandleSyncedOpponentGuildChanged(GuildType? guildType)

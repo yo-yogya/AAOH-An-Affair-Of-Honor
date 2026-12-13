@@ -540,6 +540,12 @@ namespace AAOH.UI
                 _spriteMpb.SetVector(GlitchSlice2Prop, PackSlice(st.GlitchSlices[2]));
                 _spriteMpb.SetFloat(FadeAlphaProp, st.FadeAlpha);
                 sr.SetPropertyBlock(_spriteMpb);
+
+                bool flash3D = (int)st.ColourMode != 0 || st.TintAlpha > 0.01f;
+                Color flashColor3D = st.TintAlpha > 0.05f ? st.TintColour : Color.white;
+                float flashMix3D = (int)st.ColourMode != 0 ? Mathf.Max(0.85f, st.TintAlpha) : st.TintAlpha;
+                float squash3D = st.SquashPx != 0 ? Mathf.Clamp01(Mathf.Abs(st.SquashPx) / 14f) : 0f;
+                opponentStandIn.SetExternalHitFlash(flash3D, flashColor3D, flashMix3D, squash3D);
             }
 
             if (arenaRoot != null && cam != null)
@@ -571,6 +577,7 @@ namespace AAOH.UI
             if (opponentStandIn != null)
             {
                 opponentStandIn.SetExternalVisualOffsetLocal(Vector3.zero);
+                opponentStandIn.SetExternalHitFlash(false, Color.black, 0f, 0f);
                 if (opponentStandIn.SpriteRenderer != null)
                 {
                     SpriteRenderer sr = opponentStandIn.SpriteRenderer;

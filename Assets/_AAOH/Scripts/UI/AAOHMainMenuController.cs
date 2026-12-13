@@ -106,9 +106,15 @@ namespace AAOH.UI
         [SerializeField] private TMP_Text reduceFlashingValueText = null;
         [SerializeField] private UnityEngine.UI.Button resetOptionsButton = null;
 
+        private const string HeroWizard3DRootName = "HeroWizard3DRoot";
         private readonly List<SpellSO> _buildSpellBuffer = new List<SpellSO>(12);
         private readonly StringBuilder _sb = new StringBuilder(128);
         private readonly Dictionary<GuildType, Sprite> _wizardSprites = new Dictionary<GuildType, Sprite>(8);
+        private readonly Dictionary<string, GameObject> _instantiatedHero3DWizards =
+            new Dictionary<string, GameObject>(5, StringComparer.OrdinalIgnoreCase);
+        private static readonly Dictionary<string, GameObject> CachedHeroWizard3DPrefabs =
+            new Dictionary<string, GameObject>(5, StringComparer.OrdinalIgnoreCase);
+        private Transform _heroWizard3DRoot;
 
         private AudioSource _musicSource;
         private AudioSource _ambientSource;
@@ -597,6 +603,8 @@ namespace AAOH.UI
                 {
                     heroWizardRenderer.sprite = wiz;
                 }
+
+                EnsureHero3DWizardVisual(g.GuildType);
             }
             if (heroVfxRig != null)
             {
@@ -605,6 +613,100 @@ namespace AAOH.UI
             if (heroAccentLight != null)
             {
                 heroAccentLight.color = Color.Lerp(g.ThemeColor, new Color(1f, 0.88f, 0.68f, 1f), 0.35f);
+            }
+        }
+
+        private void EnsureHero3DWizardVisual(GuildType type)
+        {
+            if (heroWizardRenderer == null) return;
+
+            if (_heroWizard3DRoot == null)
+            {
+                Transform existing = heroWizardRenderer.transform.Find(HeroWizard3DRootName);
+                if (existing == null)
+                {
+                    var rootGo = new GameObject(HeroWizard3DRootName);
+                    existing = rootGo.transform;
+                    existing.SetParent(heroWizardRenderer.transform, false);
+                }
+
+                _heroWizard3DRoot = existing;
+            }
+
+            _heroWizard3DRoot.localPosition = Vector3.zero;
+            _heroWizard3DRoot.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            _heroWizard3DRoot.localScale = Vector3.one;
+
+            string slug = GetGuildWizardSlug(type);
+            GameObject prefab = ResolveHeroWizard3DPrefab(slug);
+            if (prefab == null)
+            {
+                _heroWizard3DRoot.gameObject.SetActive(false);
+                heroWizardRenderer.forceRenderingOff = false;
+                return;
+            }
+
+            string targetName = $"Wizard_{slug}";
+            if (!_instantiatedHero3DWizards.TryGetValue(slug, out GameObject instance) || instance == null)
+            {
+                Transform existingChild = _heroWizard3DRoot.Find(targetName);
+                if (existingChild != null)
+                {
+                    instance = existingChild.gameObject;
+                }
+                else
+                {
+                    instance = Instantiate(prefab, _heroWizard3DRoot, false);
+                    instance.name = targetName;
+                    instance.transform.localPosition = Vector3.zero;
+                    instance.transform.localRotation = Quaternion.identity;
+                    instance.transform.localScale = Vector3.one;
+                }
+
+                _instantiatedHero3DWizards[slug] = instance;
+            }
+
+            _heroWizard3DRoot.gameObject.SetActive(true);
+            for (int i = 0; i < _heroWizard3DRoot.childCount; i++)
+            {
+                Transform child = _heroWizard3DRoot.GetChild(i);
+                bool active = child.gameObject == instance;
+                if (child.gameObject.activeSelf != active)
+                {
+                    child.gameObject.SetActive(active);
+                }
+            }
+
+            heroWizardRenderer.forceRenderingOff = true;
+        }
+
+        private static GameObject ResolveHeroWizard3DPrefab(string slug)
+        {
+            if (string.IsNullOrEmpty(slug)) return null;
+            if (CachedHeroWizard3DPrefabs.TryGetValue(slug, out GameObject cached) && cached != null)
+            {
+                return cached;
+            }
+
+            GameObject loaded = Resources.Load<GameObject>($"AAOH/Wizards3D/Wizard_{slug}");
+            if (loaded != null)
+            {
+                CachedHeroWizard3DPrefabs[slug] = loaded;
+            }
+
+            return loaded;
+        }
+
+        private static string GetGuildWizardSlug(GuildType type)
+        {
+            switch (type)
+            {
+                case GuildType.Aqua: return "AQUA";
+                case GuildType.Gambit: return "GAMBIT";
+                case GuildType.HolyTrinity: return "HOLY_TRINITY";
+                case GuildType.Magma: return "MAGMA";
+                case GuildType.Plasma: return "PLASMA";
+                default: return "AQUA";
             }
         }
 
@@ -661,17 +763,7 @@ namespace AAOH.UI
                 return cached;
             }
 
-            string slug;
-            switch (type)
-            {
-                case GuildType.Aqua: slug = "AQUA"; break;
-                case GuildType.Gambit: slug = "GAMBIT"; break;
-                case GuildType.HolyTrinity: slug = "HOLY_TRINITY"; break;
-                case GuildType.Magma: slug = "MAGMA"; break;
-                case GuildType.Plasma: slug = "PLASMA"; break;
-                default: slug = "AQUA"; break;
-            }
-
+            string slug = GetGuildWizardSlug(type);
             Sprite loaded = Resources.Load<Sprite>($"AAOH/Wizards/Wizard_{slug}");
             if (loaded != null)
             {
