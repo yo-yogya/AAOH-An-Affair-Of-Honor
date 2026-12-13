@@ -1,6 +1,8 @@
 # An Affair of Honor (AAOH) — Project Context & Asset Manifest
 
 > **For AI Agents & Contributors:** This document captures the complete architecture, Master Specification rules, scene/editor workflows, verification commands, mobile build checklist, and full generated/free-library art asset attribution registry for **An Affair of Honor (AAOH)**.
+>
+> **Living Progress & Status Ledger:** Always read [**`PROJECT_PROGRESS.md`**](PROJECT_PROGRESS.md) at the start of any task for current project progress, uncommitted changes, latest verified test/APK results, and environment caveats—and **keep `PROJECT_PROGRESS.md` updated** (Snapshot, Verification/Build Ledger, and Chronological Milestone Log) whenever you complete changes, commits, tests, or builds.
 
 ---
 

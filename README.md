@@ -12,7 +12,7 @@
 
 *Duel elemental wizards across 10 living 3D battle colosseums—place the arena right on your floor in AR or step straight onto the battleground in Normal Tabletop POV.*
 
-[Overview](#overview) • [Core Features](#core-features) • [Guilds & Combat](#guilds-combat-paths--mechanics) • [10 Battle Arenas](#10-living-3d-battle-arenas) • [Architecture](#architecture--repo-layout) • [Getting Started](#getting-started) • [Testing & Build](#testing--verification) • [Attribution](#documentation--attribution)
+[Overview](#overview) • [Screenshots](#feature-screenshots) • [Core Features](#core-features) • [Guilds & Combat](#guilds-combat-paths--mechanics) • [10 Battle Arenas](#10-living-3d-battle-arenas) • [Architecture](#architecture--repo-layout) • [Getting Started](#getting-started) • [Testing & Build](#testing--verification) • [Attribution](#documentation--attribution)
 
 </div>
 
@@ -23,6 +23,78 @@
 **An Affair of Honor (AAOH)** is a 1v1 elemental spell-dueling game built in Unity 6 for Android (ARCore) and iOS (ARKit), targeting a locked **60 FPS** mobile budget with zero runtime `ScriptableObject` mutation and strict assembly isolation.
 
 Matches open with pre-battle customization (**5 Elemental Guilds**, **3 Combat Paths**, **10 Battle Arenas**, and **Turn-Based** or **Real-Time** pacing). During combat, you stand inside your anchored duelist ring facing an opponent wizard across a reactive 3D colosseum—in either **Normal Tabletop Mode** (full atmospheric sky dome, eclipses, and lighting) or **AR Passthrough Mode** (real-world camera plane detection with tap-to-place and two-finger pinch/twist scaling).
+
+---
+
+## Feature Screenshots
+
+Captured directly from Unity PlayMode (`720×1280` mobile portrait) across `AAOH_MainMenu.unity` and `AAOH_Battle.unity`:
+
+<table>
+  <thead>
+    <tr>
+      <th align="center">3D Courtyard Main Menu</th>
+      <th align="center">Character Build &amp; Guilds</th>
+      <th align="center">Pre-Battle Setup</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><img src="docs/screenshots/01_main_menu_courtyard.png" width="230" alt="3D Courtyard Main Menu"/></td>
+      <td align="center"><img src="docs/screenshots/02_main_menu_character_build.png" width="230" alt="Character Build Modal"/></td>
+      <td align="center"><img src="docs/screenshots/03_pre_battle_setup.png" width="230" alt="Pre-Battle Setup"/></td>
+    </tr>
+    <tr>
+      <td align="center"><em>Celestial courtyard, dusk sky dome, hero wizard &amp; mode dock</em></td>
+      <td align="center"><em>5 Guild crests, 3 Combat Paths, stats &amp; spell kit preview</em></td>
+      <td align="center"><em>Arena preview, Guild selection, spell deck &amp; Multiplayer entry</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr>
+      <th align="center">1v1 Multiplayer Lobby</th>
+      <th align="center">Volcanic Ruins Duel</th>
+      <th align="center">Pixel HitFX &amp; Battle Log</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><img src="docs/screenshots/04_multiplayer_lobby.png" width="230" alt="1v1 Multiplayer Lobby"/></td>
+      <td align="center"><img src="docs/screenshots/05_battle_volcanic_magma.png" width="230" alt="Volcanic Ruins Duel"/></td>
+      <td align="center"><img src="docs/screenshots/06_battle_hitfx_tempest_plasma.png" width="230" alt="Tempest Sanctum HitFX and Battle Log"/></td>
+    </tr>
+    <tr>
+      <td align="center"><em>Online Relay join codes &amp; direct LAN Wi-Fi host/join</em></td>
+      <td align="center"><em>Turn-Based duel vs Magma wizard with HP/EN HUD &amp; spell bar</em></td>
+      <td align="center"><em>Tempest Sanctum lightning cage, pixel-art Strike VFX &amp; Battle Log</em></td>
+    </tr>
+  </tbody>
+</table>
+
+<table>
+  <thead>
+    <tr>
+      <th align="center">Spell Inspection Tooltip</th>
+      <th align="center">AR Passthrough &amp; Controls</th>
+      <th align="center">Post-Match Victory Modal</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td align="center"><img src="docs/screenshots/07_battle_aqua_tooltip.png" width="230" alt="Spell Tooltip in Flooded Temple"/></td>
+      <td align="center"><img src="docs/screenshots/08_ar_mode_hud.png" width="230" alt="AR Passthrough and Placement Controls"/></td>
+      <td align="center"><img src="docs/screenshots/09_victory_modal.png" width="230" alt="Victory Modal"/></td>
+    </tr>
+    <tr>
+      <td align="center"><em>Long-press spell inspection card in Flooded Temple vs Aqua wizard</em></td>
+      <td align="center"><em>AR live floor placement, Reset, Lock &amp; Normal-mode toggle</em></td>
+      <td align="center"><em>Match summary, Rematch &amp; Setup controls</em></td>
+    </tr>
+  </tbody>
+</table>
 
 ---
 
