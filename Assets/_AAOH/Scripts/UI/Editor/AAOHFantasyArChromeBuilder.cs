@@ -19,6 +19,7 @@ namespace AAOH.UI.Editor
         public const string ObsidianPanelFramePath = SpriteFolder + "/UI_ObsidianPanelFrame.png";
         public const string DetailCardFramePath = SpriteFolder + "/UI_DetailCardFrame.png";
         public const string SpellCardFramePath = SpriteFolder + "/UI_SpellCardFrame.png";
+        public const string SpellCardBorderPath = SpriteFolder + "/UI_SpellCardBorder.png";
         public const string SpellCardSelectedFramePath = SpriteFolder + "/UI_SpellCardSelectedFrame.png";
         public const string HexStatusBannerPath = SpriteFolder + "/UI_HexStatusBanner.png";
         public const string TopBadgeBackingPath = SpriteFolder + "/UI_TopBadgeBacking.png";
@@ -39,6 +40,7 @@ namespace AAOH.UI.Editor
         public const string OrbIconPath = SpriteFolder + "/UI_Icon_Orb.png";
         public const string HourglassIconPath = SpriteFolder + "/UI_Icon_Hourglass.png";
         public const string ReadyDotIconPath = SpriteFolder + "/UI_Icon_ReadyDot.png";
+        public const string CooldownClockIconPath = SpriteFolder + "/UI_Icon_CooldownClock.png";
         public const string SwordsIconPath = SpriteFolder + "/UI_Icon_Swords.png";
         public const string CrownDualIconPath = SpriteFolder + "/UI_Icon_CrownDual.png";
 
@@ -47,6 +49,7 @@ namespace AAOH.UI.Editor
             public Sprite ObsidianPanelFrame;
             public Sprite DetailCardFrame;
             public Sprite SpellCardFrame;
+            public Sprite SpellCardBorder;
             public Sprite SpellCardSelectedFrame;
             public Sprite HexStatusBanner;
             public Sprite TopBadgeBacking;
@@ -67,18 +70,21 @@ namespace AAOH.UI.Editor
             public Sprite OrbIcon;
             public Sprite HourglassIcon;
             public Sprite ReadyDotIcon;
+            public Sprite CooldownClockIcon;
             public Sprite SwordsIcon;
             public Sprite CrownDualIcon;
             public Material ArcaneRuneMaterial;
         }
 
-        // Core bronze-obsidian palette aligned with the AR fantasy reference
-        private static readonly Color32 PanelTopColor = new Color32(20, 27, 39, 250);
-        private static readonly Color32 PanelBottomColor = new Color32(9, 13, 20, 252);
-        private static readonly Color32 GoldHighlight = new Color32(242, 208, 134, 255);
-        private static readonly Color32 GoldMid = new Color32(186, 148, 76, 255);
-        private static readonly Color32 GoldShadow = new Color32(102, 76, 33, 255);
-        private static readonly Color32 GrooveDark = new Color32(7, 9, 14, 252);
+        // Core dark obsidian/slate + metallic steel + gold/cyan RPG palette aligned with mockup
+        private static readonly Color32 PanelTopColor = new Color32(20, 30, 44, 236);
+        private static readonly Color32 PanelBottomColor = new Color32(10, 15, 22, 240);
+        private static readonly Color32 SteelBorder = new Color32(44, 62, 80, 255);
+        private static readonly Color32 CyanEdge = new Color32(56, 189, 248, 255);
+        private static readonly Color32 GoldHighlight = new Color32(230, 213, 184, 255);
+        private static readonly Color32 GoldMid = new Color32(200, 155, 60, 255);
+        private static readonly Color32 GoldShadow = new Color32(114, 82, 28, 255);
+        private static readonly Color32 GrooveDark = new Color32(7, 10, 16, 252);
 
         public static ChromeSprites EnsureAllChromeAssets()
         {
@@ -97,6 +103,10 @@ namespace AAOH.UI.Editor
 
             set.SpellCardFrame = BuildAndLoadSpellCardFrame(
                 SpellCardFramePath, 128, 160, selected: false,
+                border: new Vector4(18f, 22f, 18f, 22f));
+
+            set.SpellCardBorder = BuildAndLoadSpellCardBorder(
+                SpellCardBorderPath, 128, 160,
                 border: new Vector4(18f, 22f, 18f, 22f));
 
             set.SpellCardSelectedFrame = BuildAndLoadSpellCardFrame(
@@ -132,10 +142,14 @@ namespace AAOH.UI.Editor
             set.OrbIcon = BuildAndLoadOrbIcon(OrbIconPath, 64, 64);
             set.HourglassIcon = BuildAndLoadHourglassIcon(HourglassIconPath, 64, 64);
             set.ReadyDotIcon = BuildAndLoadReadyDotIcon(ReadyDotIconPath, 32, 32);
+            set.CooldownClockIcon = LoadOrFallbackClockIcon(CooldownClockIconPath);
             set.SwordsIcon = BuildAndLoadSwordsIcon(SwordsIconPath, 64, 64);
             set.CrownDualIcon = BuildAndLoadCrownDualIcon(CrownDualIconPath, 64, 64);
 
             set.ArcaneRuneMaterial = BuildOrUpdateArcaneRuneMaterial();
+
+            EnsureResourceSpriteImported("Assets/_AAOH/Resources/AAOH/UI/aqua-crest.png");
+            EnsureResourceSpriteImported("Assets/_AAOH/Resources/AAOH/UI/icon-signal.png");
 
             AssetDatabase.SaveAssets();
             return set;
@@ -279,6 +293,43 @@ namespace AAOH.UI.Editor
             return SaveSpritePng(path, w, h, pixels, border);
         }
 
+        private static Sprite BuildAndLoadSpellCardBorder(string path, int w, int h, Vector4 border)
+        {
+            var pixels = new Color32[w * h];
+            float hw = (w - 4f) * 0.5f;
+            float hh = (h - 4f) * 0.5f;
+            float cx = (w - 1f) * 0.5f;
+            float cy = (h - 1f) * 0.5f;
+
+            for (int y = 0; y < h; y++)
+            {
+                float tY = y / (float)(h - 1);
+                for (int x = 0; x < w; x++)
+                {
+                    float d = SdChamferBox(x - cx, y - cy, hw, hh, 8f);
+                    Color32 col = new Color32(0, 0, 0, 0);
+                    if (d <= 0.8f && d >= -8.0f)
+                    {
+                        if (d > -3.2f)
+                        {
+                            float cov = Mathf.Clamp01(0.8f - d);
+                            byte lum = (byte)Mathf.RoundToInt(Mathf.Lerp(210f, 255f, tY));
+                            col = new Color32(lum, lum, lum, (byte)Mathf.RoundToInt(235f * cov));
+                        }
+                        else
+                        {
+                            float inner = Mathf.Clamp01(1f - (-d - 3.2f) / 4.8f);
+                            col = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(inner * inner * 52f));
+                        }
+                    }
+
+                    pixels[y * w + x] = col;
+                }
+            }
+
+            return SaveSpritePng(path, w, h, pixels, border);
+        }
+
         private static Sprite BuildAndLoadHexStatusBanner(string path, int w, int h)
         {
             var pixels = new Color32[w * h];
@@ -310,15 +361,15 @@ namespace AAOH.UI.Editor
                         }
                         else if (d > -3.6f)
                         {
-                            col = new Color32(138, 174, 184, 245); // Silver-teal trim matching reference
+                            col = GoldMid; // Crisp gold trim matching mockup
                         }
                         else if (d > -5.0f)
                         {
-                            col = GoldShadow;
+                            col = Lerp32(SteelBorder, CyanEdge, 0.25f);
                         }
                         else
                         {
-                            col = Lerp32(new Color32(11, 18, 26, 236), new Color32(22, 34, 46, 236), y / (float)h);
+                            col = Lerp32(PanelBottomColor, PanelTopColor, y / (float)h);
                         }
                         col.a = (byte)Mathf.RoundToInt(col.a * cov);
                     }
@@ -352,13 +403,17 @@ namespace AAOH.UI.Editor
                         {
                             col = GrooveDark;
                         }
-                        else if (d > -3.4f)
+                        else if (d > -3.2f)
                         {
-                            col = Lerp32(GoldShadow, GoldMid, tY);
+                            col = Lerp32(SteelBorder, GoldMid, tY * 0.45f);
+                        }
+                        else if (d > -4.4f)
+                        {
+                            col = Lerp32(SteelBorder, CyanEdge, tY * 0.35f);
                         }
                         else
                         {
-                            col = Lerp32(new Color32(9, 13, 21, 248), new Color32(22, 30, 43, 248), tY);
+                            col = Lerp32(PanelBottomColor, PanelTopColor, tY);
                         }
                         col.a = (byte)Mathf.RoundToInt(col.a * cov);
                     }
@@ -383,31 +438,30 @@ namespace AAOH.UI.Editor
                 float tY = y / (float)(h - 1);
                 for (int x = 0; x < w; x++)
                 {
-                    float d = SdChamferBox(x - cx, y - cy, hw, hh, 18f);
+                    float d = SdChamferBox(x - cx, y - cy, hw, hh, 10f);
                     Color32 col = new Color32(0, 0, 0, 0);
                     if (d <= 2.5f)
                     {
                         if (d > 0f)
                         {
-                            // Subtle outer shadow halo
-                            byte shadowA = (byte)Mathf.RoundToInt(Mathf.Clamp01(1f - d / 2.5f) * 110f);
+                            byte shadowA = (byte)Mathf.RoundToInt(Mathf.Clamp01(1f - d / 2.5f) * 125f);
                             col = new Color32(0, 0, 0, shadowA);
                         }
                         else if (d > -1.4f)
                         {
                             col = GrooveDark;
                         }
-                        else if (d > -5.2f)
+                        else if (d > -4.4f)
                         {
-                            col = Lerp32(GoldShadow, GoldHighlight, tY);
+                            col = Lerp32(SteelBorder, CyanEdge, tY * 0.58f);
                         }
-                        else if (d > -7.2f)
+                        else if (d > -6.0f)
                         {
                             col = GrooveDark;
                         }
                         else
                         {
-                            col = Lerp32(new Color32(16, 22, 31, 245), new Color32(42, 54, 70, 245), tY);
+                            col = Lerp32(new Color32(15, 22, 32, 242), new Color32(34, 48, 66, 245), tY);
                         }
                     }
 
@@ -587,10 +641,10 @@ namespace AAOH.UI.Editor
         {
             return BuildAndLoadRoyalButton(
                 path, w, h,
-                new Color32(104, 54, 22, 255),
-                new Color32(68, 32, 12, 255),
-                new Color32(36, 15, 6, 255),
-                new Color32(242, 184, 96, 255),
+                new Color32(174, 98, 30, 255),
+                new Color32(124, 62, 16, 255),
+                new Color32(72, 34, 8, 255),
+                new Color32(252, 204, 114, 255),
                 addChevronTick: false);
         }
 
@@ -755,6 +809,12 @@ namespace AAOH.UI.Editor
 
         private static Sprite BuildAndLoadCompassIcon(string path, int w, int h)
         {
+            const string fetchedSendPath = "Assets/_AAOH/Art/Icons/UI/icon-send.png";
+            if (File.Exists(fetchedSendPath))
+            {
+                return ImportAndCopyIconPng(fetchedSendPath, path);
+            }
+
             var pixels = new Color32[w * h];
             float cx = (w - 1f) * 0.5f;
             float cy = (h - 1f) * 0.5f;
@@ -796,6 +856,12 @@ namespace AAOH.UI.Editor
 
         private static Sprite BuildAndLoadGearIcon(string path, int w, int h)
         {
+            const string fetchedSettingsPath = "Assets/_AAOH/Art/Icons/UI/icon-settings.png";
+            if (File.Exists(fetchedSettingsPath))
+            {
+                return ImportAndCopyIconPng(fetchedSettingsPath, path);
+            }
+
             var pixels = new Color32[w * h];
             float cx = (w - 1f) * 0.5f;
             float cy = (h - 1f) * 0.5f;
@@ -826,6 +892,57 @@ namespace AAOH.UI.Editor
             }
 
             return SaveSpritePng(path, w, h, pixels, Vector4.zero);
+        }
+
+        private static void EnsureResourceSpriteImported(string path)
+        {
+            if (File.Exists(path))
+            {
+                ImportSpritePngAtPath(path);
+            }
+        }
+
+        private static Sprite LoadOrFallbackClockIcon(string path)
+        {
+            if (File.Exists(path))
+            {
+                return ImportSpritePngAtPath(path);
+            }
+
+            return BuildAndLoadHourglassIcon(path, 64, 64);
+        }
+
+        private static Sprite ImportAndCopyIconPng(string sourcePngPath, string destPngPath)
+        {
+            byte[] bytes = File.ReadAllBytes(sourcePngPath);
+            string dir = Path.GetDirectoryName(destPngPath);
+            if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
+            {
+                Directory.CreateDirectory(dir);
+            }
+            File.WriteAllBytes(destPngPath, bytes);
+            return ImportSpritePngAtPath(destPngPath);
+        }
+
+        private static Sprite ImportSpritePngAtPath(string path)
+        {
+            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer != null)
+            {
+                importer.textureType = TextureImporterType.Sprite;
+                importer.spriteImportMode = SpriteImportMode.Single;
+                importer.spritePixelsPerUnit = 100f;
+                importer.spriteBorder = Vector4.zero;
+                importer.mipmapEnabled = false;
+                importer.alphaIsTransparency = true;
+                importer.filterMode = FilterMode.Bilinear;
+                importer.textureCompression = TextureImporterCompression.Uncompressed;
+                importer.crunchedCompression = false;
+                importer.SaveAndReimport();
+            }
+
+            return AssetDatabase.LoadAssetAtPath<Sprite>(path);
         }
 
         private static Sprite BuildAndLoadSwordsIcon(string path, int w, int h)

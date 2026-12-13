@@ -8,7 +8,7 @@
 [![URP](https://img.shields.io/badge/Render_Pipeline-URP_17.6.0-1C64F2?style=for-the-badge)](Assets/_AAOH/Settings/AAOH_URP_Pipeline.asset)
 [![ARFoundation](https://img.shields.io/badge/AR-ARFoundation_6.6.2-00B4D8?style=for-the-badge)](Packages/manifest.json)
 [![Platforms](https://img.shields.io/badge/Target-Android_ARM64_%7C_iOS_ARKit-34D399?style=for-the-badge)](Assets/_AAOH/MOBILE_BUILD_CHECKLIST.md)
-[![Tests](https://img.shields.io/badge/Tests-61_EditMode_%7C_8_PlayMode_Passing-16A34A?style=for-the-badge)](#testing--verification)
+[![Tests](https://img.shields.io/badge/Tests-26_PlayMode_%7C_66%2F68_EditMode-16A34A?style=for-the-badge)](#testing--verification)
 
 *Duel elemental wizards across 10 living 3D battle colosseums—place the arena right on your floor in AR or step straight onto the battleground in Normal Tabletop POV.*
 
@@ -68,7 +68,7 @@ Captured directly from Unity PlayMode (`720×1280` mobile portrait) across `AAOH
     </tr>
     <tr>
       <td align="center"><em>Online Relay join codes &amp; direct LAN Wi-Fi host/join</em></td>
-      <td align="center"><em>Turn-Based duel vs Magma wizard with HP/EN HUD &amp; spell bar</em></td>
+      <td align="center"><em>Turn-Based duel vs Magma wizard with HP/EN HUD, Burn badge &amp; spell deck</em></td>
       <td align="center"><em>Tempest Sanctum lightning cage, pixel-art Strike VFX &amp; Battle Log</em></td>
     </tr>
   </tbody>
@@ -89,8 +89,8 @@ Captured directly from Unity PlayMode (`720×1280` mobile portrait) across `AAOH
       <td align="center"><img src="docs/screenshots/09_victory_modal.png" width="230" alt="Victory Modal"/></td>
     </tr>
     <tr>
-      <td align="center"><em>Long-press spell inspection card in Flooded Temple vs Aqua wizard</em></td>
-      <td align="center"><em>AR live floor placement, Reset, Lock &amp; Normal-mode toggle</em></td>
+      <td align="center"><em>Long-press spell inspection card in Flooded Temple vs Magma wizard</em></td>
+      <td align="center"><em>AR live floor placement popover, Reset, Lock &amp; Normal-mode toggle</em></td>
       <td align="center"><em>Match summary, Rematch &amp; Setup controls</em></td>
     </tr>
   </tbody>
@@ -321,7 +321,7 @@ Assets/_AAOH/
 │   └── UI/               # SafeArea HUD, PreBattleSetupUI (+ Synergy), PlayerImpactFeedbackUI, TurnSequenceDirector & scene builder
 ├── Settings/             # Mobile URP pipeline/renderer configs (ARBackgroundRendererFeature enabled)
 ├── Shaders/              # Custom URP surface, vortex/flow FX, backdrop sky dome & pixel HitFX shaders
-├── Tests/                # EditMode (66 tests) & PlayMode (24 tests) NUnit suites across Core/AR/UI/Audio/Net
+├── Tests/                # EditMode (68 tests) & PlayMode (26 tests) NUnit suites across Core/AR/UI/Audio/Net
 └── MOBILE_BUILD_CHECKLIST.md
 ```
 
@@ -361,8 +361,8 @@ Run automated tests via the Unity Test Runner window or Unity Batchmode (make su
 
 | Suite | Coverage | Latest Verified Status |
 | :--- | :--- | :--- |
-| **EditMode** (`Assets/_AAOH/Tests/Editor/`, `Tests/Net/`) | Canonical roster, Phase 1–5 specs, Guild Wizards, Combat math & AI, AR & Collider hygiene, HitFX stages, Impact Vignette, Synergy Badges, Audio mapping, Net determinism | **66 / 66 Passed** (`0` failed, `0` skipped) |
-| **PlayMode** (`Assets/_AAOH/Tests/PlayMode/`, `Tests/Net/PlayMode/`) | End-to-end game loop, Turn Sequence Director failsafe & vignette clear, Radial cooldown HUD, AR/Tabletop stand-in, Phase-gated audio & voice cap, LAN & Online Relay loopback | **24 / 24 Passed** (`0` failed, `0` skipped) |
+| **EditMode** (`Assets/_AAOH/Tests/Editor/`, `Tests/Net/`) | Canonical roster, Phase 1–5 specs, Guild Wizards, Combat math & AI, AR & Collider hygiene, HitFX stages, Impact Vignette, Synergy Badges, Audio mapping, UI chrome, Net determinism | **66 / 68 Passed** (`0` skipped; `2` pre-existing checks: missing external SFX originals folder & legacy `TempOpponentWizard.png` byte comparison) |
+| **PlayMode** (`Assets/_AAOH/Tests/PlayMode/`, `Tests/Net/PlayMode/`) | End-to-end game loop, Turn Sequence Director failsafe & vignette clear, Radial cooldown HUD, AR/Tabletop stand-in, Phase-gated audio & voice cap, LAN & Online Relay loopback | **26 / 26 Passed** (`0` failed, `0` skipped) |
 
 ### Android APK Build & Device Install
 
@@ -388,4 +388,4 @@ For full Android & iOS store configuration, URP settings, and SRP Batcher verifi
 - **Project Architecture & Master Spec:** [AGENTS.md](AGENTS.md)
 - **Move Audio Mapping & Measurements:** [AUDIO_MAPPING.md](AUDIO_MAPPING.md)
 - **Mobile URP & AR Build Guide:** [Assets/_AAOH/MOBILE_BUILD_CHECKLIST.md](Assets/_AAOH/MOBILE_BUILD_CHECKLIST.md)
-- **UI Chrome, Spell & Status Iconography:** Spell and status effect icons are adapted from **[Game-Icons.net](https://game-icons.net/)** under the **Creative Commons Attribution 3.0 Unported (CC BY 3.0)** license, with contributions by **Lorc**, **Delapouite**, **Sbed**, and **Carl Olsen** (detailed asset attribution ledger in [AGENTS.md](AGENTS.md#6-art-asset-inventory--attribution-manifest)).
+- **UI Chrome, Spell & Utility Iconography:** Spell icons and dark-fantasy UI utility/crest glyphs (`water-splash`, `sunbeams`, `snowflake-1`, `frostfire`, `ice-spear`, `ice-spell-cast`, `steam`, `water-drop`, `paper-arrow`, `cog`, `radio-tower`) are sourced/adapted from **[Game-Icons.net](https://game-icons.net/)** (via Iconify) under the **Creative Commons Attribution 3.0 Unported (CC BY 3.0)** license, with contributions by **Lorc**, **Delapouite**, **Sbed**, and **Carl Olsen** (detailed asset attribution ledger in [AGENTS.md](AGENTS.md#6-art-asset-inventory--attribution-manifest)).

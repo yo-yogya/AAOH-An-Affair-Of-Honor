@@ -267,9 +267,10 @@ namespace AAOH.UI
 
             if (playerGuildEmblemImage != null && state.Player?.Guild != null)
             {
-                playerGuildEmblemImage.sprite = state.Player.Guild.Icon;
+                Sprite hudCrest = AAOHSetupFantasyBridge.ResolveHudGuildCrest(state.Player.Guild);
+                playerGuildEmblemImage.sprite = hudCrest;
                 playerGuildEmblemImage.preserveAspect = true;
-                playerGuildEmblemImage.enabled = state.Player.Guild.Icon != null;
+                playerGuildEmblemImage.enabled = hudCrest != null;
             }
 
             if (playerFloatingPlate != null)

@@ -36,6 +36,7 @@ namespace AAOH.UI
         [SerializeField] private Image quickGuildIconImage = null;
         [SerializeField] private TMP_Text quickGuildNameText = null;
         [SerializeField] private TMP_Text quickGuildTraitText = null;
+        [SerializeField] private Image quickGuildUnderlineImage = null;
         [SerializeField] private Button quickPrevGuildButton = null;
         [SerializeField] private Button quickNextGuildButton = null;
         [SerializeField] private Button quickOpenSettingsButton = null;
@@ -86,6 +87,32 @@ namespace AAOH.UI
         private SpellSO _selectedPreviewSpell;
         private bool _listenersBound;
         private readonly List<SpellButtonUI> _subscribedSlots = new List<SpellButtonUI>(12);
+        private static Sprite _cachedAquaCrestSprite;
+        private static bool _searchedAquaCrest;
+
+        internal static Sprite ResolveHudGuildCrest(GuildSO guild)
+        {
+            if (guild == null)
+            {
+                return null;
+            }
+
+            if (guild.GuildType == GuildType.Aqua)
+            {
+                if (!_searchedAquaCrest)
+                {
+                    _searchedAquaCrest = true;
+                    _cachedAquaCrestSprite = Resources.Load<Sprite>("AAOH/UI/aqua-crest");
+                }
+
+                if (_cachedAquaCrestSprite != null)
+                {
+                    return _cachedAquaCrestSprite;
+                }
+            }
+
+            return guild.Icon;
+        }
 
         public bool IsInspectorExpanded => inspectorCardRoot != null ? inspectorCardRoot.activeSelf : _isInspectorExpanded;
         public bool IsSettingsMenuOpen => IsInspectorExpanded;
@@ -189,23 +216,34 @@ namespace AAOH.UI
 
             if (playerGuild != null)
             {
+                Sprite hudCrest = ResolveHudGuildCrest(playerGuild);
                 if (topPlayerEmblemImage != null)
                 {
-                    topPlayerEmblemImage.sprite = playerGuild.Icon;
+                    topPlayerEmblemImage.sprite = hudCrest;
                     topPlayerEmblemImage.preserveAspect = true;
-                    topPlayerEmblemImage.enabled = playerGuild.Icon != null;
+                    topPlayerEmblemImage.enabled = hudCrest != null;
                 }
 
                 if (quickGuildIconImage != null)
                 {
-                    quickGuildIconImage.sprite = playerGuild.Icon;
+                    quickGuildIconImage.sprite = hudCrest;
                     quickGuildIconImage.preserveAspect = true;
-                    quickGuildIconImage.enabled = playerGuild.Icon != null;
+                    quickGuildIconImage.enabled = hudCrest != null;
                 }
+
+                Color guildHeaderColor = playerGuild.GuildType == GuildType.Aqua
+                    ? new Color(56f / 255f, 189f / 255f, 248f / 255f, 1f)
+                    : Color.Lerp(playerGuild.AccentColor, Color.white, 0.35f);
 
                 if (quickGuildNameText != null)
                 {
-                    quickGuildNameText.text = playerGuild.GuildName;
+                    quickGuildNameText.text = playerGuild.GuildName.ToUpperInvariant();
+                    quickGuildNameText.color = guildHeaderColor;
+                }
+
+                if (quickGuildUnderlineImage != null)
+                {
+                    quickGuildUnderlineImage.color = guildHeaderColor;
                 }
 
                 if (quickGuildTraitText != null)
@@ -213,7 +251,7 @@ namespace AAOH.UI
                     string pathName = playerPath != null ? playerPath.DisplayName : "Balanced";
                     int synergyPct = PreBattleSetupUI.EvaluateGuildTerrainSynergyPercent(playerGuild, terrain);
                     string synergyTag = synergyPct > 0
-                        ? $"  •  <color=#3EEB8A><b>ARENA +{synergyPct}%</b></color>"
+                        ? $"  •  <color=#38BDF8><b>ARENA +{synergyPct}%</b></color>"
                         : synergyPct < 0
                             ? $"  •  <color=#FF6259><b>ARENA {synergyPct}%</b></color>"
                             : string.Empty;

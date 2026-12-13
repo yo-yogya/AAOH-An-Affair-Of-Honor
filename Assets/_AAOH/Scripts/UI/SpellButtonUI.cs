@@ -27,6 +27,7 @@ namespace AAOH.UI
 
         [Header("Visual Components")]
         [SerializeField] private Image backgroundImage = null;
+        [SerializeField] private Image cardBorderImage = null;
         [SerializeField] private Image accentBarImage = null;
         [SerializeField] private Image spellIconImage = null;
         [SerializeField] private Image radialCooldownOverlay = null;
@@ -36,6 +37,7 @@ namespace AAOH.UI
         [SerializeField] private TMP_Text cooldownCounterText = null;
         [SerializeField] private TMP_Text stateBadgeText = null;
         [SerializeField] private Image readyIndicatorImage = null;
+        [SerializeField] private Image cooldownClockBadgeImage = null;
         [SerializeField] private Image selectedHighlightImage = null;
 
         [Header("Touch Ergonomics")]
@@ -161,6 +163,11 @@ namespace AAOH.UI
                     readyIndicatorImage.enabled = false;
                 }
 
+                if (cooldownClockBadgeImage != null)
+                {
+                    cooldownClockBadgeImage.enabled = false;
+                }
+
                 if (selectedHighlightImage != null)
                 {
                     selectedHighlightImage.enabled = false;
@@ -173,6 +180,11 @@ namespace AAOH.UI
             if (readyIndicatorImage != null)
             {
                 readyIndicatorImage.enabled = false;
+            }
+
+            if (cooldownClockBadgeImage != null)
+            {
+                cooldownClockBadgeImage.enabled = spell.CooldownTurns > 0;
             }
 
             _effectiveEnergyCost = spell.EnergyCost;
@@ -194,14 +206,21 @@ namespace AAOH.UI
                 stateBadgeText.enabled = false;
             }
 
+            Color cardAccent = ResolveCardElementColor(spell);
             if (accentBarImage != null)
             {
-                accentBarImage.color = spell.AccentColor;
+                accentBarImage.color = cardAccent;
+            }
+
+            if (cardBorderImage != null)
+            {
+                cardBorderImage.color = cardAccent;
             }
 
             if (spellNameText != null)
             {
                 spellNameText.text = spell.DisplayName;
+                spellNameText.color = Color.white;
             }
 
             UpdateCostAndCooldownLabel(spell.EnergyCost, spell.CooldownTurns, lowEnergy: false);
@@ -210,8 +229,42 @@ namespace AAOH.UI
             {
                 spellIconImage.sprite = spell.Icon;
                 spellIconImage.preserveAspect = true;
-                spellIconImage.color = spell.Icon != null ? Color.white : spell.AccentColor;
+                spellIconImage.color = spell.Icon != null ? Color.white : cardAccent;
             }
+        }
+
+        private static Color ResolveCardElementColor(SpellSO spell)
+        {
+            if (spell == null)
+            {
+                return new Color(148f / 255f, 163f / 255f, 184f / 255f, 1f);
+            }
+
+            string id = spell.SpellId;
+            if (!string.IsNullOrEmpty(id))
+            {
+                if (string.Equals(id, "AQUA_IMPACT", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(id, "BLIZZARD", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(id, "QUICK_FREEZE", StringComparison.OrdinalIgnoreCase))
+                {
+                    return new Color(56f / 255f, 189f / 255f, 248f / 255f, 1f); // #38BDF8 Cyan/Ice-blue
+                }
+                if (string.Equals(id, "AURORA_BEAM", StringComparison.OrdinalIgnoreCase) ||
+                    string.Equals(id, "FROZEN_WOOD", StringComparison.OrdinalIgnoreCase))
+                {
+                    return new Color(45f / 255f, 212f / 255f, 191f / 255f, 1f); // #2DD4BF Emerald/Teal
+                }
+                if (string.Equals(id, "FROZEN_HEAT", StringComparison.OrdinalIgnoreCase))
+                {
+                    return new Color(168f / 255f, 85f / 255f, 247f / 255f, 1f); // #A855F7 Violet/Magenta
+                }
+                if (string.Equals(id, "STEAM", StringComparison.OrdinalIgnoreCase))
+                {
+                    return new Color(148f / 255f, 163f / 255f, 184f / 255f, 1f); // #94A3B8 Silver-slate
+                }
+            }
+
+            return spell.AccentColor;
         }
 
         public void SetSelectedHighlight(bool selected)
@@ -442,7 +495,7 @@ namespace AAOH.UI
             }
             else
             {
-                energyCostText.color = new Color(0.98f, 0.86f, 0.42f, 1f);
+                energyCostText.color = new Color(138f / 255f, 155f / 255f, 168f / 255f, 1f); // #8A9BA8 muted slate subtext
             }
         }
 

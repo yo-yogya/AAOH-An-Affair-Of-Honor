@@ -75,6 +75,8 @@ namespace AAOH.Net
 
         private bool _lobbyOpen;
 
+        private bool _ownsSignalIconSprite;
+
         public void Initialize(
             BattleSessionController session,
             PreBattleSetupUI setupUI,
@@ -143,7 +145,14 @@ namespace AAOH.Net
             ReleaseOwnedSprite(ref _slateBtnSprite);
             ReleaseOwnedSprite(ref _amberHatchedBtnSprite);
             ReleaseOwnedSprite(ref _statusPillSprite);
-            ReleaseOwnedSprite(ref _signalIconSprite);
+            if (_ownsSignalIconSprite)
+            {
+                ReleaseOwnedSprite(ref _signalIconSprite);
+            }
+            else
+            {
+                _signalIconSprite = null;
+            }
         }
 
         private static void ReleaseOwnedSprite(ref Sprite sprite)
@@ -492,7 +501,17 @@ namespace AAOH.Net
                 innerGlow: new Color32(56, 189, 248, 24),
                 chamfer: 10,
                 hatched: false);
-            _signalIconSprite = CreateSignalIconSprite();
+            Sprite fetchedSignal = Resources.Load<Sprite>("AAOH/UI/icon-signal");
+            if (fetchedSignal != null)
+            {
+                _signalIconSprite = fetchedSignal;
+                _ownsSignalIconSprite = false;
+            }
+            else
+            {
+                _signalIconSprite = CreateSignalIconSprite();
+                _ownsSignalIconSprite = true;
+            }
         }
 
         private static Sprite CreateChamferedModalSprite()
@@ -790,18 +809,41 @@ namespace AAOH.Net
             SetFixedSize(joinBtnGo, 224f, 58f);
             _joinLanBtn.onClick.AddListener(OnJoinLanClicked);
 
-            // Status pill footer
-            GameObject pillRow = CreateHorizontalRow("StatusPillRow", cardRt, 38f, 0f);
+            // Status pill footer (compact centered pill matching mockup)
+            GameObject pillRow = CreateHorizontalRow("StatusPillRow", cardRt, 36f, 0f);
+            var pillRowHlg = pillRow.GetComponent<HorizontalLayoutGroup>();
+            pillRowHlg.childAlignment = TextAnchor.MiddleCenter;
+            pillRowHlg.childControlWidth = true;
+            pillRowHlg.childControlHeight = true;
+            pillRowHlg.childForceExpandWidth = false;
+            pillRowHlg.childForceExpandHeight = false;
+
+            GameObject leftSpacer = new GameObject("LeftSpacer", typeof(RectTransform), typeof(LayoutElement));
+            leftSpacer.transform.SetParent(pillRow.transform, false);
+            leftSpacer.GetComponent<LayoutElement>().flexibleWidth = 1f;
+
             GameObject pill = CreateStyledPanel("StatusPill", pillRow.transform, _statusPillSprite, Color.white, out RectTransform pillRt);
+            pillRt.sizeDelta = new Vector2(128f, 34f);
             var pillLe = pill.AddComponent<LayoutElement>();
-            pillLe.minWidth = 160f;
-            pillLe.preferredHeight = 36f;
+            pillLe.minWidth = 112f;
+            pillLe.minHeight = 34f;
+            pillLe.preferredHeight = 34f;
+            pillLe.flexibleHeight = 0f;
+            var pillCsf = pill.AddComponent<ContentSizeFitter>();
+            pillCsf.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            pillCsf.verticalFit = ContentSizeFitter.FitMode.Unconstrained;
             var pillHlg = pill.AddComponent<HorizontalLayoutGroup>();
-            pillHlg.padding = new RectOffset(20, 20, 4, 4);
+            pillHlg.padding = new RectOffset(22, 22, 4, 4);
             pillHlg.childAlignment = TextAnchor.MiddleCenter;
             pillHlg.childControlWidth = true;
             pillHlg.childControlHeight = true;
-            _statusText = CreateText("StatusText", pillRt, "Offline", 17f, FontStyles.Normal, MutedSlate, TextAlignmentOptions.Center);
+            _statusText = CreateText("StatusText", pillRt, "Offline", 16f, FontStyles.Normal, MutedSlate, TextAlignmentOptions.Center);
+            _statusText.enableAutoSizing = false;
+            _statusText.textWrappingMode = TextWrappingModes.NoWrap;
+
+            GameObject rightSpacer = new GameObject("RightSpacer", typeof(RectTransform), typeof(LayoutElement));
+            rightSpacer.transform.SetParent(pillRow.transform, false);
+            rightSpacer.GetComponent<LayoutElement>().flexibleWidth = 1f;
 
             _cancelBtn = CreateStyledButton("LobbyCancelBtn", cardRt, "DISCONNECT / BACK", _amberHatchedBtnSprite, Color.white, 19f, Color.white, out GameObject cancelGo);
             cancelGo.AddComponent<LayoutElement>().preferredHeight = 56f;

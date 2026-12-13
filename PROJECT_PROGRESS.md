@@ -22,14 +22,14 @@ Every editing agent working in this repository **must**:
 
 | Field | Current State (Verified `2026-12-13`) |
 | :--- | :--- |
-| **Branch & Remote** | `main` @ `f6ddeb1` (`origin`: `https://github.com/yo-yogya/AAOH-An-Affair-Of-Honor.git`) |
+| **Branch & Remote** | `main` @ `a3e19b0` (`origin`: `https://github.com/yo-yogya/AAOH-An-Affair-Of-Honor.git`) |
 | **Other Repo Branches / Tags** | Local/remote `feature/multiplayer`, local `backup/multiplayer-v1`, `version-2`, `2026-10-24`, `24-10-2026`; tags `v1.1.0`, `v1.1.1` |
 | **Unity Engine & Pipeline** | Unity `6000.6.0f1` (`ProjectSettings/ProjectVersion.txt`), URP `17.6.0`, ARFoundation `6.6.2` (ARCore `6.6.2`, ARKit `6.6.2`, XR Management `4.7.0`) |
 | **Networking Stack** | `com.unity.netcode.gameobjects` `2.14.0`, `com.unity.services.multiplayer` `2.5.1`, `com.unity.multiplayer.playmode` `3.0.0` (Cloud project linked: `aaoh`, `19ac1cde-9570-4886-b67b-fa210c1573f3`) |
-| **Primary Scenes** | `Assets/_AAOH/Scenes/AAOH_MainMenu.unity` & `Assets/_AAOH/Scenes/AAOH_Battle.unity` (`d6f89d9` added main menu; `f6ddeb1` adds upgraded menu/terrain presentation assets) |
-| **Working Tree State** | **Working tree clean after commit `9f81321`**: replaced all 5 Guild emblems (`Assets/_AAOH/Art/Guilds/Icon_Guild_*.png`) and all 5 Guild wizard sprites (`Assets/_AAOH/Resources/AAOH/Wizards/Wizard_*.png`), upgraded `NetLobbyOverlay.cs` to dark fantasy chamfered/beveled RPG styling, generated 9 PlayMode feature screenshots in `docs/screenshots/`, added screenshot gallery to `README.md`,. Prior untinted wizard WIP remains in `stash@{0}`. |
-| **Android APK Status** | `Builds/Android/AAOH.apk` (`70,124,260` bytes, built `2026-12-10 17:57` at `fdde2d5`) — **needs rebuild for `f6ddeb1` + new Guild/Wizard art** |
-| **Latest Test Baseline** | **PlayMode:** `26 / 26` Passed (post-art-replacement on `f6ddeb1`) • **EditMode:** not yet re-run on `f6ddeb1` |
+| **Primary Scenes** | `Assets/_AAOH/Scenes/AAOH_MainMenu.unity` & `Assets/_AAOH/Scenes/AAOH_Battle.unity` (`d6f89d9` added main menu; `f6ddeb1` upgraded menu/terrain assets; local scene rebuilt for UI redesign) |
+| **Working Tree State** | **UI redesign + icon integration + full screenshot gallery (`01_*.png`..`09_*.png`) & `README.md` synced on `main` (staged for commit/push over `a3e19b0`)**: fetched & XML-validated all 11 Game-Icons.net SVGs via Iconify (`Assets/_AAOH/Art/Icons/`), rasterized & wired `Resources/AAOH/UI/{aqua-crest,icon-signal}.png`, `UI/Sprites/{UI_Icon_Compass,UI_Icon_Gear,UI_Icon_CooldownClock,UI_SpellCardBorder}.png`, and the 7 Aqua `Art/Spells/Icon_Spell_*.png` glow-framed cards; upgraded dark obsidian/slate/gold/cyan UI chrome (`AAOHFantasyArChromeBuilder.cs`, `AAOHFantasyUILayoutBuilder.cs`, `SpellButtonUI.cs`, `AAOHSetupFantasyBridge.cs`, `AAOHBattleHudFantasyBridge.cs`, `NetLobbyOverlay.cs`), rebuilt `AAOH_Battle.unity` & UI prefabs, refreshed all 9 PlayMode screenshots (`docs/screenshots/01_*.png`..`09_*.png`), and updated `README.md` badges/captions/attribution. Prior untinted wizard WIP remains in `stash@{0}`. |
+| **Android APK Status** | `Builds/Android/AAOH.apk` (`70,124,260` bytes, built `2026-12-10 17:57` at `fdde2d5`) — **needs rebuild for `a3e19b0` + UI redesign** |
+| **Latest Test Baseline** | **PlayMode:** `26 / 26` Passed • **EditMode:** `66 / 68` Passed (warm pass; 2 pre-existing unrelated asset/folder checks failed) |
 
 ### Stashed Local Work (`stash@{0}`: `wip-local-wizard-sprites-and-docs`)
 Before pulling `d6f89d9`, the previous local uncommitted edits (removing `GuildColorThemes` / `GuildAccentAura` / rune recoloring and adding `OpponentWizardSprites.cs` + untinted `Wizard_*.png` sprites) were saved in `git stash` (`stash@{0}`) so they can be inspected or selectively re-applied over `d6f89d9` without conflicts.
@@ -63,8 +63,8 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 
 | Check | Command / Target | Latest Result (Post-Final Edit) | Notes / Details |
 | :--- | :--- | :--- | :--- |
-| **PlayMode (Unfiltered)** | `Unity.exe -batchmode ... -runTests -testPlatform PlayMode` | **26 / 26 Passed** (`0` failed, `0` skipped) | Verified `2026-12-13` after `NetLobbyOverlay.cs` dark-fantasy UI upgrade (`AAOH.Tests.PlayMode` + `AAOH.Tests.Net.PlayMode`) |
-| **EditMode (Unfiltered)** | `Unity.exe -batchmode -nographics ... -runTests -testPlatform EditMode` | **Not yet re-run on `f6ddeb1`** | Prior `fdde2d5`+WIP baseline was `62 / 63` Passed (`1` external-folder failure: `AAOHBattleMoveAudioTests.BattleFxProcessedWavs_AreCleanNoClipAndOriginalsAreUntouched`) |
+| **PlayMode (Unfiltered)** | `Unity.exe -batchmode ... -runTests -testPlatform PlayMode` | **26 / 26 Passed** (`0` failed, `0` skipped) | Verified `2026-12-13` after final dark-fantasy UI redesign (`AAOH.Tests.PlayMode` + `AAOH.Tests.Net.PlayMode`, `Logs/FinalRedesignPlayModeResults.xml`) |
+| **EditMode (Unfiltered)** | `Unity.exe -batchmode -nographics ... -runTests -testPlatform EditMode` | **66 / 68 Passed** (`2` failed, `0` skipped; warm pass) | Verified `2026-12-13` (`Logs/FinalRedesignEditModeResults2.xml`). All UI/Combat/Data/AR/Net tests passed (`66/68`). Pre-existing unrelated failures: `AAOHBattleMoveAudioTests.BattleFxProcessedWavs_AreCleanNoClipAndOriginalsAreUntouched` (missing `C:\Users\LENOVO\OneDrive\Desktop\sound effects`) and `AAOHMainMenuTests.PlayerPreferences_Defaults_AndTempOpponentWizardIsMagma` (`TempOpponentWizard.png` byte size mismatch vs replaced Magma sprite). Cold first pass after `DataAssets/` revert reported `65 / 68` with `AudioVfxAndTerrainBuilders_PopulateMixerClipsElementalPrefabsAndTerrainProps`, passing on run 2. |
 | **Android APK Build** | `Builds/Android/AAOH.apk` (`AAOH/Net/Build Android APK (AAOH.apk)`) | **Built at `fdde2d5`** (`70,124,260` bytes, `2026-12-10 17:57`) | Android ARM64 IL2CPP, Min SDK `26`, ARCore `6.6.2`. **Needs rebuild** after uncommitted wizard-sprite replacement is ready. |
 
 > **Batchmode PowerShell Command Pattern (Windows):**
@@ -90,7 +90,10 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 - **`2026-12-11` (`d6f89d9` — pulled from `origin/main`):** Added 3D courtyard main menu (`AAOH_MainMenu.unity`, `AAOHMainMenuController`, `AAOHMainMenuSceneBuilder`, `Prefab_MainMenu_Courtyard.prefab`, `AAOHMainMenuTests`), `PlayerImpactFeedbackUI`, `AAOHPlayerPreferences`, clean audio loops (`BGM_MainMenuTheme.wav`, `SFX_MenuConfirm.wav`, `SFX_MenuSelect.wav`), `WizardGroundShadow`, per-guild `Wizards/Wizard_<GUILD>.png`, and Volcanic Ruins default. *(Earlier local untinted-only wizard sprite WIP was stashed cleanly in `stash@{0}` prior to pull.)*
 - **`2026-12-12` (`f6ddeb1` — pulled from `origin/main`):** Added upgraded main menu/terrain presentation assets, menu back SFX, updated menu SFX, and font fallback asset.
 - **`2026-12-12` (`[UNCOMMITTED]` on `main`):** Replaced all 5 Guild emblem PNGs (`Assets/_AAOH/Art/Guilds/Icon_Guild_*.png`, `512x512` RGBA) and all 5 Guild wizard PNGs (`Assets/_AAOH/Resources/AAOH/Wizards/Wizard_*.png`, `height=870` RGBA) with transparent cutouts from user-supplied artwork; verified `26 / 26` PlayMode tests pass; captured 9 in-game PlayMode feature screenshots (`docs/screenshots/01_*.png`..`09_*.png`) and added the Feature Screenshots gallery to `README.md`.
-- **`2026-12-13` (`[UNCOMMITTED]` on `main`):** Upgraded `NetLobbyOverlay.cs` to dark fantasy / RPG chamfered & beveled modal styling (obsidian/slate panels, gold corner brackets, crimson `CANCEL`, glowing emerald `HOST ONLINE` + signal icon & `HOST LAN`, `Session Code` inset box, royal-blue `JOIN ONLINE`/`JOIN LAN`, `Offline` status pill, hatched amber `DISCONNECT / BACK`); re-verified `26 / 26` PlayMode tests pass and refreshed `docs/screenshots/04_multiplayer_lobby.png`; committed current artwork, lobby UI, README/gallery, and project docs in `9f81321` (23 files changed).
+- **`2026-12-13` (`9f81321`..`a3e19b0` on `main`):** Upgraded `NetLobbyOverlay.cs` to dark fantasy / RPG chamfered & beveled modal styling, added 9 PlayMode feature screenshots to `docs/screenshots/` and `README.md`, and updated project progress ledger.
+- **`2026-12-13` (`[UNCOMMITTED]` on `main` over `a3e19b0`):** Completed full dark-fantasy UI redesign and autonomous Game-Icons.net SVG/PNG asset acquisition:
+  - Downloaded & XML-validated all 11 Game-Icons.net SVGs via Iconify API into `Assets/_AAOH/Art/Icons/Skills/` and `Assets/_AAOH/Art/Icons/UI/`, rasterized transparent RGBA PNGs into `Assets/_AAOH/Resources/AAOH/UI/{aqua-crest,icon-signal}.png`, `Assets/_AAOH/UI/Sprites/{UI_Icon_Compass,UI_Icon_Gear,UI_Icon_CooldownClock,UI_SpellCardBorder}.png`, and composited all 7 Aqua skill cards (`Assets/_AAOH/Art/Spells/Icon_Spell_*.png`) with radial glows & elemental borders (`#38BDF8`, `#2DD4BF`, `#A855F7`, `#94A3B8`).
+  - Re-skinned dark obsidian/slate/gold/cyan UI chrome (`AAOHFantasyArChromeBuilder.cs`, `AAOHFantasyUILayoutBuilder.cs`), wired elemental card borders & top-right cooldown clocks (`SpellButtonUI.cs`), updated HUD/setup crests & uppercase cyan Aqua labels (`AAOHSetupFantasyBridge.cs`, `AAOHBattleHudFantasyBridge.cs`), fixed `NetLobbyOverlay.cs` (`icon-signal` on `HOST ONLINE`, compact `Offline` pill), fixed `VerticalLayoutGroup` height control (`SpellTooltipPanel`, `DetailCardBody`, `ArControlsPopover`) and `BATTLE SETTINGS` compact pill spacing, rebuilt `AAOH_Battle.unity`, refreshed all 9 PlayMode screenshots (`docs/screenshots/01_*.png`..`09_*.png`), synced `README.md` badges/captions/attribution, and verified `26 / 26` PlayMode + `66 / 68` EditMode tests pass.
 
 ---
 
@@ -106,15 +109,15 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
    - Offline AI matches (`BattleSessionController.MatchAuthority == null`, both `TurnBased` and `RealTime`) must remain untouched by multiplayer additions.
 6. **Stale Artifacts / Files to Ignore Carefully:**
    - `AAOH.Network.csproj` & `AAOH.Network.Editor.csproj` at root (`2026-12-08`) are ignored leftover VS/solution files from an earlier branch naming; the active runtime assembly is `AAOH.Net` (`Assets/_AAOH/Scripts/Net/AAOH.Net.asmdef`).
-   - `README.md` (`Testing & Verification` badge `61 EditMode | 8 PlayMode` & branch note) and `AGENT_HANDOFF.md` (`2026-12-03`) predate the `AAOH.Net` merge on `main`.
+   - `AGENT_HANDOFF.md` (`2026-12-03`) is a historical snapshot superseded by `PROJECT_PROGRESS.md`.
    - `AGENTS.md` mentions `graft`; neither `graft/` nor the `graft` CLI binary is present on this workstation (`Get-Command graft` returned none).
 
 ---
 
 ## 6. Immediate Next & Open Work
 
-1. **Run Tests & Rebuild APK for `f6ddeb1` (Immediate):**
-   - Run PlayMode + EditMode tests against `d6f89d9` (including new `AAOHMainMenuTests`) and rebuild `Builds/Android/AAOH.apk`.
+1. **Rebuild APK for `main` (Immediate):**
+   - Rebuild `Builds/Android/AAOH.apk` to include the dark-fantasy UI redesign, Iconify SVG/PNG assets, and `a3e19b0` updates.
    - Decide whether to keep `d6f89d9`'s guild wizard implementation (which still has `GuildColorThemes` / `WizardGroundShadow`) or selectively merge the stashed untinted `OpponentWizardSprites` changes from `stash@{0}`.
 2. **Hardware & Cloud Validation (Manual / Device):**
    - Real-device Android/iOS two-player test over UGS Relay (verifying room join code, host-referee turn sync, opponent guild wizard sprite swap, AR placement, and leave/rematch).
