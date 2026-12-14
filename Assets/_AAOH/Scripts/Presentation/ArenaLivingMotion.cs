@@ -95,7 +95,7 @@ namespace AAOH.Presentation
         [SerializeField] private OrbitElement[] orbiters = Array.Empty<OrbitElement>();
         [SerializeField] private PulseScaleElement[] scalePulsers = Array.Empty<PulseScaleElement>();
 
-        private const int BoltSegmentCount = 10;
+        private const int BoltSegmentCount = 22;
         private Vector3[][] _boltPoints;
         private float[] _boltTimers;
         private bool _initialized;
@@ -251,6 +251,12 @@ namespace AAOH.Presentation
                 {
                     lightningBolts[i].line.useWorldSpace = true;
                     lightningBolts[i].line.positionCount = BoltSegmentCount;
+                    lightningBolts[i].line.widthCurve = new AnimationCurve(
+                        new Keyframe(0.0f, 0.25f),
+                        new Keyframe(0.18f, 0.95f),
+                        new Keyframe(0.50f, 1.15f),
+                        new Keyframe(0.82f, 0.95f),
+                        new Keyframe(1.0f, 0.25f));
                     RebuildBoltPositions(i, Time.time + i * 1.13f);
                 }
             }
@@ -308,10 +314,12 @@ namespace AAOH.Presentation
             {
                 float frac = (float)s / (BoltSegmentCount - 1);
                 float envelope = Mathf.Sin(frac * Mathf.PI);
-                float nA = Mathf.Sin(seed + s * 4.13f) * Mathf.Cos(seed * 0.7f - s * 2.91f);
-                float nB = Mathf.Cos(seed * 1.11f + s * 3.67f) * Mathf.Sin(seed * 0.53f + s * 5.19f);
+                float coarseA = Mathf.Sin(seed * 1.3f + s * 2.17f) * 0.65f;
+                float fineA = Mathf.Sin(seed * 3.7f + s * 6.83f) * Mathf.Cos(seed * 0.9f - s * 4.41f) * 0.55f;
+                float coarseB = Mathf.Cos(seed * 1.71f + s * 2.61f) * 0.65f;
+                float fineB = Mathf.Cos(seed * 2.83f - s * 5.91f) * Mathf.Sin(seed * 0.67f + s * 7.13f) * 0.55f;
                 float amp = spec.jagAmplitudeMeters * envelope;
-                pts[s] = Vector3.Lerp(start, end, frac) + orthoA * (nA * amp) + orthoB * (nB * amp);
+                pts[s] = Vector3.Lerp(start, end, frac) + orthoA * ((coarseA + fineA) * amp) + orthoB * ((coarseB + fineB) * amp);
             }
 
             float pulseWidth = spec.widthMeters * (0.78f + 0.44f * Mathf.Abs(Mathf.Sin(seed * 0.8f)));

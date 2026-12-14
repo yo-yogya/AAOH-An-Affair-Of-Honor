@@ -128,8 +128,8 @@ namespace AAOH.UI.Editor
             mainCam.backgroundColor = new Color(0.06f, 0.08f, 0.12f, 1f);
             mainCam.fieldOfView = 60f;
             mainCam.nearClipPlane = 0.05f;
-            mainCam.farClipPlane = 30f;
-            camGo.transform.SetPositionAndRotation(new Vector3(0f, 1.40f, -1.28f), Quaternion.Euler(17.0f, 0f, 0f));
+            mainCam.farClipPlane = 150f;
+            camGo.transform.SetPositionAndRotation(new Vector3(0f, 1.98f, -2.92f), Quaternion.Euler(13.2f, 0f, 0f));
 
             xrOrigin.CameraFloorOffsetObject = cameraOffsetGo;
             xrOrigin.Camera = mainCam;
@@ -173,21 +173,23 @@ namespace AAOH.UI.Editor
 
             var terrainMount = new GameObject("TerrainMount").transform;
             terrainMount.SetParent(arenaRoot, false);
+            terrainMount.localScale = new Vector3(1.85f, 1.85f, 1.85f);
 
             var playerAnchor = new GameObject("PlayerAnchor").transform;
             playerAnchor.SetParent(arenaRoot, false);
-            playerAnchor.localPosition = new Vector3(0f, 0.005f, -1.28f);
+            playerAnchor.localPosition = new Vector3(0f, 0.005f, -2.92f);
 
             var opponentAnchor = new GameObject("OpponentAnchor").transform;
             opponentAnchor.SetParent(arenaRoot, false);
-            opponentAnchor.localPosition = new Vector3(0f, 0.005f, 1.14f);
+            opponentAnchor.localPosition = new Vector3(0f, 0.005f, 2.11f);
             opponentAnchor.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            opponentAnchor.localScale = new Vector3(1.38f, 1.38f, 1.38f);
 
             GameObject arenaPlatform = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             arenaPlatform.name = "ArenaTabletopPlatform";
             arenaPlatform.transform.SetParent(arenaRoot, false);
             arenaPlatform.transform.localPosition = new Vector3(0f, -0.05f, 0f);
-            arenaPlatform.transform.localScale = new Vector3(3.36f, 0.06f, 3.36f);
+            arenaPlatform.transform.localScale = new Vector3(6.22f, 0.06f, 6.22f);
             Material defaultPlatformMat = GetOrCreateDefaultArenaPlatformMaterial();
             if (defaultPlatformMat != null && arenaPlatform.TryGetComponent(out Renderer platformRenderer))
             {
@@ -230,17 +232,17 @@ namespace AAOH.UI.Editor
             SetPrivateField(modeCtrl, "requestedMode", ArenaPlayMode.NonARTabletop);
             SetPrivateField(modeCtrl, "resetPlacementWhenSwitchingToAr", false);
             SetPrivateField(modeCtrl, "autoPlaceInArCameraView", true);
-            SetPrivateField(modeCtrl, "arArenaCenterDistanceMeters", 1.05f);
-            SetPrivateField(modeCtrl, "arCameraHeightOffsetMeters", -1.14f);
-            SetPrivateField(modeCtrl, "arArenaScale", 0.90f);
+            SetPrivateField(modeCtrl, "arArenaCenterDistanceMeters", 2.0f);
+            SetPrivateField(modeCtrl, "arCameraHeightOffsetMeters", -1.35f);
+            SetPrivateField(modeCtrl, "arArenaScale", 0.72f);
             SetPrivateField(modeCtrl, "forceNonArInEditor", true);
             SetPrivateField(modeCtrl, "autoPlaceInTabletopMode", true);
-            SetPrivateField(modeCtrl, "tabletopCameraPosition", new Vector3(0f, 1.40f, -1.28f));
-            SetPrivateField(modeCtrl, "tabletopCameraEuler", new Vector3(17.0f, 0f, 0f));
-            SetPrivateField(modeCtrl, "tabletopDistanceMeters", 1.28f);
-            SetPrivateField(modeCtrl, "tabletopHeightOffsetMeters", -1.40f);
-            SetPrivateField(modeCtrl, "tabletopPortraitFov", 72f);
-            SetPrivateField(modeCtrl, "tabletopLandscapeFov", 66f);
+            SetPrivateField(modeCtrl, "tabletopCameraPosition", new Vector3(0f, 1.98f, -2.92f));
+            SetPrivateField(modeCtrl, "tabletopCameraEuler", new Vector3(13.2f, 0f, 0f));
+            SetPrivateField(modeCtrl, "tabletopDistanceMeters", 2.92f);
+            SetPrivateField(modeCtrl, "tabletopHeightOffsetMeters", -1.98f);
+            SetPrivateField(modeCtrl, "tabletopPortraitFov", 74f);
+            SetPrivateField(modeCtrl, "tabletopLandscapeFov", 67f);
 
             // Default launch uses Normal (Non-AR) Mode cleanly; AR subsystems enable when the player switches to AR Camera.
             arSession.enabled = false;

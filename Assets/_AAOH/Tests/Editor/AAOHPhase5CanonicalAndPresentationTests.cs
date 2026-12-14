@@ -285,9 +285,24 @@ namespace AAOH.Tests.Editor
             var terrain = AssetDatabase.LoadAssetAtPath<TerrainSO>("Assets/_AAOH/DataAssets/Terrains/Terrain_VolcanicRuins.asset");
             Assert.IsNotNull(terrain);
             Assert.IsNotNull(terrain.ArenaVisualPrefab, "Terrain_VolcanicRuins must bind its 3D ArenaVisualPrefab.");
+            Assert.AreEqual("Assets/_AAOH/Art/Terrains/Prefab_Terrain_VOLCANIC_RUINS.prefab",
+                AssetDatabase.GetAssetPath(terrain.ArenaVisualPrefab),
+                "Terrain_VolcanicRuins must preserve the custom Blender arena prefab across auto-bind runs.");
+            Assert.IsNotNull(terrain.ArenaVisualPrefab.transform.Find("NormalModeBackdropDome"),
+                "Volcanic Ruins Blender prefab must preserve NormalModeBackdropDome for AR passthrough toggling.");
+            Assert.IsNotNull(terrain.ArenaVisualPrefab.GetComponent<ArenaLivingMotion>(),
+                "Volcanic Ruins Blender prefab must wire ArenaLivingMotion.");
+            Assert.IsNotNull(terrain.GroundMaterial, "Terrain_VolcanicRuins must bind its HD floor material.");
+            Assert.Greater(terrain.GroundMaterial.GetFloat("_BumpScale"), 0.5f,
+                "Terrain_VolcanicRuins floor material must have normal map bump relief enabled.");
             Assert.IsNotNull(terrain.AmbientLoopSfx, "Terrain_VolcanicRuins must bind its AmbientLoopSfx.");
             Assert.AreEqual(0, terrain.ArenaVisualPrefab.GetComponentsInChildren<Collider>(true).Length,
                 "Terrain prop prefabs must stay non-colliding so AR hitbox raycasts are unobstructed.");
+            foreach (Renderer r in terrain.ArenaVisualPrefab.GetComponentsInChildren<Renderer>(true))
+            {
+                Assert.AreEqual(ShadowCastingMode.Off, r.shadowCastingMode,
+                    $"Volcanic Ruins renderer '{r.name}' must disable shadow casting for mobile 60 FPS.");
+            }
 
             var vfxMgr = Track(new GameObject("VfxElementPoolTest")).AddComponent<VFXPoolManager>();
             SetPrivateField(vfxMgr, "fireVfxPrefab", vfxSet.Fire);

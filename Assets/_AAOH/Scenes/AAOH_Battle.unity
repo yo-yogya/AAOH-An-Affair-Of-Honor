@@ -579,7 +579,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -941,7 +941,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
   m_AnchoredPosition: {x: 0, y: 12}
-  m_SizeDelta: {x: -48, y: 204}
+  m_SizeDelta: {x: -221.31212, y: 204}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &47717701
 MonoBehaviour:
@@ -1258,7 +1258,7 @@ Canvas:
   m_SortingBucketNormalizedSize: 0
   m_VertexColorAlwaysGammaSpace: 0
   m_UseReflectionProbes: 0
-  m_AdditionalShaderChannelsFlag: 0
+  m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 0
   m_SortingOrder: 25
@@ -2617,8 +2617,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 232}
-  m_SizeDelta: {x: 440, y: 356}
+  m_AnchoredPosition: {x: 0, y: 234}
+  m_SizeDelta: {x: 450, y: 344}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!225 &121185087
 CanvasGroup:
@@ -2934,7 +2934,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 114}
+  m_SizeDelta: {x: 0, y: 110}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &139061976
 GameObject:
@@ -3643,10 +3643,10 @@ RectTransform:
   - {fileID: 640747937}
   m_Father: {fileID: 638717850}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 56}
+  m_SizeDelta: {x: 0, y: 56}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &186893576
 GameObject:
@@ -3870,10 +3870,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 919752479}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &197280770
 MonoBehaviour:
@@ -3947,7 +3947,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -4619,7 +4619,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -5006,7 +5006,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4287616754
   m_fontColor: {r: 0.95, g: 0.84, b: 0.56, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -5019,7 +5019,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -5526,10 +5526,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1078654190}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &299858617
 MonoBehaviour:
@@ -5603,7 +5603,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -6606,10 +6606,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1422351778}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &351696707
 MonoBehaviour:
@@ -6986,8 +6986,8 @@ RectTransform:
   - {fileID: 716609774}
   m_Father: {fileID: 141175712}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 82, y: 82}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -7265,7 +7265,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 900, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0.5}
 --- !u!114 &372067271
 MonoBehaviour:
@@ -7299,7 +7299,7 @@ MonoBehaviour:
     m_Top: 4
     m_Bottom: 4
   m_ChildAlignment: 3
-  m_Spacing: 14
+  m_Spacing: 16
   m_ChildForceExpandWidth: 0
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 0
@@ -7989,7 +7989,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4289131817
   m_fontColor: {r: 0.16, g: 0.96, b: 0.65, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -8002,7 +8002,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -8118,7 +8118,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4287616754
   m_fontColor: {r: 0.95, g: 0.84, b: 0.56, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -8131,7 +8131,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -8268,7 +8268,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -8359,10 +8359,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1078654190}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 24, y: 24}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &436804099
 MonoBehaviour:
@@ -8457,10 +8457,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1422351778}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &439142081
 MonoBehaviour:
@@ -8513,7 +8513,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4294491448
   m_fontColor: {r: 0.21960784, g: 0.7411765, b: 0.972549, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -8526,12 +8526,12 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 22
+  m_fontSize: 24
   m_fontSizeBase: 22
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -8961,7 +8961,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4287616754
   m_fontColor: {r: 0.95, g: 0.84, b: 0.56, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -8974,7 +8974,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -9057,7 +9057,7 @@ Transform:
   m_GameObject: {fileID: 456482032}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.005, z: -1.28}
+  m_LocalPosition: {x: 0, y: 0.005, z: -2.92}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -9242,10 +9242,10 @@ RectTransform:
   - {fileID: 609435602}
   m_Father: {fileID: 919752479}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 28}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &473442040
 MonoBehaviour:
@@ -9330,10 +9330,10 @@ RectTransform:
   - {fileID: 255416340}
   m_Father: {fileID: 638717850}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 64}
+  m_SizeDelta: {x: 0, y: 64}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &479000527
 MonoBehaviour:
@@ -11257,10 +11257,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 473442039}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 24, y: 24}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &609435603
 MonoBehaviour:
@@ -11388,7 +11388,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4287616754
   m_fontColor: {r: 0.95, g: 0.84, b: 0.56, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -11401,7 +11401,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -11500,8 +11500,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 0, y: 224}
-  m_SizeDelta: {x: -48, y: 84}
+  m_AnchoredPosition: {x: 0, y: 226}
+  m_SizeDelta: {x: -221.31212, y: 82}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &620751781
 MonoBehaviour:
@@ -11615,7 +11615,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4292921784
   m_fontColor: {r: 0.72, g: 0.79, b: 0.88, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -11628,7 +11628,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -11722,10 +11722,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 919752479}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &622481090
 GameObject:
@@ -12388,7 +12388,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -12664,6 +12664,226 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!213 &661012633
+Sprite:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AAOH_WizardGroundShadowSprite
+  m_Rect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 64
+    height: 64
+  m_Offset: {x: 0, y: 0}
+  m_Border: {x: 0, y: 0, z: 0, w: 0}
+  m_PixelsToUnits: 64
+  m_Pivot: {x: 0.5, y: 0.5}
+  m_Extrude: 0
+  m_PackingTag: 
+  m_RenderDataKey:
+    00000000000000000000000000000000: 0
+  m_AtlasTags: []
+  m_SpriteAtlas: {fileID: 0}
+  m_RD:
+    serializedVersion: 4
+    texture: {fileID: 859346449}
+    alphaTexture: {fileID: 0}
+    secondaryTextures: []
+    m_SubMeshes:
+    - serializedVersion: 2
+      firstByte: 0
+      indexCount: 18
+      topology: 0
+      baseVertex: 0
+      firstVertex: 0
+      vertexCount: 8
+      localAABB:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 0, y: 0, z: 0}
+    m_IndexBuffer: 070006000400050004000600000004000500030004000000010003000000020001000000y
+    m_VertexData:
+      serializedVersion: 3
+      m_VertexCount: 8
+      m_Channels:
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 3
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 1
+        offset: 0
+        format: 0
+        dimension: 2
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      m_DataSize: 160
+      _typelessdata: 0000f03e0000003f000000000000003f0000b0be000000000000003f0000e83e000000000000f03e000000bf000000000000a0be000000bf000000000000c8be0000003f00000000000000bf0000e83e00000000000000bf000098be000000000000783f0000803f0000803f0000203e0000803f0000743f0000783f000000000000403e000000000000e03d0000803f000000000000743f000000000000503e
+    m_Bindpose: []
+    m_BlendShapes:
+      vertices: []
+      shapes: []
+      channels: []
+      fullWeights: []
+    textureRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    textureRectOffset: {x: 0, y: 0}
+    atlasRectOffset: {x: -1, y: -1}
+    settingsRaw: 64
+    uvTransform: {x: 64, y: 32, z: 64, w: 32}
+    downscaleMultiplier: 1
+  m_AtlasRD:
+    serializedVersion: 4
+    texture: {fileID: 859346449}
+    alphaTexture: {fileID: 0}
+    secondaryTextures: []
+    m_SubMeshes:
+    - serializedVersion: 2
+      firstByte: 0
+      indexCount: 18
+      topology: 0
+      baseVertex: 0
+      firstVertex: 0
+      vertexCount: 8
+      localAABB:
+        m_Center: {x: 0, y: 0, z: 0}
+        m_Extent: {x: 0, y: 0, z: 0}
+    m_IndexBuffer: 070006000400050004000600000004000500030004000000010003000000020001000000y
+    m_VertexData:
+      serializedVersion: 3
+      m_VertexCount: 8
+      m_Channels:
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 3
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 1
+        offset: 0
+        format: 0
+        dimension: 2
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      - stream: 0
+        offset: 0
+        format: 0
+        dimension: 0
+      m_DataSize: 160
+      _typelessdata: 0000f03e0000003f000000000000003f0000b0be000000000000003f0000e83e000000000000f03e000000bf000000000000a0be000000bf000000000000c8be0000003f00000000000000bf0000e83e00000000000000bf000098be0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000
+    m_Bindpose: []
+    m_BlendShapes:
+      vertices: []
+      shapes: []
+      channels: []
+      fullWeights: []
+    textureRect:
+      serializedVersion: 2
+      x: 0
+      y: 0
+      width: 64
+      height: 64
+    textureRectOffset: {x: 0, y: 0}
+    atlasRectOffset: {x: -1, y: -1}
+    settingsRaw: 3136
+    uvTransform: {x: 64, y: 32, z: 64, w: 32}
+    downscaleMultiplier: 1
+  m_PhysicsShape: []
+  m_Bones: []
+  m_ScriptableObjects: []
+  m_SpriteID: 
 --- !u!1 &679248251
 GameObject:
   m_ObjectHideFlags: 0
@@ -13414,10 +13634,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 919752479}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &726263437
 MonoBehaviour:
@@ -13478,7 +13698,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4287616754
   m_fontColor: {r: 0.95, g: 0.84, b: 0.56, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -13491,7 +13711,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -14647,12 +14867,12 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 17
+  m_fontSize: 18
   m_fontSizeBase: 17
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -14771,7 +14991,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4287616754
   m_fontColor: {r: 0.95, g: 0.84, b: 0.56, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -14784,7 +15004,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -15648,6 +15868,52 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 850305206}
   m_CullTransparentMesh: 1
+--- !u!28 &859346449
+Texture2D:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: AAOH_WizardGroundShadowTex
+  m_ImageContentsHash:
+    serializedVersion: 2
+    Hash: 00000000000000000000000000000000
+  m_IsAlphaChannelOptional: 0
+  serializedVersion: 4
+  m_Width: 64
+  m_Height: 64
+  m_CompleteImageSize: 16384
+  m_MipsStripped: 0
+  m_TextureFormat: 4
+  m_MipCount: 1
+  m_IsReadable: 0
+  m_IsPreProcessed: 0
+  m_IgnoreMipmapLimit: 1
+  m_MipmapLimitGroupName: 
+  m_StreamingMipmaps: 0
+  m_StreamingMipmapsPriority: 0
+  m_VTOnly: 0
+  m_AlphaIsTransparency: 0
+  m_ImageCount: 1
+  m_TextureDimension: 2
+  m_TextureSettings:
+    serializedVersion: 2
+    m_FilterMode: 1
+    m_Aniso: 1
+    m_MipBias: 0
+    m_WrapU: 1
+    m_WrapV: 1
+    m_WrapW: 1
+  m_LightmapFormat: 0
+  m_ColorSpace: 1
+  m_PlatformBlob: 
+  image data: 16384
+  _typelessdata: 0a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10010a0a10010a0a10010a0a10020a0a10020a0a10020a0a10020a0a10020a0a10020a0a10010a0a10010a0a10010a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10010a0a10010a0a10020a0a10020a0a10030a0a10030a0a10030a0a10040a0a10040a0a10040a0a10040a0a10040a0a10040a0a10030a0a10030a0a10030a0a10020a0a10020a0a10010a0a10010a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10010a0a10020a0a10030a0a10030a0a10040a0a10050a0a10050a0a10060a0a10060a0a10060a0a10070a0a10070a0a10070a0a10070a0a10060a0a10060a0a10060a0a10050a0a10050a0a10040a0a10030a0a10030a0a10020a0a10010a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10020a0a10030a0a10040a0a10050a0a10060a0a10070a0a10080a0a10080a0a10090a0a10090a0a100a0a0a100a0a0a100a0a0a100a0a0a100a0a0a100a0a0a10090a0a10090a0a10080a0a10080a0a10070a0a10060a0a10050a0a10040a0a10030a0a10020a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10010a0a10020a0a10030a0a10040a0a10060a0a10070a0a10080a0a10090a0a100a0a0a100b0a0a100c0a0a100d0a0a100d0a0a100e0a0a100e0a0a100e0a0a100e0a0a100e0a0a100e0a0a100d0a0a100d0a0a100c0a0a100b0a0a100a0a0a10090a0a10080a0a10070a0a10060a0a10040a0a10030a0a10020a0a10010a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10040a0a10060a0a10070a0a10090a0a100a0a0a100b0a0a100d0a0a100e0a0a100f0a0a10100a0a10110a0a10110a0a10120a0a10120a0a10120a0a10120a0a10120a0a10120a0a10110a0a10110a0a10100a0a100f0a0a100e0a0a100d0a0a100b0a0a100a0a0a10090a0a10070a0a10060a0a10040a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10010a0a10030a0a10040a0a10050a0a10070a0a10090a0a100a0a0a100c0a0a100d0a0a100f0a0a10100a0a10120a0a10130a0a10140a0a10150a0a10160a0a10160a0a10170a0a10170a0a10170a0a10170a0a10160a0a10160a0a10150a0a10140a0a10130a0a10120a0a10100a0a100f0a0a100d0a0a100c0a0a100a0a0a10090a0a10070a0a10050a0a10040a0a10030a0a10010a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10040a0a10060a0a10080a0a100a0a0a100c0a0a100e0a0a100f0a0a10110a0a10130a0a10150a0a10160a0a10180a0a10190a0a101a0a0a101b0a0a101b0a0a101c0a0a101c0a0a101c0a0a101c0a0a101b0a0a101b0a0a101a0a0a10190a0a10180a0a10160a0a10150a0a10130a0a10110a0a100f0a0a100e0a0a100c0a0a100a0a0a10080a0a10060a0a10040a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10050a0a10070a0a10090a0a100b0a0a100d0a0a100f0a0a10110a0a10130a0a10150a0a10170a0a10190a0a101b0a0a101d0a0a101e0a0a101f0a0a10200a0a10210a0a10210a0a10220a0a10220a0a10210a0a10210a0a10200a0a101f0a0a101e0a0a101d0a0a101b0a0a10190a0a10170a0a10150a0a10130a0a10110a0a100f0a0a100d0a0a100b0a0a10090a0a10070a0a10050a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10050a0a10070a0a10090a0a100c0a0a100e0a0a10100a0a10130a0a10150a0a10180a0a101a0a0a101c0a0a101e0a0a10200a0a10220a0a10230a0a10250a0a10260a0a10270a0a10270a0a10270a0a10270a0a10270a0a10270a0a10260a0a10250a0a10230a0a10220a0a10200a0a101e0a0a101c0a0a101a0a0a10180a0a10150a0a10130a0a10100a0a100e0a0a100c0a0a10090a0a10070a0a10050a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10050a0a10070a0a100a0a0a100c0a0a100f0a0a10110a0a10140a0a10170a0a101a0a0a101c0a0a101f0a0a10210a0a10230a0a10260a0a10270a0a10290a0a102b0a0a102c0a0a102d0a0a102d0a0a102e0a0a102e0a0a102d0a0a102d0a0a102c0a0a102b0a0a10290a0a10270a0a10260a0a10230a0a10210a0a101f0a0a101c0a0a101a0a0a10170a0a10140a0a10110a0a100f0a0a100c0a0a100a0a0a10070a0a10050a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10050a0a10070a0a100a0a0a100d0a0a100f0a0a10120a0a10150a0a10180a0a101b0a0a101e0a0a10210a0a10240a0a10260a0a10290a0a102b0a0a102d0a0a102f0a0a10310a0a10320a0a10330a0a10340a0a10340a0a10340a0a10340a0a10330a0a10320a0a10310a0a102f0a0a102d0a0a102b0a0a10290a0a10260a0a10240a0a10210a0a101e0a0a101b0a0a10180a0a10150a0a10120a0a100f0a0a100d0a0a100a0a0a10070a0a10050a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10050a0a10070a0a100a0a0a100d0a0a100f0a0a10120a0a10160a0a10190a0a101c0a0a101f0a0a10230a0a10260a0a10290a0a102c0a0a102f0a0a10310a0a10340a0a10360a0a10370a0a10390a0a103a0a0a103b0a0a103b0a0a103b0a0a103b0a0a103a0a0a10390a0a10370a0a10360a0a10340a0a10310a0a102f0a0a102c0a0a10290a0a10260a0a10230a0a101f0a0a101c0a0a10190a0a10160a0a10120a0a100f0a0a100d0a0a100a0a0a10070a0a10050a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10040a0a10070a0a10090a0a100c0a0a100f0a0a10120a0a10160a0a10190a0a101d0a0a10200a0a10240a0a10270a0a102b0a0a102e0a0a10310a0a10350a0a10370a0a103a0a0a103c0a0a103e0a0a10400a0a10410a0a10420a0a10420a0a10420a0a10420a0a10410a0a10400a0a103e0a0a103c0a0a103a0a0a10370a0a10350a0a10310a0a102e0a0a102b0a0a10270a0a10240a0a10200a0a101d0a0a10190a0a10160a0a10120a0a100f0a0a100c0a0a10090a0a10070a0a10040a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10040a0a10060a0a10090a0a100c0a0a100f0a0a10120a0a10160a0a10190a0a101d0a0a10210a0a10250a0a10290a0a102c0a0a10300a0a10340a0a10370a0a103b0a0a103e0a0a10410a0a10430a0a10450a0a10470a0a10480a0a10490a0a104a0a0a104a0a0a10490a0a10480a0a10470a0a10450a0a10430a0a10410a0a103e0a0a103b0a0a10370a0a10340a0a10300a0a102c0a0a10290a0a10250a0a10210a0a101d0a0a10190a0a10160a0a10120a0a100f0a0a100c0a0a10090a0a10060a0a10040a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10050a0a10080a0a100b0a0a100e0a0a10110a0a10150a0a10190a0a101d0a0a10210a0a10250a0a10290a0a102d0a0a10310a0a10360a0a103a0a0a103d0a0a10410a0a10440a0a10470a0a104a0a0a104c0a0a104e0a0a10500a0a10510a0a10510a0a10510a0a10510a0a10500a0a104e0a0a104c0a0a104a0a0a10470a0a10440a0a10410a0a103d0a0a103a0a0a10360a0a10310a0a102d0a0a10290a0a10250a0a10210a0a101d0a0a10190a0a10150a0a10110a0a100e0a0a100b0a0a10080a0a10050a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10040a0a10070a0a100a0a0a100d0a0a10100a0a10140a0a10180a0a101c0a0a10200a0a10250a0a10290a0a102e0a0a10320a0a10370a0a103b0a0a103f0a0a10430a0a10470a0a104b0a0a104e0a0a10510a0a10540a0a10560a0a10580a0a10590a0a10590a0a10590a0a10590a0a10580a0a10560a0a10540a0a10510a0a104e0a0a104b0a0a10470a0a10430a0a103f0a0a103b0a0a10370a0a10320a0a102e0a0a10290a0a10250a0a10200a0a101c0a0a10180a0a10140a0a10100a0a100d0a0a100a0a0a10070a0a10040a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10020a0a10030a0a10060a0a10090a0a100c0a0a100f0a0a10130a0a10170a0a101b0a0a101f0a0a10240a0a10290a0a102d0a0a10320a0a10370a0a103c0a0a10410a0a10450a0a104a0a0a104e0a0a10520a0a10560a0a10590a0a105c0a0a105e0a0a10600a0a10610a0a10620a0a10620a0a10610a0a10600a0a105e0a0a105c0a0a10590a0a10560a0a10520a0a104e0a0a104a0a0a10450a0a10410a0a103c0a0a10370a0a10320a0a102d0a0a10290a0a10240a0a101f0a0a101b0a0a10170a0a10130a0a100f0a0a100c0a0a10090a0a10060a0a10030a0a10020a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10040a0a10070a0a100a0a0a100e0a0a10110a0a10150a0a101a0a0a101e0a0a10230a0a10270a0a102c0a0a10310a0a10370a0a103c0a0a10410a0a10460a0a104b0a0a10500a0a10540a0a10590a0a105d0a0a10600a0a10640a0a10660a0a10680a0a106a0a0a106a0a0a106a0a0a106a0a0a10680a0a10660a0a10640a0a10600a0a105d0a0a10590a0a10540a0a10500a0a104b0a0a10460a0a10410a0a103c0a0a10370a0a10310a0a102c0a0a10270a0a10230a0a101e0a0a101a0a0a10150a0a10110a0a100e0a0a100a0a0a10070a0a10040a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10060a0a10090a0a100c0a0a100f0a0a10130a0a10180a0a101c0a0a10210a0a10260a0a102b0a0a10300a0a10360a0a103b0a0a10410a0a10460a0a104b0a0a10510a0a10560a0a105b0a0a10600a0a10640a0a10680a0a106c0a0a106f0a0a10710a0a10720a0a10730a0a10730a0a10720a0a10710a0a106f0a0a106c0a0a10680a0a10640a0a10600a0a105b0a0a10560a0a10510a0a104b0a0a10460a0a10410a0a103b0a0a10360a0a10300a0a102b0a0a10260a0a10210a0a101c0a0a10180a0a10130a0a100f0a0a100c0a0a10090a0a10060a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10040a0a10070a0a100a0a0a100d0a0a10110a0a10150a0a101a0a0a101f0a0a10240a0a10290a0a102e0a0a10340a0a103a0a0a103f0a0a10450a0a104b0a0a10510a0a10570a0a105c0a0a10620a0a10670a0a106c0a0a10700a0a10740a0a10770a0a107a0a0a107b0a0a107c0a0a107c0a0a107b0a0a107a0a0a10770a0a10740a0a10700a0a106c0a0a10670a0a10620a0a105c0a0a10570a0a10510a0a104b0a0a10450a0a103f0a0a103a0a0a10340a0a102e0a0a10290a0a10240a0a101f0a0a101a0a0a10150a0a10110a0a100d0a0a100a0a0a10070a0a10040a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10050a0a10080a0a100b0a0a100f0a0a10130a0a10170a0a101c0a0a10210a0a10260a0a102c0a0a10310a0a10370a0a103d0a0a10430a0a104a0a0a10500a0a10560a0a105c0a0a10620a0a10680a0a106e0a0a10730a0a10780a0a107c0a0a10800a0a10830a0a10850a0a10860a0a10860a0a10850a0a10830a0a10800a0a107c0a0a10780a0a10730a0a106e0a0a10680a0a10620a0a105c0a0a10560a0a10500a0a104a0a0a10430a0a103d0a0a10370a0a10310a0a102c0a0a10260a0a10210a0a101c0a0a10170a0a10130a0a100f0a0a100b0a0a10080a0a10050a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10060a0a10090a0a100d0a0a10100a0a10150a0a10190a0a101e0a0a10230a0a10290a0a102f0a0a10350a0a103b0a0a10410a0a10470a0a104e0a0a10540a0a105b0a0a10620a0a10680a0a106f0a0a10750a0a107b0a0a10800a0a10850a0a10890a0a108c0a0a108e0a0a108f0a0a108f0a0a108e0a0a108c0a0a10890a0a10850a0a10800a0a107b0a0a10750a0a106f0a0a10680a0a10620a0a105b0a0a10540a0a104e0a0a10470a0a10410a0a103b0a0a10350a0a102f0a0a10290a0a10230a0a101e0a0a10190a0a10150a0a10100a0a100d0a0a10090a0a10060a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10020a0a10040a0a10070a0a100a0a0a100e0a0a10120a0a10160a0a101b0a0a10200a0a10260a0a102b0a0a10310a0a10370a0a103e0a0a10440a0a104b0a0a10520a0a10590a0a10600a0a10670a0a106e0a0a10750a0a107b0a0a10820a0a10880a0a108d0a0a10920a0a10950a0a10980a0a10990a0a10990a0a10980a0a10950a0a10920a0a108d0a0a10880a0a10820a0a107b0a0a10750a0a106e0a0a10670a0a10600a0a10590a0a10520a0a104b0a0a10440a0a103e0a0a10370a0a10310a0a102b0a0a10260a0a10200a0a101b0a0a10160a0a10120a0a100e0a0a100a0a0a10070a0a10040a0a10020a0a10000a0a10000a0a10000a0a10010a0a10020a0a10050a0a10080a0a100b0a0a100f0a0a10130a0a10180a0a101d0a0a10220a0a10270a0a102d0a0a10340a0a103a0a0a10410a0a10470a0a104e0a0a10560a0a105d0a0a10640a0a106c0a0a10730a0a107b0a0a10820a0a10890a0a108f0a0a10950a0a109a0a0a109f0a0a10a20a0a10a30a0a10a30a0a10a20a0a109f0a0a109a0a0a10950a0a108f0a0a10890a0a10820a0a107b0a0a10730a0a106c0a0a10640a0a105d0a0a10560a0a104e0a0a10470a0a10410a0a103a0a0a10340a0a102d0a0a10270a0a10220a0a101d0a0a10180a0a10130a0a100f0a0a100b0a0a10080a0a10050a0a10020a0a10010a0a10000a0a10000a0a10010a0a10030a0a10050a0a10080a0a100c0a0a10100a0a10140a0a10190a0a101e0a0a10230a0a10290a0a102f0a0a10360a0a103c0a0a10430a0a104a0a0a10510a0a10590a0a10600a0a10680a0a10700a0a10780a0a10800a0a10880a0a108f0a0a10970a0a109d0a0a10a30a0a10a80a0a10ac0a0a10ae0a0a10ae0a0a10ac0a0a10a80a0a10a30a0a109d0a0a10970a0a108f0a0a10880a0a10800a0a10780a0a10700a0a10680a0a10600a0a10590a0a10510a0a104a0a0a10430a0a103c0a0a10360a0a102f0a0a10290a0a10230a0a101e0a0a10190a0a10140a0a10100a0a100c0a0a10080a0a10050a0a10030a0a10010a0a10000a0a10000a0a10010a0a10030a0a10060a0a10090a0a100d0a0a10110a0a10150a0a101a0a0a101f0a0a10250a0a102b0a0a10310a0a10370a0a103e0a0a10450a0a104c0a0a10540a0a105c0a0a10640a0a106c0a0a10740a0a107c0a0a10850a0a108d0a0a10950a0a109d0a0a10a50a0a10ac0a0a10b10a0a10b60a0a10b80a0a10b80a0a10b60a0a10b10a0a10ac0a0a10a50a0a109d0a0a10950a0a108d0a0a10850a0a107c0a0a10740a0a106c0a0a10640a0a105c0a0a10540a0a104c0a0a10450a0a103e0a0a10370a0a10310a0a102b0a0a10250a0a101f0a0a101a0a0a10150a0a10110a0a100d0a0a10090a0a10060a0a10030a0a10010a0a10000a0a10000a0a10010a0a10030a0a10060a0a10090a0a100d0a0a10110a0a10160a0a101b0a0a10200a0a10260a0a102c0a0a10320a0a10390a0a10400a0a10470a0a104e0a0a10560a0a105e0a0a10660a0a106f0a0a10770a0a10800a0a10890a0a10920a0a109a0a0a10a30a0a10ac0a0a10b40a0a10bb0a0a10c00a0a10c30a0a10c30a0a10c00a0a10bb0a0a10b40a0a10ac0a0a10a30a0a109a0a0a10920a0a10890a0a10800a0a10770a0a106f0a0a10660a0a105e0a0a10560a0a104e0a0a10470a0a10400a0a10390a0a10320a0a102c0a0a10260a0a10200a0a101b0a0a10160a0a10110a0a100d0a0a10090a0a10060a0a10030a0a10010a0a10000a0a10000a0a10020a0a10040a0a10060a0a100a0a0a100e0a0a10120a0a10160a0a101b0a0a10210a0a10270a0a102d0a0a10330a0a103a0a0a10410a0a10480a0a10500a0a10580a0a10600a0a10680a0a10710a0a107a0a0a10830a0a108c0a0a10950a0a109f0a0a10a80a0a10b10a0a10bb0a0a10c30a0a10ca0a0a10ce0a0a10ce0a0a10ca0a0a10c30a0a10bb0a0a10b10a0a10a80a0a109f0a0a10950a0a108c0a0a10830a0a107a0a0a10710a0a10680a0a10600a0a10580a0a10500a0a10480a0a10410a0a103a0a0a10330a0a102d0a0a10270a0a10210a0a101b0a0a10160a0a10120a0a100e0a0a100a0a0a10060a0a10040a0a10020a0a10000a0a10000a0a10020a0a10040a0a10070a0a100a0a0a100e0a0a10120a0a10170a0a101c0a0a10210a0a10270a0a102d0a0a10340a0a103b0a0a10420a0a10490a0a10510a0a10590a0a10610a0a106a0a0a10720a0a107b0a0a10850a0a108e0a0a10980a0a10a20a0a10ac0a0a10b60a0a10c00a0a10ca0a0a10d30a0a10d90a0a10d90a0a10d30a0a10ca0a0a10c00a0a10b60a0a10ac0a0a10a20a0a10980a0a108e0a0a10850a0a107b0a0a10720a0a106a0a0a10610a0a10590a0a10510a0a10490a0a10420a0a103b0a0a10340a0a102d0a0a10270a0a10210a0a101c0a0a10170a0a10120a0a100e0a0a100a0a0a10070a0a10040a0a10020a0a10000a0a10000a0a10020a0a10040a0a10070a0a100a0a0a100e0a0a10120a0a10170a0a101c0a0a10220a0a10270a0a102e0a0a10340a0a103b0a0a10420a0a104a0a0a10510a0a10590a0a10620a0a106a0a0a10730a0a107c0a0a10860a0a108f0a0a10990a0a10a30a0a10ae0a0a10b80a0a10c30a0a10ce0a0a10d90a0a10e30a0a10e30a0a10d90a0a10ce0a0a10c30a0a10b80a0a10ae0a0a10a30a0a10990a0a108f0a0a10860a0a107c0a0a10730a0a106a0a0a10620a0a10590a0a10510a0a104a0a0a10420a0a103b0a0a10340a0a102e0a0a10270a0a10220a0a101c0a0a10170a0a10120a0a100e0a0a100a0a0a10070a0a10040a0a10020a0a10000a0a10000a0a10020a0a10040a0a10070a0a100a0a0a100e0a0a10120a0a10170a0a101c0a0a10220a0a10270a0a102e0a0a10340a0a103b0a0a10420a0a104a0a0a10510a0a10590a0a10620a0a106a0a0a10730a0a107c0a0a10860a0a108f0a0a10990a0a10a30a0a10ae0a0a10b80a0a10c30a0a10ce0a0a10d90a0a10e30a0a10e30a0a10d90a0a10ce0a0a10c30a0a10b80a0a10ae0a0a10a30a0a10990a0a108f0a0a10860a0a107c0a0a10730a0a106a0a0a10620a0a10590a0a10510a0a104a0a0a10420a0a103b0a0a10340a0a102e0a0a10270a0a10220a0a101c0a0a10170a0a10120a0a100e0a0a100a0a0a10070a0a10040a0a10020a0a10000a0a10000a0a10020a0a10040a0a10070a0a100a0a0a100e0a0a10120a0a10170a0a101c0a0a10210a0a10270a0a102d0a0a10340a0a103b0a0a10420a0a10490a0a10510a0a10590a0a10610a0a106a0a0a10720a0a107b0a0a10850a0a108e0a0a10980a0a10a20a0a10ac0a0a10b60a0a10c00a0a10ca0a0a10d30a0a10d90a0a10d90a0a10d30a0a10ca0a0a10c00a0a10b60a0a10ac0a0a10a20a0a10980a0a108e0a0a10850a0a107b0a0a10720a0a106a0a0a10610a0a10590a0a10510a0a10490a0a10420a0a103b0a0a10340a0a102d0a0a10270a0a10210a0a101c0a0a10170a0a10120a0a100e0a0a100a0a0a10070a0a10040a0a10020a0a10000a0a10000a0a10020a0a10040a0a10060a0a100a0a0a100e0a0a10120a0a10160a0a101b0a0a10210a0a10270a0a102d0a0a10330a0a103a0a0a10410a0a10480a0a10500a0a10580a0a10600a0a10680a0a10710a0a107a0a0a10830a0a108c0a0a10950a0a109f0a0a10a80a0a10b10a0a10bb0a0a10c30a0a10ca0a0a10ce0a0a10ce0a0a10ca0a0a10c30a0a10bb0a0a10b10a0a10a80a0a109f0a0a10950a0a108c0a0a10830a0a107a0a0a10710a0a10680a0a10600a0a10580a0a10500a0a10480a0a10410a0a103a0a0a10330a0a102d0a0a10270a0a10210a0a101b0a0a10160a0a10120a0a100e0a0a100a0a0a10060a0a10040a0a10020a0a10000a0a10000a0a10010a0a10030a0a10060a0a10090a0a100d0a0a10110a0a10160a0a101b0a0a10200a0a10260a0a102c0a0a10320a0a10390a0a10400a0a10470a0a104e0a0a10560a0a105e0a0a10660a0a106f0a0a10770a0a10800a0a10890a0a10920a0a109a0a0a10a30a0a10ac0a0a10b40a0a10bb0a0a10c00a0a10c30a0a10c30a0a10c00a0a10bb0a0a10b40a0a10ac0a0a10a30a0a109a0a0a10920a0a10890a0a10800a0a10770a0a106f0a0a10660a0a105e0a0a10560a0a104e0a0a10470a0a10400a0a10390a0a10320a0a102c0a0a10260a0a10200a0a101b0a0a10160a0a10110a0a100d0a0a10090a0a10060a0a10030a0a10010a0a10000a0a10000a0a10010a0a10030a0a10060a0a10090a0a100d0a0a10110a0a10150a0a101a0a0a101f0a0a10250a0a102b0a0a10310a0a10370a0a103e0a0a10450a0a104c0a0a10540a0a105c0a0a10640a0a106c0a0a10740a0a107c0a0a10850a0a108d0a0a10950a0a109d0a0a10a50a0a10ac0a0a10b10a0a10b60a0a10b80a0a10b80a0a10b60a0a10b10a0a10ac0a0a10a50a0a109d0a0a10950a0a108d0a0a10850a0a107c0a0a10740a0a106c0a0a10640a0a105c0a0a10540a0a104c0a0a10450a0a103e0a0a10370a0a10310a0a102b0a0a10250a0a101f0a0a101a0a0a10150a0a10110a0a100d0a0a10090a0a10060a0a10030a0a10010a0a10000a0a10000a0a10010a0a10030a0a10050a0a10080a0a100c0a0a10100a0a10140a0a10190a0a101e0a0a10230a0a10290a0a102f0a0a10360a0a103c0a0a10430a0a104a0a0a10510a0a10590a0a10600a0a10680a0a10700a0a10780a0a10800a0a10880a0a108f0a0a10970a0a109d0a0a10a30a0a10a80a0a10ac0a0a10ae0a0a10ae0a0a10ac0a0a10a80a0a10a30a0a109d0a0a10970a0a108f0a0a10880a0a10800a0a10780a0a10700a0a10680a0a10600a0a10590a0a10510a0a104a0a0a10430a0a103c0a0a10360a0a102f0a0a10290a0a10230a0a101e0a0a10190a0a10140a0a10100a0a100c0a0a10080a0a10050a0a10030a0a10010a0a10000a0a10000a0a10010a0a10020a0a10050a0a10080a0a100b0a0a100f0a0a10130a0a10180a0a101d0a0a10220a0a10270a0a102d0a0a10340a0a103a0a0a10410a0a10470a0a104e0a0a10560a0a105d0a0a10640a0a106c0a0a10730a0a107b0a0a10820a0a10890a0a108f0a0a10950a0a109a0a0a109f0a0a10a20a0a10a30a0a10a30a0a10a20a0a109f0a0a109a0a0a10950a0a108f0a0a10890a0a10820a0a107b0a0a10730a0a106c0a0a10640a0a105d0a0a10560a0a104e0a0a10470a0a10410a0a103a0a0a10340a0a102d0a0a10270a0a10220a0a101d0a0a10180a0a10130a0a100f0a0a100b0a0a10080a0a10050a0a10020a0a10010a0a10000a0a10000a0a10000a0a10020a0a10040a0a10070a0a100a0a0a100e0a0a10120a0a10160a0a101b0a0a10200a0a10260a0a102b0a0a10310a0a10370a0a103e0a0a10440a0a104b0a0a10520a0a10590a0a10600a0a10670a0a106e0a0a10750a0a107b0a0a10820a0a10880a0a108d0a0a10920a0a10950a0a10980a0a10990a0a10990a0a10980a0a10950a0a10920a0a108d0a0a10880a0a10820a0a107b0a0a10750a0a106e0a0a10670a0a10600a0a10590a0a10520a0a104b0a0a10440a0a103e0a0a10370a0a10310a0a102b0a0a10260a0a10200a0a101b0a0a10160a0a10120a0a100e0a0a100a0a0a10070a0a10040a0a10020a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10060a0a10090a0a100d0a0a10100a0a10150a0a10190a0a101e0a0a10230a0a10290a0a102f0a0a10350a0a103b0a0a10410a0a10470a0a104e0a0a10540a0a105b0a0a10620a0a10680a0a106f0a0a10750a0a107b0a0a10800a0a10850a0a10890a0a108c0a0a108e0a0a108f0a0a108f0a0a108e0a0a108c0a0a10890a0a10850a0a10800a0a107b0a0a10750a0a106f0a0a10680a0a10620a0a105b0a0a10540a0a104e0a0a10470a0a10410a0a103b0a0a10350a0a102f0a0a10290a0a10230a0a101e0a0a10190a0a10150a0a10100a0a100d0a0a10090a0a10060a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10050a0a10080a0a100b0a0a100f0a0a10130a0a10170a0a101c0a0a10210a0a10260a0a102c0a0a10310a0a10370a0a103d0a0a10430a0a104a0a0a10500a0a10560a0a105c0a0a10620a0a10680a0a106e0a0a10730a0a10780a0a107c0a0a10800a0a10830a0a10850a0a10860a0a10860a0a10850a0a10830a0a10800a0a107c0a0a10780a0a10730a0a106e0a0a10680a0a10620a0a105c0a0a10560a0a10500a0a104a0a0a10430a0a103d0a0a10370a0a10310a0a102c0a0a10260a0a10210a0a101c0a0a10170a0a10130a0a100f0a0a100b0a0a10080a0a10050a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10040a0a10070a0a100a0a0a100d0a0a10110a0a10150a0a101a0a0a101f0a0a10240a0a10290a0a102e0a0a10340a0a103a0a0a103f0a0a10450a0a104b0a0a10510a0a10570a0a105c0a0a10620a0a10670a0a106c0a0a10700a0a10740a0a10770a0a107a0a0a107b0a0a107c0a0a107c0a0a107b0a0a107a0a0a10770a0a10740a0a10700a0a106c0a0a10670a0a10620a0a105c0a0a10570a0a10510a0a104b0a0a10450a0a103f0a0a103a0a0a10340a0a102e0a0a10290a0a10240a0a101f0a0a101a0a0a10150a0a10110a0a100d0a0a100a0a0a10070a0a10040a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10060a0a10090a0a100c0a0a100f0a0a10130a0a10180a0a101c0a0a10210a0a10260a0a102b0a0a10300a0a10360a0a103b0a0a10410a0a10460a0a104b0a0a10510a0a10560a0a105b0a0a10600a0a10640a0a10680a0a106c0a0a106f0a0a10710a0a10720a0a10730a0a10730a0a10720a0a10710a0a106f0a0a106c0a0a10680a0a10640a0a10600a0a105b0a0a10560a0a10510a0a104b0a0a10460a0a10410a0a103b0a0a10360a0a10300a0a102b0a0a10260a0a10210a0a101c0a0a10180a0a10130a0a100f0a0a100c0a0a10090a0a10060a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10040a0a10070a0a100a0a0a100e0a0a10110a0a10150a0a101a0a0a101e0a0a10230a0a10270a0a102c0a0a10310a0a10370a0a103c0a0a10410a0a10460a0a104b0a0a10500a0a10540a0a10590a0a105d0a0a10600a0a10640a0a10660a0a10680a0a106a0a0a106a0a0a106a0a0a106a0a0a10680a0a10660a0a10640a0a10600a0a105d0a0a10590a0a10540a0a10500a0a104b0a0a10460a0a10410a0a103c0a0a10370a0a10310a0a102c0a0a10270a0a10230a0a101e0a0a101a0a0a10150a0a10110a0a100e0a0a100a0a0a10070a0a10040a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10020a0a10030a0a10060a0a10090a0a100c0a0a100f0a0a10130a0a10170a0a101b0a0a101f0a0a10240a0a10290a0a102d0a0a10320a0a10370a0a103c0a0a10410a0a10450a0a104a0a0a104e0a0a10520a0a10560a0a10590a0a105c0a0a105e0a0a10600a0a10610a0a10620a0a10620a0a10610a0a10600a0a105e0a0a105c0a0a10590a0a10560a0a10520a0a104e0a0a104a0a0a10450a0a10410a0a103c0a0a10370a0a10320a0a102d0a0a10290a0a10240a0a101f0a0a101b0a0a10170a0a10130a0a100f0a0a100c0a0a10090a0a10060a0a10030a0a10020a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10040a0a10070a0a100a0a0a100d0a0a10100a0a10140a0a10180a0a101c0a0a10200a0a10250a0a10290a0a102e0a0a10320a0a10370a0a103b0a0a103f0a0a10430a0a10470a0a104b0a0a104e0a0a10510a0a10540a0a10560a0a10580a0a10590a0a10590a0a10590a0a10590a0a10580a0a10560a0a10540a0a10510a0a104e0a0a104b0a0a10470a0a10430a0a103f0a0a103b0a0a10370a0a10320a0a102e0a0a10290a0a10250a0a10200a0a101c0a0a10180a0a10140a0a10100a0a100d0a0a100a0a0a10070a0a10040a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10050a0a10080a0a100b0a0a100e0a0a10110a0a10150a0a10190a0a101d0a0a10210a0a10250a0a10290a0a102d0a0a10310a0a10360a0a103a0a0a103d0a0a10410a0a10440a0a10470a0a104a0a0a104c0a0a104e0a0a10500a0a10510a0a10510a0a10510a0a10510a0a10500a0a104e0a0a104c0a0a104a0a0a10470a0a10440a0a10410a0a103d0a0a103a0a0a10360a0a10310a0a102d0a0a10290a0a10250a0a10210a0a101d0a0a10190a0a10150a0a10110a0a100e0a0a100b0a0a10080a0a10050a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10040a0a10060a0a10090a0a100c0a0a100f0a0a10120a0a10160a0a10190a0a101d0a0a10210a0a10250a0a10290a0a102c0a0a10300a0a10340a0a10370a0a103b0a0a103e0a0a10410a0a10430a0a10450a0a10470a0a10480a0a10490a0a104a0a0a104a0a0a10490a0a10480a0a10470a0a10450a0a10430a0a10410a0a103e0a0a103b0a0a10370a0a10340a0a10300a0a102c0a0a10290a0a10250a0a10210a0a101d0a0a10190a0a10160a0a10120a0a100f0a0a100c0a0a10090a0a10060a0a10040a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10040a0a10070a0a10090a0a100c0a0a100f0a0a10120a0a10160a0a10190a0a101d0a0a10200a0a10240a0a10270a0a102b0a0a102e0a0a10310a0a10350a0a10370a0a103a0a0a103c0a0a103e0a0a10400a0a10410a0a10420a0a10420a0a10420a0a10420a0a10410a0a10400a0a103e0a0a103c0a0a103a0a0a10370a0a10350a0a10310a0a102e0a0a102b0a0a10270a0a10240a0a10200a0a101d0a0a10190a0a10160a0a10120a0a100f0a0a100c0a0a10090a0a10070a0a10040a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10030a0a10050a0a10070a0a100a0a0a100d0a0a100f0a0a10120a0a10160a0a10190a0a101c0a0a101f0a0a10230a0a10260a0a10290a0a102c0a0a102f0a0a10310a0a10340a0a10360a0a10370a0a10390a0a103a0a0a103b0a0a103b0a0a103b0a0a103b0a0a103a0a0a10390a0a10370a0a10360a0a10340a0a10310a0a102f0a0a102c0a0a10290a0a10260a0a10230a0a101f0a0a101c0a0a10190a0a10160a0a10120a0a100f0a0a100d0a0a100a0a0a10070a0a10050a0a10030a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10050a0a10070a0a100a0a0a100d0a0a100f0a0a10120a0a10150a0a10180a0a101b0a0a101e0a0a10210a0a10240a0a10260a0a10290a0a102b0a0a102d0a0a102f0a0a10310a0a10320a0a10330a0a10340a0a10340a0a10340a0a10340a0a10330a0a10320a0a10310a0a102f0a0a102d0a0a102b0a0a10290a0a10260a0a10240a0a10210a0a101e0a0a101b0a0a10180a0a10150a0a10120a0a100f0a0a100d0a0a100a0a0a10070a0a10050a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10050a0a10070a0a100a0a0a100c0a0a100f0a0a10110a0a10140a0a10170a0a101a0a0a101c0a0a101f0a0a10210a0a10230a0a10260a0a10270a0a10290a0a102b0a0a102c0a0a102d0a0a102d0a0a102e0a0a102e0a0a102d0a0a102d0a0a102c0a0a102b0a0a10290a0a10270a0a10260a0a10230a0a10210a0a101f0a0a101c0a0a101a0a0a10170a0a10140a0a10110a0a100f0a0a100c0a0a100a0a0a10070a0a10050a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10050a0a10070a0a10090a0a100c0a0a100e0a0a10100a0a10130a0a10150a0a10180a0a101a0a0a101c0a0a101e0a0a10200a0a10220a0a10230a0a10250a0a10260a0a10270a0a10270a0a10270a0a10270a0a10270a0a10270a0a10260a0a10250a0a10230a0a10220a0a10200a0a101e0a0a101c0a0a101a0a0a10180a0a10150a0a10130a0a10100a0a100e0a0a100c0a0a10090a0a10070a0a10050a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10050a0a10070a0a10090a0a100b0a0a100d0a0a100f0a0a10110a0a10130a0a10150a0a10170a0a10190a0a101b0a0a101d0a0a101e0a0a101f0a0a10200a0a10210a0a10210a0a10220a0a10220a0a10210a0a10210a0a10200a0a101f0a0a101e0a0a101d0a0a101b0a0a10190a0a10170a0a10150a0a10130a0a10110a0a100f0a0a100d0a0a100b0a0a10090a0a10070a0a10050a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10040a0a10060a0a10080a0a100a0a0a100c0a0a100e0a0a100f0a0a10110a0a10130a0a10150a0a10160a0a10180a0a10190a0a101a0a0a101b0a0a101b0a0a101c0a0a101c0a0a101c0a0a101c0a0a101b0a0a101b0a0a101a0a0a10190a0a10180a0a10160a0a10150a0a10130a0a10110a0a100f0a0a100e0a0a100c0a0a100a0a0a10080a0a10060a0a10040a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10010a0a10030a0a10040a0a10050a0a10070a0a10090a0a100a0a0a100c0a0a100d0a0a100f0a0a10100a0a10120a0a10130a0a10140a0a10150a0a10160a0a10160a0a10170a0a10170a0a10170a0a10170a0a10160a0a10160a0a10150a0a10140a0a10130a0a10120a0a10100a0a100f0a0a100d0a0a100c0a0a100a0a0a10090a0a10070a0a10050a0a10040a0a10030a0a10010a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10030a0a10040a0a10060a0a10070a0a10090a0a100a0a0a100b0a0a100d0a0a100e0a0a100f0a0a10100a0a10110a0a10110a0a10120a0a10120a0a10120a0a10120a0a10120a0a10120a0a10110a0a10110a0a10100a0a100f0a0a100e0a0a100d0a0a100b0a0a100a0a0a10090a0a10070a0a10060a0a10040a0a10030a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10010a0a10020a0a10030a0a10040a0a10060a0a10070a0a10080a0a10090a0a100a0a0a100b0a0a100c0a0a100d0a0a100d0a0a100e0a0a100e0a0a100e0a0a100e0a0a100e0a0a100e0a0a100d0a0a100d0a0a100c0a0a100b0a0a100a0a0a10090a0a10080a0a10070a0a10060a0a10040a0a10030a0a10020a0a10010a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10020a0a10020a0a10030a0a10040a0a10050a0a10060a0a10070a0a10080a0a10080a0a10090a0a10090a0a100a0a0a100a0a0a100a0a0a100a0a0a100a0a0a100a0a0a10090a0a10090a0a10080a0a10080a0a10070a0a10060a0a10050a0a10040a0a10030a0a10020a0a10020a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10010a0a10020a0a10030a0a10030a0a10040a0a10050a0a10050a0a10060a0a10060a0a10060a0a10070a0a10070a0a10070a0a10070a0a10060a0a10060a0a10060a0a10050a0a10050a0a10040a0a10030a0a10030a0a10020a0a10010a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10010a0a10010a0a10020a0a10020a0a10030a0a10030a0a10030a0a10040a0a10040a0a10040a0a10040a0a10040a0a10040a0a10030a0a10030a0a10030a0a10020a0a10020a0a10010a0a10010a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10010a0a10010a0a10010a0a10010a0a10020a0a10020a0a10020a0a10020a0a10020a0a10020a0a10010a0a10010a0a10010a0a10010a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a10000a0a1000
+  m_StreamData:
+    serializedVersion: 2
+    offset: 0
+    size: 0
+    path: 
 --- !u!1 &867899638
 GameObject:
   m_ObjectHideFlags: 0
@@ -16137,10 +16403,10 @@ RectTransform:
   - {fileID: 609586593}
   m_Father: {fileID: 620751780}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 54, y: 58}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &885610867
 MonoBehaviour:
@@ -17206,7 +17472,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -18226,10 +18492,10 @@ RectTransform:
   - {fileID: 2041210642}
   m_Father: {fileID: 620751780}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 60}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &992500317
 MonoBehaviour:
@@ -18675,7 +18941,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4287616754
   m_fontColor: {r: 0.95, g: 0.84, b: 0.56, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -18688,7 +18954,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -18943,10 +19209,10 @@ RectTransform:
   - {fileID: 27533354}
   m_Father: {fileID: 620751780}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 64}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1040410806
 MonoBehaviour:
@@ -19359,10 +19625,10 @@ RectTransform:
   - {fileID: 455970944}
   m_Father: {fileID: 620751780}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 54, y: 58}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1053691240
 MonoBehaviour:
@@ -19861,10 +20127,10 @@ RectTransform:
   - {fileID: 436804098}
   m_Father: {fileID: 919752479}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 28}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1078654191
 MonoBehaviour:
@@ -21181,7 +21447,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
   m_AnchoredPosition: {x: 0, y: 12}
-  m_SizeDelta: {x: -48, y: 204}
+  m_SizeDelta: {x: -221.31212, y: 204}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &1175489055
 MonoBehaviour:
@@ -22321,10 +22587,10 @@ RectTransform:
   - {fileID: 1940677640}
   m_Father: {fileID: 620751780}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 64, y: 64}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1242692376
 MonoBehaviour:
@@ -24258,8 +24524,8 @@ RectTransform:
   - {fileID: 136494004}
   m_Father: {fileID: 141175712}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 82, y: 82}
   m_Pivot: {x: 0.5, y: 0.5}
@@ -24405,8 +24671,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1080, y: 680}
+  m_AnchoredPosition: {x: 0, y: 14.1}
+  m_SizeDelta: {x: 1120, y: 680}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1327274504
 MonoBehaviour:
@@ -24483,8 +24749,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0}
   m_AnchorMax: {x: 0.5, y: 0}
-  m_AnchoredPosition: {x: 0, y: 326}
-  m_SizeDelta: {x: 440, y: 316}
+  m_AnchoredPosition: {x: 0, y: 324}
+  m_SizeDelta: {x: 450, y: 320}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &1330518526
 MonoBehaviour:
@@ -24590,7 +24856,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4287616754
   m_fontColor: {r: 0.95, g: 0.84, b: 0.56, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -24603,7 +24869,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -26333,10 +26599,10 @@ RectTransform:
   - {fileID: 351696706}
   m_Father: {fileID: 620751780}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1422351779
 MonoBehaviour:
@@ -28222,10 +28488,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 919752479}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1505824955
 MonoBehaviour:
@@ -28286,7 +28552,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4294952745
   m_fontColor: {r: 0.16, g: 0.78, b: 1, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -28299,7 +28565,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -28803,8 +29069,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1280, y: 740}
+  m_AnchoredPosition: {x: 0, y: 14.1}
+  m_SizeDelta: {x: 1380, y: 756.3489}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1519847473
 MonoBehaviour:
@@ -29332,10 +29598,10 @@ RectTransform:
   - {fileID: 417825728}
   m_Father: {fileID: 638717850}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 100, y: 100}
+  m_SizeDelta: {x: 0, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1574680946
 MonoBehaviour:
@@ -30127,7 +30393,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 1, y: 1}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 0, y: 118}
+  m_SizeDelta: {x: 0, y: 110}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!1 &1620814612
 GameObject:
@@ -30931,18 +31197,18 @@ MonoBehaviour:
   trackedPoseDriver: {fileID: 2007602698}
   resetPlacementWhenSwitchingToAr: 0
   autoPlaceInArCameraView: 1
-  arArenaCenterDistanceMeters: 1.05
-  arCameraHeightOffsetMeters: -1.14
-  arArenaScale: 0.9
+  arArenaCenterDistanceMeters: 2
+  arCameraHeightOffsetMeters: -1.35
+  arArenaScale: 0.72
   snapArToFirstDetectedPlane: 1
   tabletopCamera: {fileID: 0}
-  tabletopCameraPosition: {x: 0, y: 1.4, z: -1.28}
-  tabletopCameraEuler: {x: 17, y: 0, z: 0}
-  tabletopDistanceMeters: 1.28
-  tabletopHeightOffsetMeters: -1.4
+  tabletopCameraPosition: {x: 0, y: 1.98, z: -2.92}
+  tabletopCameraEuler: {x: 13.2, y: 0, z: 0}
+  tabletopDistanceMeters: 2.92
+  tabletopHeightOffsetMeters: -1.98
   tabletopArenaScale: 1
-  tabletopPortraitFov: 72
-  tabletopLandscapeFov: 66
+  tabletopPortraitFov: 74
+  tabletopLandscapeFov: 67
   autoPlaceInTabletopMode: 1
   lockImmediatelyInTabletopMode: 0
   arenaManager: {fileID: 1677818619}
@@ -31896,7 +32162,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4287616754
   m_fontColor: {r: 0.95, g: 0.84, b: 0.56, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -31909,7 +32175,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -33554,10 +33820,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1422351778}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1836391688
 MonoBehaviour:
@@ -33610,7 +33876,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4292921784
   m_fontColor: {r: 0.72, g: 0.79, b: 0.88, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -33623,12 +33889,12 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 13
+  m_fontSize: 14
   m_fontSizeBase: 13
   m_fontWeight: 400
   m_enableAutoSizing: 1
@@ -34374,10 +34640,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 638717850}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 0, y: 50}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1873670620
 MonoBehaviour:
@@ -34451,7 +34717,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -34530,7 +34796,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: -0.05, z: 0}
-  m_LocalScale: {x: 3.36, y: 0.06, z: 3.36}
+  m_LocalScale: {x: 6.22, y: 0.06, z: 6.22}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 455913946}
@@ -34844,10 +35110,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 919752479}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1894737499
 MonoBehaviour:
@@ -34908,7 +35174,7 @@ MonoBehaviour:
   m_fontMaterials: []
   m_fontColor32:
     serializedVersion: 2
-    rgba: 4294967295
+    rgba: 4292921784
   m_fontColor: {r: 0.72, g: 0.79, b: 0.88, a: 1}
   m_enableVertexGradient: 0
   m_colorMode: 3
@@ -34921,7 +35187,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -35602,8 +35868,8 @@ Transform:
   m_GameObject: {fileID: 1922292218}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 1, z: 0, w: -0.00000004371139}
-  m_LocalPosition: {x: 0, y: 0.005, z: 1.14}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalPosition: {x: 0, y: 0.005, z: 2.11}
+  m_LocalScale: {x: 1.38, y: 1.38, z: 1.38}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1345744880}
@@ -35636,7 +35902,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.85, y: 1.85, z: 1.85}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 455913946}
@@ -36565,10 +36831,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 473442039}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 0, y: 0}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 200, y: 50}
+  m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1985540170
 MonoBehaviour:
@@ -36642,7 +36908,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2
@@ -37152,7 +37418,7 @@ MonoBehaviour:
     m_Top: 4
     m_Bottom: 4
   m_ChildAlignment: 3
-  m_Spacing: 14
+  m_Spacing: 16
   m_ChildForceExpandWidth: 0
   m_ChildForceExpandHeight: 0
   m_ChildControlWidth: 0
@@ -37194,8 +37460,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4966719baa26e4b0e8231a24d9bd491a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Unity.XR.ARFoundation::UnityEngine.XR.ARFoundation.ARCameraManager
-  m_FocusMode: 1
-  m_LightEstimationMode: 0
+  m_FocusMode: -1
+  m_LightEstimationMode: -1
   m_AutoFocus: 1
   m_ImageStabilization: 0
   m_LightEstimation: 0
@@ -37381,8 +37647,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2007602695}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.1478094, y: -0, z: -0, w: 0.9890159}
-  m_LocalPosition: {x: 0, y: 1.4, z: -1.28}
+  m_LocalRotation: {x: 0.11493716, y: -0, z: -0, w: 0.9933728}
+  m_LocalPosition: {x: 0, y: 1.98, z: -2.92}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -37420,7 +37686,7 @@ Camera:
     width: 1
     height: 1
   near clip plane: 0.05
-  far clip plane: 30
+  far clip plane: 150
   field of view: 60
   orthographic: 0
   orthographic size: 5
@@ -37480,7 +37746,7 @@ RectTransform:
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
   m_AnchoredPosition: {x: 0, y: 12}
-  m_SizeDelta: {x: -48, y: 204}
+  m_SizeDelta: {x: -221.31212, y: 204}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!114 &2009364893
 MonoBehaviour:
@@ -38078,7 +38344,7 @@ MonoBehaviour:
   m_spriteAsset: {fileID: 0}
   m_tintAllSprites: 0
   m_StyleSheet: {fileID: 0}
-  m_TextStyleHashCode: 0
+  m_TextStyleHashCode: -1183493901
   m_overrideHtmlColors: 0
   m_faceColor:
     serializedVersion: 2

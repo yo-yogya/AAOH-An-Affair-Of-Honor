@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Mat_Volcanic_ForgedBronze_HD
+  m_Shader: {fileID: 4800000, guid: 56b170e033201a14c99130b5cbd83a33, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 1
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 26075a5c2ce56da449ce2753526505eb, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _BumpMap:
+        m_Texture: {fileID: 2800000, guid: 716aa5e4bf8dc9c46b95a9cb0e322dce, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _DetailMap:
+        m_Texture: {fileID: 2800000, guid: 0f11038b5e50e084e8ac9dbcd5926f34, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _EmitMap:
+        m_Texture: {fileID: 2800000, guid: dc69299b504c4ff4c9cfbd50ae254478, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _AlphaClip: 0
+    - _AmbientBoost: 0.2
+    - _BumpScale: 1.32
+    - _CullMode: 2
+    - _Cutoff: 0.45
+    - _DetailBumpStrength: 0.44
+    - _DetailScale: 8.5
+    - _DetailStrength: 0.075
+    - _EmitPulseMax: 1
+    - _EmitPulseMin: 1
+    - _EmitPulseSpeed: 0
+    - _EmitStrength: 0
+    - _RimPower: 3.1
+    - _RimStrength: 0.45
+    - _ShockwaveSpeed: 0
+    - _ShockwaveStrength: 0
+    - _Smoothness: 0.72
+    - _SpecStrength: 0.97999996
+    m_Colors:
+    - _BaseColor: {r: 1, g: 0.96, b: 0.92, a: 1}
+    - _EmitColor: {r: 0, g: 0, b: 0, a: 1}
+    - _RimColor: {r: 1, g: 0.68, b: 0.3, a: 1}
+    - _ScrollSpeed: {r: 0, g: 0, b: 0, a: 0}
+    - _ShockwaveColor: {r: 0, g: 0, b: 0, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

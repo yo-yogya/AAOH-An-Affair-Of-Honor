@@ -2,8 +2,8 @@ Shader "AAOH/ArenaSurface"
 {
     Properties
     {
-        _BaseMap ("Base Map", 2D) = "white" {}
-        _BaseColor ("Base Color", Color) = (1,1,1,1)
+        [MainTexture] _BaseMap ("Base Map", 2D) = "white" {}
+        [MainColor] _BaseColor ("Base Color", Color) = (1,1,1,1)
         _EmitMap ("Emission Mask", 2D) = "black" {}
         _EmitColor ("Emission Color", Color) = (0,0,0,1)
         _EmitStrength ("Emission Strength", Range(0, 4)) = 1.0
@@ -25,6 +25,8 @@ Shader "AAOH/ArenaSurface"
 
         [NoScaleOffset] _BumpMap ("Normal Map (Base UV)", 2D) = "bump" {}
         _BumpScale ("Normal Bump Scale", Range(0, 2.5)) = 0.0
+        [NoScaleOffset] _DetailMap ("Micro-Detail Mineral Map", 2D) = "gray" {}
+        _DetailBumpStrength ("Detail Micro-Relief", Range(0, 1.5)) = 0.45
 
         [Toggle(_ALPHACLIP_ON)] _AlphaClip ("Enable Alpha Clipping", Float) = 0.0
         _Cutoff ("Alpha Clip Cutoff", Range(0, 1)) = 0.45
@@ -84,6 +86,8 @@ Shader "AAOH/ArenaSurface"
             SAMPLER(sampler_EmitMap);
             TEXTURE2D(_BumpMap);
             SAMPLER(sampler_BumpMap);
+            TEXTURE2D(_DetailMap);
+            SAMPLER(sampler_DetailMap);
 
             CBUFFER_START(UnityPerMaterial)
                 float4 _BaseMap_ST;
@@ -104,6 +108,7 @@ Shader "AAOH/ArenaSurface"
                 half   _RimStrength;
                 half _AmbientBoost;
                 half _BumpScale;
+                half _DetailBumpStrength;
                 half _AlphaClip;
                 half _Cutoff;
                 half4 _ShockwaveColor;
@@ -169,18 +174,36 @@ Shader "AAOH/ArenaSurface"
                 }
                 half3 albedo = texCol.rgb * _BaseColor.rgb;
 
-                // Subtle organic stone/mineral variation with zero rectangular grid seams
+                // Subtle organic stone/mineral variation + high-frequency mineral grain overlay
                 float2 detUv = (input.positionWS.xz + input.positionWS.xy * 0.45) * (_DetailScale * 0.35);
                 half n1 = SmoothOrganicNoise(detUv);
                 half n2 = SmoothOrganicNoise(detUv * 2.3 + 7.3);
                 half micro = (n1 * 0.65 + n2 * 0.35) * 2.0 - 1.0;
-                albedo *= (1.0 + micro * _DetailStrength);
+
+                float2 microUv = input.uv * max(4.0, _DetailScale * 1.45);
+                half detTex = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, microUv).r;
+                half microSigned = detTex * 2.0h - 1.0h;
+                albedo *= saturate(1.0 + micro * (_DetailStrength * 0.75) + microSigned * (_DetailStrength * 0.90));
 
                 half3 N = normalize(input.normalWS);
+                half3 tangentNormal = half3(0, 0, 1);
+                bool hasBump = false;
                 if (_BumpScale > 0.001h)
                 {
-                    half3 tangentNormal = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
-                    N = PerturbNormalCotangent(N, input.positionWS, input.uv, tangentNormal);
+                    tangentNormal = UnpackNormalScale(SAMPLE_TEXTURE2D(_BumpMap, sampler_BumpMap, input.uv), _BumpScale);
+                    hasBump = true;
+                }
+                if (_DetailBumpStrength > 0.001h)
+                {
+                    const float eps = 0.0012;
+                    half detR = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, microUv + float2(eps, 0)).r;
+                    half detU = SAMPLE_TEXTURE2D(_DetailMap, sampler_DetailMap, microUv + float2(0, eps)).r;
+                    tangentNormal.xy += half2(detTex - detR, detTex - detU) * (_DetailBumpStrength * 2.2h);
+                    hasBump = true;
+                }
+                if (hasBump)
+                {
+                    N = PerturbNormalCotangent(N, input.positionWS, input.uv, normalize(tangentNormal));
                 }
                 half3 V = normalize(GetWorldSpaceViewDir(input.positionWS));
 
@@ -191,7 +214,8 @@ Shader "AAOH/ArenaSurface"
 
                 half3 H = normalize(L + V);
                 half specExp = lerp(12.0, 96.0, _Smoothness);
-                half spec = pow(saturate(dot(N, H)), specExp) * _SpecStrength * (0.25 + 0.75 * NdotL);
+                half cavitySpec = lerp(1.0h, saturate(0.76h + 0.48h * detTex), saturate(_DetailBumpStrength));
+                half spec = pow(saturate(dot(N, H)), specExp) * _SpecStrength * (0.25 + 0.75 * NdotL) * cavitySpec;
 
                 half3 addLightAccum = half3(0, 0, 0);
                 uint pixelLightCount = GetAdditionalLightsCount();
@@ -202,7 +226,8 @@ Shader "AAOH/ArenaSurface"
                     addLightAccum += addLight.color * (addLight.distanceAttenuation * (0.22 + 0.78 * addNdotL));
                 }
 
-                half3 shAmbient = SampleSH(N) * 0.48 + _AmbientBoost * lerp(half3(0.45, 0.42, 0.50), half3(0.95, 0.95, 1.0), saturate(N.y * 0.5 + 0.5));
+                half creviceAO = saturate(0.86h + 0.14h * detTex);
+                half3 shAmbient = (SampleSH(N) * 0.48 + _AmbientBoost * lerp(half3(0.45, 0.42, 0.50), half3(0.95, 0.95, 1.0), saturate(N.y * 0.5 + 0.5))) * creviceAO;
 
                 half3 lit = albedo * (mainLight.color * wrappedDiffuse * 0.66 + shAmbient + addLightAccum * 0.48)
                           + mainLight.color * (spec * 0.65);
