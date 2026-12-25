@@ -71,7 +71,7 @@ namespace AAOH.Net.Editor
 
                 var options = new BuildPlayerOptions
                 {
-                    scenes = new[] { MainBattleScenePath },
+                    scenes = new[] { "Assets/_AAOH/Scenes/AAOH_MainMenu.unity", MainBattleScenePath },
                     locationPathName = OutputApkPath,
                     target = BuildTarget.Android,
                     options = BuildOptions.None
