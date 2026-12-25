@@ -27,7 +27,7 @@ Every editing agent working in this repository **must**:
 | **Unity Engine & Pipeline** | Unity `6000.6.0f1` (`ProjectSettings/ProjectVersion.txt`), URP `17.6.0`, ARFoundation `6.6.2` (ARCore `6.6.2`, ARKit `6.6.2`, XR Management `4.7.0`) |
 | **Networking Stack** | `com.unity.netcode.gameobjects` `2.14.0`, `com.unity.services.multiplayer` `2.5.1`, `com.unity.multiplayer.playmode` `3.0.0` (Cloud project linked: `aaoh`, `19ac1cde-9570-4886-b67b-fa210c1573f3`) |
 | **Primary Scenes** | `Assets/_AAOH/Scenes/AAOH_MainMenu.unity` & `Assets/_AAOH/Scenes/AAOH_Battle.unity` (`d6f89d9` added main menu; `f6ddeb1` upgraded menu/terrain assets; UI redesign committed at b62c2e7) |
-| **Uncommitted changes** | All outstanding files included in `d7ef875`, including Blender source, the TMP fallback atlas and the existing empty Magma builder with its metadata. |
+| **Uncommitted changes** | All outstanding files included in `d7ef875`, including Blender source and the existing empty Magma builder with its metadata. Unity subsequently restored the generated TMP atlas to its original state. |
 | **Android APK** | Ignored local `Builds/Android/AAOH.apk` (152,359,288 bytes, Dec 14). Source revision unverified. HEAD removed the tracked APK. |
 | **Verification** | Dec 25 isolated Unity D3D11, Solstice menu PlayMode 3/3 (including a temporary render test), EditMode 2/2. Prior battle mix PlayMode 12/12, EditMode 31/32 (unrelated wizard placeholder mismatch). Full suites and hardware checks outstanding. No new APK. |
 
@@ -119,6 +119,8 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 **2026-12-25, Solstice Court** — Uncommitted on `8afb126`. Built a separate scene through Blender MCP 5.3.1. Packed 10 textures, two preview rotation actions and 19 mesh modules. Imported the 57,687-triangle FBX into the main menu, kept the live wizard and controls and replaced the duplicate UI label with a beveled Cinzel title. Added wind in the standards, fire, airborne motes, swallows, moving light on the letters, sky drift and a rotating two-ring instrument. Poly Haven 4K sandstone and monastery floor maps use 2K mobile overrides. Main menu rebuilds select the new asset. Focused menu tests passed 3/3 PlayMode and 2/2 EditMode. No push, build or commit.
 
 **2026-12-25** — Committed the full pending menu, battle, audio, source and test changes as `d7ef875` on main for the authorized GitHub push.
+
+**2026-12-25** — Verified GitHub main at `5e79c57` including `d7ef875`. Included Unity’s subsequent font atlas reset, verified identical to `8afb126`.
 
 ## 5. Agent Caveats & Environment Gotchas
 
