@@ -22,12 +22,12 @@ Every editing agent working in this repository **must**:
 
 | Field | Current State (Reviewed `2026-12-25`) |
 | :--- | :--- |
-| **Branch & Remote** | `main` @ `8afb126` (`origin`: `https://github.com/yo-yogya/AAOH-An-Affair-Of-Honor.git`) |
+| **Branch & Remote** | `main` at gameplay revision `d7ef875` (`origin`: `https://github.com/yo-yogya/AAOH-An-Affair-Of-Honor.git`) |
 | **Other branches** | Only `main` local. Remote refs include `origin/2d-to-3d-enemy-models` at `63403b2` (3 unique commits vs 1 on main), `origin/feature/multiplayer` and two dated branches. |
 | **Unity Engine & Pipeline** | Unity `6000.6.0f1` (`ProjectSettings/ProjectVersion.txt`), URP `17.6.0`, ARFoundation `6.6.2` (ARCore `6.6.2`, ARKit `6.6.2`, XR Management `4.7.0`) |
 | **Networking Stack** | `com.unity.netcode.gameobjects` `2.14.0`, `com.unity.services.multiplayer` `2.5.1`, `com.unity.multiplayer.playmode` `3.0.0` (Cloud project linked: `aaoh`, `19ac1cde-9570-4886-b67b-fa210c1573f3`) |
 | **Primary Scenes** | `Assets/_AAOH/Scenes/AAOH_MainMenu.unity` & `Assets/_AAOH/Scenes/AAOH_Battle.unity` (`d6f89d9` added main menu; `f6ddeb1` upgraded menu/terrain assets; UI redesign committed at b62c2e7) |
-| **Uncommitted changes** | Solstice Court Blender source and Unity import, responsive launch scene, animated materials, editor builders and checks. Earlier spell, hit response, scene, SFX and audio documentation changes remain local. The editor also populated the TextMesh Pro LiberationSans fallback atlas during the session. No staging, commit or push. The pre-existing untracked empty `Assets/_AAOH/Scripts/AR/Editor/AAOHMagmaWizardHDPrefabBuilder.cs` and .meta are untouched. |
+| **Uncommitted changes** | All outstanding files included in `d7ef875`, including Blender source, the TMP fallback atlas and the existing empty Magma builder with its metadata. |
 | **Android APK** | Ignored local `Builds/Android/AAOH.apk` (152,359,288 bytes, Dec 14). Source revision unverified. HEAD removed the tracked APK. |
 | **Verification** | Dec 25 isolated Unity D3D11, Solstice menu PlayMode 3/3 (including a temporary render test), EditMode 2/2. Prior battle mix PlayMode 12/12, EditMode 31/32 (unrelated wizard placeholder mismatch). Full suites and hardware checks outstanding. No new APK. |
 
@@ -60,6 +60,8 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 ---
 
 ## 3. Verification & Build Ledger
+
+**2026-12-25, publication** — Local and remote main matched before committing. Prior test results below apply to the tested changes. No new tests or APK for publication.
 
 **2026-12-25, Solstice Court at 8afb126** — Unity 6000.6.0f1, Windows D3D11, isolated project at `%LOCALAPPDATA%/AAOH-Flight-24272`. Captured original menu with temporary PlayMode fixture `courtBefore.xml` (1/1), checked FBX import and rendered the new prefab twice using an editor-only harness outside the working tree. Unity counted 57,687 triangles and 71 material slots across 19 mesh renderers. The first integrated `solsticePlay.xml` (3/3) and `solsticeEdit.xml` (2/2) revealed a visual issue in the capture despite passing checks. Removed redundant camera movement and corrected the saved controller tilt, then added a viewport clearance assertion. Final `solsticeFinal.xml` (3/3, 0 skipped) covers singleplayer and multiplayer menu transitions plus a temporary live render harness. `solsticeVerify.xml` (2/2, 0 skipped) covers scene configuration and court modules, shader, mesh budget, mobile overrides and texture settings. Inspected 1920×1080 desktop, 1080×2340 phone and 1024×1024 square render targets, plus 165 frames at 1280×720 and 30 fps. These are simulated aspects. No hardware profiling or APK build. Rebuilt graft and checked whitespace. Verified Blender library contents (one scene, 19 meshes, 10 packed images, two actions). All changes remain local.
 
@@ -115,6 +117,8 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 **2026-12-25, elemental reactions and mix** — Local work on `8afb126`. Added stable forked electrical leaders, an overhead discharge, Blizzard sleet and a curling water splash to SpellFlightGraphic/Impact. HitResponse uses HP lost, crit result, attack tier, defending affinity and caster terrain. The original damage calculation is unchanged. Absent a block or reduced flashing, heavy hits give a 105 ms opponent negative and up to 290 ms of damped movement. Incoming hits use an inverted edge tint and arena recoil. Real-time reactions leave simulation and commands live. Reworked GameObject audio ownership, menu fade, all terrain beds, cast/landing timing, combat ducking and Gambit/Holy audio. See `AUDIO_MAPPING.md` for asset provenance and routing. Final focused PlayMode 12/12, EditMode 31/32 (existing wizard PNG mismatch).
 
 **2026-12-25, Solstice Court** — Uncommitted on `8afb126`. Built a separate scene through Blender MCP 5.3.1. Packed 10 textures, two preview rotation actions and 19 mesh modules. Imported the 57,687-triangle FBX into the main menu, kept the live wizard and controls and replaced the duplicate UI label with a beveled Cinzel title. Added wind in the standards, fire, airborne motes, swallows, moving light on the letters, sky drift and a rotating two-ring instrument. Poly Haven 4K sandstone and monastery floor maps use 2K mobile overrides. Main menu rebuilds select the new asset. Focused menu tests passed 3/3 PlayMode and 2/2 EditMode. No push, build or commit.
+
+**2026-12-25** — Committed the full pending menu, battle, audio, source and test changes as `d7ef875` on main for the authorized GitHub push.
 
 ## 5. Agent Caveats & Environment Gotchas
 
