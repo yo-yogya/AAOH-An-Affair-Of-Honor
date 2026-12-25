@@ -22,13 +22,13 @@ Every editing agent working in this repository **must**:
 
 | Field | Current State (Reviewed `2026-12-25`) |
 | :--- | :--- |
-| **Branch & Remote** | `main` at gameplay revision `d7ef875` (`origin`: `https://github.com/yo-yogya/AAOH-An-Affair-Of-Honor.git`) |
+| **Branch & Remote** | `main` at Android helper revision `5299787` (`origin`: `https://github.com/yo-yogya/AAOH-An-Affair-Of-Honor.git`) |
 | **Other branches** | Only `main` local. Remote refs include `origin/2d-to-3d-enemy-models` at `63403b2` (3 unique commits vs 1 on main), `origin/feature/multiplayer` and two dated branches. |
 | **Unity Engine & Pipeline** | Unity `6000.6.0f1` (`ProjectSettings/ProjectVersion.txt`), URP `17.6.0`, ARFoundation `6.6.2` (ARCore `6.6.2`, ARKit `6.6.2`, XR Management `4.7.0`) |
 | **Networking Stack** | `com.unity.netcode.gameobjects` `2.14.0`, `com.unity.services.multiplayer` `2.5.1`, `com.unity.multiplayer.playmode` `3.0.0` (Cloud project linked: `aaoh`, `19ac1cde-9570-4886-b67b-fa210c1573f3`) |
 | **Primary Scenes** | `Assets/_AAOH/Scenes/AAOH_MainMenu.unity` & `Assets/_AAOH/Scenes/AAOH_Battle.unity` (`d6f89d9` added main menu; `f6ddeb1` upgraded menu/terrain assets; UI redesign committed at b62c2e7) |
-| **Uncommitted changes** | All outstanding files included in `d7ef875`, including Blender source and the existing empty Magma builder with its metadata. Unity subsequently restored the generated TMP atlas to its original state. |
-| **Android APK** | Ignored local `Builds/Android/AAOH.apk` (152,359,288 bytes, Dec 14). Source revision unverified. HEAD removed the tracked APK. |
+| **Uncommitted changes** | All intended changes included in the Android helper and deployment ledger commits. APKs remain ignored. |
+| **Android APK** | `Builds/Android/AAOH.apk` (165,191,223 bytes, Dec 25), installed on Pixel 9a. Previous APK retained as `AAOH-20261214.apk`. |
 | **Verification** | Dec 25 isolated Unity D3D11, Solstice menu PlayMode 3/3 (including a temporary render test), EditMode 2/2. Prior battle mix PlayMode 12/12, EditMode 31/32 (unrelated wizard placeholder mismatch). Full suites and hardware checks outstanding. No new APK. |
 
 ### Current asset bindings
@@ -60,6 +60,8 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 ---
 
 ## 3. Verification & Build Ledger
+
+**2026-12-25, Pixel 9a deployment** — Clean clone of `5a7894d` in `%LOCALAPPDATA%/AAOH-Apk-5a7894d`. Unity 6000.6.0f1, NetAndroidBuildHelper.BuildAndroidApkBatch with the isolated helper adjusted to include MainMenu then Battle as enabled in EditorBuildSettings. ARM64 IL2CPP, API 29–36 (min/target), version 1.0 (1). Unity reported success with 990 warnings and 0 errors. apksigner verified the APK. ADB install -r succeeded and the installed base APK matched local SHA-256 `c7979f02d2b7cd8058d7f8d3ea6f3ee66c81d43af89283ec33864e5534589127`. Activity launch returned OK and Unity started its loop, then paused while the phone was locked and dozing. No visual or gameplay verification. Git blob hashes for the helper in `5299787` and the build copy matched. No additional build or test suite run for publication.
 
 **2026-12-25, publication** — Local and remote main matched before committing. Prior test results below apply to the tested changes. No new tests or APK for publication.
 
@@ -122,6 +124,8 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 
 **2026-12-25** — Verified GitHub main at `5e79c57` including `d7ef875`. Included Unity’s subsequent font atlas reset, verified identical to `8afb126`.
 
+**2026-12-25** — Built both scenes from `5a7894d`, updated AAOH in place on Pixel 9a and verified installed bytes. Committed the same two-scene list in NetAndroidBuildHelper at `5299787`.
+
 ## 5. Agent Caveats & Environment Gotchas
 
 1. **Test-Runner Side-Effect Dirt:** Running Unity EditMode/PlayMode tests resaves asset headers, line endings, or defines across `Assets/XR/`, `Assets/_AAOH/Art/`, `Assets/_AAOH/Audio/`, `Assets/_AAOH/DataAssets/`, `Assets/_AAOH/Prefabs/`, `Assets/_AAOH/Settings/`, `Assets/_AAOH/UI/`, and `ProjectSettings/`. Always inspect `git status` / `git diff` after Unity batchmode runs and revert unintended test-runner noise before staging commits.
@@ -143,7 +147,7 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 1. **Establish a current baseline**
    - Profile Solstice Court cold launch, texture residency, and GPU frame time on phones. Check notches, UI safe areas, and the widest PC aspect ratios on hardware.
    - Review the intended default wizard artwork before changing the existing placeholder or its test. Check hit weight, lightning contrast and SFX headroom on mobile speakers.
-   - Run both full suites, rebuild Android from a known revision and profile simultaneous spell impacts and HD arenas on mobile hardware.
+   - Verify the menu on the unlocked Pixel, run both full suites and profile simultaneous spell impacts and HD arenas on mobile hardware.
    - Compare the 3D wizard branch with main before implementing models. Preserve the untracked builder and metadata until their purpose is confirmed.
 2. **Hardware & Cloud Validation (Manual / Device):**
    - Real-device Android/iOS two-player test over UGS Relay (verifying room join code, host-referee turn sync, opponent guild wizard sprite swap, AR placement, and leave/rematch).
