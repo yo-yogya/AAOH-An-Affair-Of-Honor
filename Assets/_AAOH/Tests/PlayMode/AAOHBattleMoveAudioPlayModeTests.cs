@@ -80,6 +80,52 @@ namespace AAOH.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator RealTimeHeavyHit_InvertsAtContactAndLeavesSimulationRunning()
+        {
+            var session = Object.FindAnyObjectByType<BattleSessionController>(FindObjectsInactive.Include);
+            var fx = Object.FindAnyObjectByType<BattleHitFxCoordinator>(FindObjectsInactive.Include);
+            var arena = Object.FindAnyObjectByType<AAOH.AR.ArenaVisualController>(FindObjectsInactive.Include);
+            var standIn = Object.FindAnyObjectByType<AAOH.AR.Targeting.SpriteOpponentStandInSource>(FindObjectsInactive.Include);
+            var originalMode = fx.ConfiguredReduceFlashingMode;
+            try
+            {
+                fx.SetReduceFlashingMode(ReduceFlashingMode.Off);
+                session.StartMatchFromSetup(MakeSetup(_magma, _plasma, CombatantId.Player, CombatPacingMode.RealTime, 314));
+                yield return null;
+                var royal = LoadAsset<SpellSO>("Assets/_AAOH/DataAssets/Spells/Spell_ROYAL_INFERNO.asset");
+                int contacts = 0;
+                arena.OnDamageArrived += damage =>
+                {
+                    if (damage.SourceSpell == royal && damage.Defender == CombatantId.Opponent) contacts++;
+                };
+                Assert.IsTrue(session.SubmitPlayerSpellCast(royal));
+                Assert.Zero(contacts);
+                Assert.IsFalse(fx.IsPlaying);
+                var mpb = new MaterialPropertyBlock();
+                bool sawNegative = false;
+                float contactAt = -1;
+                float deadline = Time.realtimeSinceStartup + 5;
+                while (Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                    if (contacts == 0) continue;
+                    float clock = session.CombatManager.State.RealTimeElapsedSeconds;
+                    if (contactAt < 0) contactAt = clock;
+                    standIn.SpriteRenderer.GetPropertyBlock(mpb);
+                    sawNegative |= mpb.GetFloat("_GlitchNegative") > .5f;
+                    if (!fx.IsPlaying) break;
+                }
+                Assert.AreEqual(1, contacts);
+                Assert.IsTrue(sawNegative, "The live defender material should invert at contact.");
+                Assert.IsFalse(fx.IsPlaying);
+                Assert.Zero(mpb.GetFloat("_GlitchNegative"));
+                Assert.Greater(session.CombatManager.State.RealTimeElapsedSeconds - contactAt, .45f,
+                    "Real-time reactions must never pause combat.");
+            }
+            finally { fx.SetReduceFlashingMode(originalMode); }
+        }
+
+        [UnityTest]
         public IEnumerator CoveredMoves_PlayOnlyInsideAnimationPhase_SilenceExcludedMoves_AndCleanlyHandleAbortsAndMute()
         {
             BattleSessionController session = Object.FindAnyObjectByType<BattleSessionController>(FindObjectsInactive.Include);

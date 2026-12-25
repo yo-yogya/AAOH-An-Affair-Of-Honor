@@ -31237,7 +31237,7 @@ MonoBehaviour:
   holyVfxPrefab: {fileID: 643104693919165189, guid: 03bb514ae98742f4c8d7493707b51542, type: 3}
   darkGambitVfxPrefab: {fileID: 1333418855842364877, guid: d4f1cb88719cc8844b792c68bba96015, type: 3}
   defaultFallbackProjectilePrefab: {fileID: 7991760471305739226, guid: 4759ec622b8ed1e4ea8a58df3592b119, type: 3}
-  projectileTravelSeconds: 0.45
+  projectileTravelSeconds: 0.74
   impactLingerSeconds: 0.65
   anchorArcHeightMeters: 0.35
 --- !u!4 &1677818622

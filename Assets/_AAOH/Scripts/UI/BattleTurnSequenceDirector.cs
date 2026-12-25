@@ -5,6 +5,7 @@ using AAOH.AR.Targeting;
 using AAOH.Core;
 using AAOH.Data;
 using AAOH.Presentation;
+using AAOH.Presentation.HitFx;
 using UnityEngine;
 
 namespace AAOH.UI
@@ -30,7 +31,8 @@ namespace AAOH.UI
             PlayEnemyProjectileAndDrain = 3,
             AnimateHpChangeOnly = 4,
             ExitLogModeAndReturnCommand = 5,
-            FinalizeCallback = 6
+            FinalizeCallback = 6,
+            PlayFlightOnly = 7
         }
 
         private sealed class SequenceStep
@@ -53,6 +55,7 @@ namespace AAOH.UI
             public CombatantId TargetSide;
             public SpellSO ResolvedSpell;
             public bool TriggerHpDrain;
+            public bool Miss;
             public CombatantId? SyncBadgesSide;
             public ActiveStatusBadgeSnapshot[] BadgeSnapshot;
             public CombatantId? TriggerFaintVisualSide;
@@ -167,15 +170,19 @@ namespace AAOH.UI
 
             if (audioManager != null)
             {
-                audioManager.ShouldSuppressLegacySpellSfx = s => moveAudioDirector != null && moveAudioDirector.IsSpellCovered(s);
+                audioManager.ShouldSuppressLegacySpellSfx = s => arenaVisuals != null && s != null && s.BaseDamage > 0;
                 audioManager.SuppressNonMoveSfxForCoveredTurn = false;
             }
 
             if (arenaVisuals != null)
             {
                 arenaVisuals.DeferTurnBasedSpellVfxToSequencer = _combatManager.PacingMode == CombatPacingMode.TurnBased;
-                arenaVisuals.OnSpellVisualPlayed -= HandleArenaSpellVisualPlayedForRealTime;
-                arenaVisuals.OnSpellVisualPlayed += HandleArenaSpellVisualPlayedForRealTime;
+                arenaVisuals.OnSpellVisualPlayed -= HandleLaunch;
+                arenaVisuals.OnSpellVisualPlayed += HandleLaunch;
+                arenaVisuals.OnDamageArrived += HandleRealTimeContact;
+                arenaVisuals.ReduceFlashing = () => hitFxCoordinator != null && hitFxCoordinator.IsEffectiveReduceFlashingActive;
+                if (vfxPoolManager != null)
+                    vfxPoolManager.DeferImpactToArena = arenaVisuals.DeferDamageUntilContact;
             }
 
             ApplyPresentationDeferralFlags(defer: _combatManager.PacingMode == CombatPacingMode.TurnBased);
@@ -188,7 +195,11 @@ namespace AAOH.UI
             if (arenaVisuals != null)
             {
                 arenaVisuals.DeferTurnBasedSpellVfxToSequencer = false;
-                arenaVisuals.OnSpellVisualPlayed -= HandleArenaSpellVisualPlayedForRealTime;
+                arenaVisuals.OnSpellVisualPlayed -= HandleLaunch;
+                arenaVisuals.OnDamageArrived -= HandleRealTimeContact;
+                arenaVisuals.ReduceFlashing = null;
+                if (vfxPoolManager != null)
+                    vfxPoolManager.DeferImpactToArena = null;
             }
 
             if (audioManager != null)
@@ -238,6 +249,7 @@ namespace AAOH.UI
 
         public void AbortAndCleanup(bool snapToLiveState, bool invokePendingContinuation)
         {
+            if (arenaVisuals != null) arenaVisuals.CancelFlights();
             Action pending = invokePendingContinuation ? (_pendingFailSafeContinuation ?? _pendingContinuation) : null;
             _pendingFailSafeContinuation = null;
             _pendingContinuation = null;
@@ -254,6 +266,7 @@ namespace AAOH.UI
             {
                 hitFxCoordinator.AbortAndCleanup();
             }
+            audioManager?.StopEffects();
             PlayerImpactFeedbackUI impactUi = ResolvePlayerImpactFeedback();
             if (impactUi != null)
             {
@@ -473,6 +486,12 @@ namespace AAOH.UI
             // 2. Miss or Bluff Dodge ("doesn't affect"): no HitFX, no flicker, no HP change
             if (batch.DidMiss)
             {
+                if (arenaVisuals != null && batch.ResolvedSpell != null)
+                    _queue.Enqueue(new SequenceStep
+                    {
+                        Kind = StepKind.PlayFlightOnly, ActorSide = batch.ActorId,
+                        TargetSide = batch.TargetId, ResolvedSpell = batch.ResolvedSpell, Miss = true
+                    });
                 EnqueueRemainingEntries(entries, idx);
                 EnqueueContinuationFinalize(continueTurn);
                 return;
@@ -510,6 +529,12 @@ namespace AAOH.UI
                     batch.HasHitFxInfo &&
                     hitFxCoordinator != null)
                 {
+                    if (arenaVisuals != null && batch.ResolvedSpell != null)
+                        _queue.Enqueue(new SequenceStep
+                        {
+                            Kind = StepKind.PlayFlightOnly, ActorSide = batch.ActorId,
+                            TargetSide = batch.TargetId, ResolvedSpell = batch.ResolvedSpell, IsCritical = hasCrit
+                        });
                     _queue.Enqueue(new SequenceStep
                     {
                         Kind = StepKind.PlayPlayerHitFxAndDrain,
@@ -775,25 +800,25 @@ namespace AAOH.UI
                     break;
 
                 case StepKind.PlayPlayerHitFxAndDrain:
-                    if (moveAudioDirector != null && moveAudioDirector.IsSpellCovered(_activeStep.ResolvedSpell))
+                    if (arenaVisuals == null && moveAudioDirector != null && moveAudioDirector.IsSpellCovered(_activeStep.ResolvedSpell))
                     {
                         moveAudioDirector.EnterAnimationPhase(_activeStep.ResolvedSpell, _activeStep.ActorSide, 8.0f);
-                    }
-
-                    if (arenaVisuals != null && _activeStep.ResolvedSpell != null)
-                    {
-                        arenaVisuals.PlaySpellVisual(_activeStep.ActorSide, _activeStep.TargetSide, _activeStep.ResolvedSpell, didMiss: false);
                     }
 
                     _waitingStepFlagA = true;
                     _waitingStepFlagB = _activeStep.TriggerHpDrain;
 
                     SequenceStep fxStep = _activeStep;
+                    if (arenaVisuals != null)
+                    {
+                        moveAudioDirector?.ExitAnimationPhase(.07f);
+                        PlayContactSound(fxStep.HitFxInfo);
+                    }
                     bool accepted = hitFxCoordinator.PlayHitSequenceForLog(
                         fxStep.HitFxInfo,
                         onBlinkStarted: () =>
                         {
-                            // Exact first frame of Beat 3 Flicker: trigger simultaneous HP drain + hit VFX/popup!
+                            // Resolve damage on the final reaction beat, while the impact dissipates.
                             TriggerHitImpactEffects(fxStep);
                             if (fxStep.TriggerHpDrain)
                             {
@@ -804,7 +829,8 @@ namespace AAOH.UI
                                 _waitingStepFlagB = false;
                             }
                         },
-                        onDone: () => _waitingStepFlagA = false);
+                        onDone: () => _waitingStepFlagA = false,
+                        contactDuration: arenaVisuals != null ? arenaVisuals.ContactDuration : 0);
 
                     if (!accepted)
                     {
@@ -821,6 +847,7 @@ namespace AAOH.UI
                     }
                     break;
 
+                case StepKind.PlayFlightOnly:
                 case StepKind.PlayEnemyProjectileAndDrain:
                     _waitingStepFlagA = true;
                     _waitingStepFlagB = false;
@@ -828,13 +855,10 @@ namespace AAOH.UI
                     if (arenaVisuals != null && _activeStep.ResolvedSpell != null)
                     {
                         float projSec = Mathf.Max(0.10f, arenaVisuals.ProjectileTravelSeconds);
-                        if (moveAudioDirector != null && moveAudioDirector.IsSpellCovered(_activeStep.ResolvedSpell))
-                        {
-                            moveAudioDirector.EnterAnimationPhase(_activeStep.ResolvedSpell, _activeStep.ActorSide, projSec);
-                            moveAudioDirector.TriggerVisualBeat(BattleSoundVisualBeat.EnemyProjectile, _activeStep.ResolvedSpell, _activeStep.ActorSide);
-                        }
-                        arenaVisuals.PlaySpellVisual(_activeStep.ActorSide, _activeStep.TargetSide, _activeStep.ResolvedSpell, didMiss: false);
-                        _stepTimerRemaining = projSec;
+                        arenaVisuals.PlaySpellVisual(_activeStep.ActorSide, _activeStep.TargetSide, _activeStep.ResolvedSpell,
+                            _activeStep.Miss, _activeStep.ShieldAbsorbed > 0 && _activeStep.DamageAmount == 0, _activeStep.IsCritical);
+                        // Animated flights signal contact directly. Only the legacy prefab path needs a timer.
+                        _stepTimerRemaining = arenaVisuals.IsProjectileTraveling ? 0f : projSec;
                     }
                     else
                     {
@@ -908,17 +932,26 @@ namespace AAOH.UI
                     }
                     break;
 
+                case StepKind.PlayFlightOnly:
                 case StepKind.PlayEnemyProjectileAndDrain:
                     if (_waitingStepFlagA)
                     {
                         _stepTimerRemaining -= dt;
-                        if (_stepTimerRemaining <= 0f)
+                        if (_stepTimerRemaining <= 0f && (arenaVisuals == null || !arenaVisuals.IsProjectileTraveling))
                         {
                             _waitingStepFlagA = false;
+                            if (_activeStep.Kind == StepKind.PlayFlightOnly)
+                            {
+                                AdvanceToNextStep();
+                                break;
+                            }
                             if (moveAudioDirector != null && moveAudioDirector.IsInAnimationPhase)
                             {
                                 moveAudioDirector.ExitAnimationPhase(0.05f);
                             }
+                            if (arenaVisuals != null && !_activeStep.Miss &&
+                                (_activeStep.DamageAmount > 0 || _activeStep.ShieldAbsorbed > 0))
+                                PlayContactSound(DescribeHit(_activeStep));
                             TriggerHitImpactEffects(_activeStep);
                             if (_activeStep.TriggerHpDrain)
                             {
@@ -981,7 +1014,7 @@ namespace AAOH.UI
                 return;
             }
 
-            if (vfxPoolManager != null)
+            if (vfxPoolManager != null && (arenaVisuals == null || arenaVisuals.ContactDuration <= 0))
             {
                 vfxPoolManager.PlayDeferredDamageImpact(step.TargetSide, step.ResolvedSpell, step.DamageAmount, step.ShieldAbsorbed, step.IsCritical);
             }
@@ -996,7 +1029,8 @@ namespace AAOH.UI
                 PlayerImpactFeedbackUI impactUi = ResolvePlayerImpactFeedback();
                 if (impactUi != null)
                 {
-                    impactUi.PlayPlayerImpact(step.ResolvedSpell, step.DamageAmount, step.ShieldAbsorbed, step.IsCritical);
+                    impactUi.PlayPlayerImpact(step.ResolvedSpell, step.DamageAmount, step.ShieldAbsorbed, step.IsCritical,
+                        heavy: HitResponse.Evaluate(_combatManager.State, DescribeHit(step)).Heavy);
                 }
             }
         }
@@ -1044,6 +1078,7 @@ namespace AAOH.UI
                 case CombatLogEventKind.HealApplied:
                 case CombatLogEventKind.StatusTickHeal:
                 case CombatLogEventKind.TerrainHeal:
+                    if (step.EventKind == CombatLogEventKind.HealApplied) audioManager?.PlayAccent(true);
                     if (vfxPoolManager != null)
                     {
                         vfxPoolManager.PlayDeferredHealVfx(step.TargetSide, step.HealAmount);
@@ -1055,6 +1090,7 @@ namespace AAOH.UI
                     break;
 
                 case CombatLogEventKind.StatusInflicted:
+                    audioManager?.PlayAccent(false);
                     if (vfxPoolManager != null)
                     {
                         vfxPoolManager.PlayDeferredStatusVfx(step.TargetSide, step.StatusEffect, isTick: false);
@@ -1078,20 +1114,41 @@ namespace AAOH.UI
             }
         }
 
-        private void HandleArenaSpellVisualPlayedForRealTime(CombatantId caster, SpellSO spell, bool didMiss)
+        private HitFxDispatchInfo DescribeHit(SequenceStep step) => new HitFxDispatchInfo(
+            step.ActorSide, step.TargetSide, step.ResolvedSpell, step.DamageAmount, step.ShieldAbsorbed,
+            _combatManager.State.GetCombatant(step.TargetSide).MaxHealth, step.IsCritical);
+
+        private void PlayContactSound(in HitFxDispatchInfo hit)
         {
-            if (_combatManager == null ||
-                _combatManager.PacingMode != CombatPacingMode.RealTime ||
-                didMiss ||
-                moveAudioDirector == null ||
-                !moveAudioDirector.IsSpellCovered(spell))
+            audioManager?.PlayContact(hit.ResolvedSpell, moveAudioDirector?.AudioTable,
+                hit.DamageDealt <= 0 && hit.ShieldAbsorbed > 0, HitResponse.Evaluate(_combatManager.State, hit));
+        }
+
+        private void HandleRealTimeContact(DamageDealtEvent damage)
+        {
+            var hit = new HitFxDispatchInfo(damage.Attacker, damage.Defender, damage.SourceSpell,
+                damage.DamageAmount, damage.ShieldAbsorbed, damage.DefenderMaxHealth, damage.IsCritical);
+            PlayContactSound(hit);
+            if (damage.Defender == CombatantId.Player)
+                ResolvePlayerImpactFeedback()?.PlayPlayerImpact(damage.SourceSpell, damage.DamageAmount,
+                    damage.ShieldAbsorbed, damage.IsCritical, heavy: HitResponse.Evaluate(_combatManager.State, hit).Heavy);
+            else if (damage.DamageAmount > 0 && hitFxCoordinator != null && !hitFxCoordinator.IsPlaying)
+                hitFxCoordinator.PlayHitSequenceForLog(hit, null, null, .96f);
+        }
+
+        private void HandleLaunch(CombatantId caster, SpellSO spell, bool didMiss)
+        {
+            if (_combatManager == null || spell == null || spell.BaseDamage <= 0) return;
+            if (didMiss || moveAudioDirector == null || !moveAudioDirector.IsSpellCovered(spell))
             {
+                audioManager?.PlayCast(spell, didMiss);
                 return;
             }
-
-            float budget = arenaVisuals != null ? Mathf.Max(0.30f, arenaVisuals.ProjectileTravelSeconds + 0.30f) : 0.75f;
-            moveAudioDirector.EnterAnimationPhase(spell, caster, budget);
-            moveAudioDirector.TriggerVisualBeat(BattleSoundVisualBeat.RealTimeCast, spell, caster);
+            bool realTime = _combatManager.PacingMode == CombatPacingMode.RealTime;
+            var beat = realTime ? BattleSoundVisualBeat.RealTimeCast : caster == CombatantId.Opponent
+                ? BattleSoundVisualBeat.EnemyProjectile : BattleSoundVisualBeat.StrikeStart;
+            moveAudioDirector.EnterAnimationPhase(spell, caster, arenaVisuals.ProjectileTravelSeconds + .06f);
+            moveAudioDirector.TriggerVisualBeat(beat, spell, caster);
         }
 
         private BattleLogConfigSO ResolveConfig()

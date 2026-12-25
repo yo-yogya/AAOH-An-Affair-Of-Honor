@@ -4,6 +4,36 @@ using UnityEngine;
 
 namespace AAOH.Presentation.HitFx
 {
+    // Presentation only. HP loss already includes terrain, shields, status and
+    // critical damage. The affinity chart adds a small response bias, never damage.
+    public readonly struct HitResponse
+    {
+        public readonly float Strength;
+        public readonly bool Heavy;
+
+        public HitResponse(float hpLost, bool critical, bool finisher, float matchup, float terrain)
+        {
+            float bias = Mathf.Clamp((matchup-1)*.36f + (terrain-1)*.24f, -.12f, .12f);
+            float score = hpLost * (1 + bias);
+            Heavy = score >= .16f || (finisher && score >= .12f) || (critical && score >= .08f);
+            Strength = Mathf.Clamp(.55f + 4*score + (critical ? .13f : 0), .55f, 1.65f);
+        }
+
+        public static HitResponse Evaluate(BattleState state, in HitFxDispatchInfo hit)
+        {
+            CombatantState defender = state?.GetCombatant(hit.Defender);
+            CombatantState caster = state?.GetCombatant(hit.Attacker);
+            float matchup = defender == null ? 1 : state.Config.GetSpellTypeMultiplier(
+                hit.ResolvedSpell, defender.PrimaryDefendingElement);
+            float terrain = caster == null || state.ActiveTerrain == null ? 1 :
+                state.ActiveTerrain.GetGuildDamageMultiplier(caster.Guild.GuildType);
+            bool finisher = hit.ResolvedSpell != null && (hit.ResolvedSpell.BaseDamage >= 200 ||
+                hit.ResolvedSpell.DamageClass == DamageClass.SuperHeavy);
+            return new HitResponse(hit.DamageDealt / (float)Mathf.Max(1, hit.DefenderMaxHealth),
+                hit.IsCritical, finisher, matchup, terrain);
+        }
+    }
+
     public enum HitFxElement
     {
         Normal = 0,
@@ -58,6 +88,7 @@ namespace AAOH.Presentation.HitFx
     public sealed class DefenderRenderState
     {
         public int OffsetXPx;
+        public Vector2 Recoil;
         public int OffsetYPx;
         public int AttackerOffsetXPx;
         public int AttackerOffsetYPx;
@@ -82,6 +113,7 @@ namespace AAOH.Presentation.HitFx
         public void Reset()
         {
             OffsetXPx = 0;
+            Recoil = Vector2.zero;
             OffsetYPx = 0;
             AttackerOffsetXPx = 0;
             AttackerOffsetYPx = 0;
@@ -113,6 +145,9 @@ namespace AAOH.Presentation.HitFx
 
     public struct HitFxPlayRequest
     {
+        // Positive when SpellFlightGraphic owns the elemental effect.
+        public float ContactDuration;
+        public float ContactStrength;
         public CombatantId Attacker;
         public CombatantId Defender;
         public HitFxElement Element;

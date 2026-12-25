@@ -1,8 +1,23 @@
-# AAOH Battle Sound Effects — Inventory & Audio Mapping (`Plasma`, `Magma`, `Aqua`)
+# AAOH sound effects and battle cues
 
-> **Scope:** **Plasma, Magma, and Aqua only** (21 canonical moves: 6 Plasma, 7 Magma, 8 Aqua).  
-> Every other Guild (`GAMBIT`: 4 moves, `HOLY_TRINITY`: 5 moves) stays 100% untouched and excluded from this system.  
-> Original files under `"C:\Users\LENOVO\OneDrive\Desktop\sound effects"` were left completely unmodified; all processed clips live inside `Assets/_AAOH/Audio/BattleFX/`.
+## Live mix for the projected spells
+
+The menu has one persistent music source. Courtyard air and button clicks each use a dedicated source. `AMB_CourtyardAir` is an 11-second crossfaded loop. The five terrain loops use that recording with filtered elemental textures. Ambient mute leaves the music channel alone. The menu theme fades in over 480 ms and continues into setup.
+
+| Moment | Source and routing |
+| --- | --- |
+| Outgoing / incoming / real-time flight | `BattleTurnSequenceDirector.HandleLaunch` starts the corresponding `StrikeStart`, `EnemyProjectile` or `RealTimeCast` cue for the 20 table moves. |
+| Landing | `AudioManager.PlayContact` takes the first non-looping `OverlayStart` clip from the same table. It plays once on the SFX pool, outside the old repeated bolt and wave timers. |
+| Gambit attacks | `CardFlick` then `Cut`, with separate pitch settings for Blind, Struggle and Suffocating Gas. |
+| Holy Trinity attacks | `Seal` then `Radiance`. Death Light lands lower than Flashing Light and Solar Beam. |
+| Fully absorbed / heavy hit | A shield chime replaces the impact on a full block. Heavy hits add `Rupture` and briefly lower music and ambience. |
+| Utility and feedback | The four non-damaging moves retain cast and support feedback. Turn-based healing and applied status accents follow the corresponding log messages. |
+
+The Sound plugin supplied courtyard ambience and one recording with impacts, crystal and card sounds. FFmpeg edits produced five mono clips in `Assets/_AAOH/Resources/AAOH/Audio`, three stereo button sounds in `Audio/SFX` and six stereo beds in `Audio/Ambience`. All use 44.1 kHz PCM source WAVs. Cut and Radiance layer existing WindWhip and IceCrackShard effects. Battle ambience uses the existing CrackleStreamLoop, TidalStreamLoop, BlizzardLoop, DarkStormSwell and IceSparkleShort textures. Source peaks are −3 dBFS for the new effects and −9 dBFS for the beds. Both music files and all 61 BattleFX originals are unchanged.
+
+## Reference for the original cue table and legacy animation stages
+
+The following inventory and multi-beat timing apply to the original table and the legacy sequencer. Projected attacks use the launch and landing cues above.
 
 ---
 
@@ -13,11 +28,11 @@
 | `plasma\` | `PLASMA` (`Guild_Plasma.asset`) | `Electric`, `Wind` | `ELECTRIC_BULLET`, `GUST`, `HEAL_LIGHTNING`, `ELECTRO_SWAMP`, `VOLT_WAVE`, `LIGHTNING` (6 moves) | **All 6 Covered** |
 | `magma\` | `MAGMA` (`Guild_Magma.asset`) | `Fire`, `Earth` | `FIREBALL`, `GROUND_FALL`, `BURN_LIFE`, `FLAME_LEGION`, `VOLCANIC_ASTEROID`, `ROYAL_INFERNO`, `FIRE_CLOAK` (7 moves) | **6 Animated Covered; `FIRE_CLOAK` Silent** |
 | `aqua\` | `AQUA` (`Guild_Aqua.asset`) | `Water`, `Ice` | `QUICK_FREEZE`, `AQUA_IMPACT`, `AURORA_BEAM`, `FROZEN_WOOD`, `STEAM`, `FROZEN_HEAT`, `SURF`, `BLIZZARD` (8 moves) | **All 8 Covered** |
-| *(None supplied)* | `GAMBIT` | `Dark`, `Null` | `BLIND`, `BLUFF`, `SUFFOCATING_GAS`, `STRUGGLE` (4 moves) | **Excluded / Untouched** |
-| *(None supplied)* | `HOLY_TRINITY` | `Light` | `BAPTISE`, `DEATH_LIGHT`, `FLASHING_LIGHT`, `SOLAR_BEAM`, `SPROUT` (5 moves) | **Excluded / Untouched** |
+| *(None supplied)* | `GAMBIT` | `Dark`, `Null` | `BLIND`, `BLUFF`, `SUFFOCATING_GAS`, `STRUGGLE` (4 moves) | **Handled by AudioManager** |
+| *(None supplied)* | `HOLY_TRINITY` | `Light` | `BAPTISE`, `DEATH_LIGHT`, `FLASHING_LIGHT`, `SOLAR_BEAM`, `SPROUT` (5 moves) | **Handled by AudioManager** |
 
-### Moves Left Intentionally Silent
-* **`FIRE_CLOAK` (`MAGMA`, Shield / 0 DMG):** In Turn-Based combat (`BattleTurnSequenceDirector`), `FIRE_CLOAK` targets self (`ActorId == TargetId`), deals 0 damage, launches no arena projectile, and runs no HitFX `Strike`/`Overlay` animation phase — its visual status update occurs during `StepKind.ShowMessage` text narration (`"MAGMA gained FIRE CLOAK!"`). Per Rule 2 ("Never during ... text boxes, HP bar or damage updates") and Rule 3 ("No visual on screen means no sound"), `FIRE_CLOAK` has no animation-phase audio entry and remains silent.
+### Self-cast without a projectile cue
+* **`FIRE_CLOAK`** applies a shield to the caster and has no projectile cue.
 
 ---
 

@@ -18,6 +18,7 @@ namespace AAOH.Presentation
         private AudioMixerGroup _musicGroup;
         private float _baseVolume = 0.56f;
         private bool _stoppedForBattle;
+        private float _fade;
 
         public static AAOHMainMenuMusicPlayer Instance => _instance;
         public AudioSource MusicSource => _source;
@@ -111,9 +112,18 @@ namespace AAOH.Presentation
 
             if (!_stoppedForBattle && (_source.clip != _menuClip || !_source.isPlaying))
             {
+                _fade = 0;
+                SyncVolume();
                 _source.clip = _menuClip;
                 _source.Play();
             }
+        }
+
+        private void Update()
+        {
+            if (_source == null || !_source.isPlaying || _fade >= 1) return;
+            _fade = Mathf.Min(1, _fade + Time.unscaledDeltaTime / .48f);
+            SyncVolume();
         }
 
         private void SyncVolume()
@@ -121,7 +131,7 @@ namespace AAOH.Presentation
             if (_source == null) return;
             _source.volume = AAOHPlayerPreferences.MusicMuted
                 ? 0f
-                : _baseVolume * AAOHPlayerPreferences.MusicVolume;
+                : _baseVolume * AAOHPlayerPreferences.MusicVolume * Mathf.SmoothStep(0, 1, _fade);
         }
     }
 }

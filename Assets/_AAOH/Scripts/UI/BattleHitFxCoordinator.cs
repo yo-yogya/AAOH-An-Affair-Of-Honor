@@ -30,6 +30,7 @@ namespace AAOH.UI
         private static readonly int OutlineColorProp = Shader.PropertyToID("_OutlineColor");
         private static readonly int FxTintColorProp = Shader.PropertyToID("_FxTintColor");
         private static readonly int FxTintAlphaProp = Shader.PropertyToID("_FxTintAlpha");
+        private static readonly int ContinuousTintProp = Shader.PropertyToID("_ContinuousTint");
         private static readonly int FxTintAdditiveProp = Shader.PropertyToID("_FxTintAdditive");
         private static readonly int ShimmerAmpPxProp = Shader.PropertyToID("_ShimmerAmpPx");
         private static readonly int ShimmerPhaseProp = Shader.PropertyToID("_ShimmerPhase");
@@ -139,7 +140,7 @@ namespace AAOH.UI
                 out LogicalRect atkBox);
 
             _sequencer.Update(
-                Time.unscaledDeltaTime,
+                _sequencer.IsContactReaction && Time.timeScale > 0f ? Time.deltaTime / Time.timeScale : Time.unscaledDeltaTime,
                 Time.timeScale,
                 sw,
                 sh,
@@ -234,7 +235,8 @@ namespace AAOH.UI
         public bool PlayHitSequenceForLog(
             in HitFxDispatchInfo info,
             Action onBlinkStarted,
-            Action onDone)
+            Action onDone,
+            float contactDuration = 0)
         {
             EnsureInitialized();
 
@@ -246,7 +248,8 @@ namespace AAOH.UI
             }
 
             HitFxElement element = BattleHitFxSequencer.MapElement(info.ResolvedSpell);
-            bool heavy = _sequencer.ResolveIsHeavy(info.ResolvedSpell, info.DamageDealt, info.DefenderMaxHealth);
+            HitResponse response = HitResponse.Evaluate(_boundManager?.State, info);
+            bool heavy = contactDuration > 0 ? response.Heavy : _sequencer.ResolveIsHeavy(info.ResolvedSpell, info.DamageDealt, info.DefenderMaxHealth);
 
             var req = new HitFxPlayRequest
             {
@@ -255,6 +258,8 @@ namespace AAOH.UI
                 Element = element,
                 Heavy = heavy,
                 SourceSpell = info.ResolvedSpell,
+                ContactDuration = contactDuration,
+                ContactStrength = response.Strength,
                 DamageDealt = info.DamageDealt,
                 DefenderMaxHealth = info.DefenderMaxHealth
             };
@@ -313,7 +318,7 @@ namespace AAOH.UI
             {
                 PrepareSceneVisualsForFx();
             }
-            SetOverlayVisible(true);
+            SetOverlayVisible(req.ContactDuration <= 0);
             NotifyPlayingState(true);
 
             bool accepted = _sequencer.Play(
@@ -503,8 +508,8 @@ namespace AAOH.UI
                     sr.enabled = st.Visible;
                 }
 
-                int totalX = st.OffsetXPx + st.AttackerOffsetXPx;
-                int totalY = st.OffsetYPx + st.AttackerOffsetYPx;
+                float totalX = st.OffsetXPx + st.AttackerOffsetXPx + st.Recoil.x;
+                float totalY = st.OffsetYPx + st.AttackerOffsetYPx + st.Recoil.y;
                 if ((totalX != 0 || totalY != 0) && cam != null)
                 {
                     Vector3 worldDelta = cam.transform.right * (totalX * metersPerPx) + cam.transform.up * (totalY * metersPerPx);
@@ -524,6 +529,7 @@ namespace AAOH.UI
                 _spriteMpb.SetColor(OutlineColorProp, cfg.HeavyOutlineColor);
                 _spriteMpb.SetColor(FxTintColorProp, st.TintColour);
                 _spriteMpb.SetFloat(FxTintAlphaProp, st.TintAlpha);
+                _spriteMpb.SetFloat(ContinuousTintProp, _sequencer.IsContactReaction ? 1f : 0f);
                 _spriteMpb.SetFloat(FxTintAdditiveProp, st.TintAdditive ? 1f : 0f);
                 _spriteMpb.SetFloat(ShimmerAmpPxProp, st.ShimmerAmpPx);
                 _spriteMpb.SetFloat(ShimmerPhaseProp, st.ShimmerPhase);
@@ -601,6 +607,7 @@ namespace AAOH.UI
 
         private void NotifyPlayingState(bool playing)
         {
+            if (_boundManager?.PacingMode == CombatPacingMode.RealTime) return;
             OnHitFxPlayingChanged?.Invoke(playing);
             if (battleHud != null)
             {

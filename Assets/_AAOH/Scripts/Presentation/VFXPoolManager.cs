@@ -65,6 +65,8 @@ namespace AAOH.Presentation
         public int ActiveVfxCount => _active.Count;
         public bool IsBound => _combatManager != null;
         public bool DeferTurnBasedVfxToDirector { get; set; }
+        // When an arena owns travel it also schedules direct real-time impacts.
+        public System.Func<DamageDealtEvent, bool> DeferImpactToArena { get; set; }
 
         private bool ShouldDeferTurnBasedVfx()
         {
@@ -352,7 +354,7 @@ namespace AAOH.Presentation
 
         private void HandleSpellCast(SpellCastEvent evt)
         {
-            if (ShouldDeferTurnBasedVfx())
+            if (ShouldDeferTurnBasedVfx() || DeferImpactToArena != null)
             {
                 return;
             }
@@ -418,7 +420,8 @@ namespace AAOH.Presentation
                 return;
             }
 
-            PlayDeferredDamageImpact(evt.Defender, evt.SourceSpell, evt.DamageAmount, evt.ShieldAbsorbed, evt.IsCritical);
+            if (DeferImpactToArena?.Invoke(evt) != true)
+                PlayDeferredDamageImpact(evt.Defender, evt.SourceSpell, evt.DamageAmount, evt.ShieldAbsorbed, evt.IsCritical);
         }
 
         public void PlayDeferredDamageImpact(CombatantId defender, SpellSO sourceSpell, int damageAmount, int shieldAbsorbed, bool isCritical)

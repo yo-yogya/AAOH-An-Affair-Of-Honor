@@ -44,6 +44,13 @@ namespace AAOH.Presentation
         private AudioSource _musicSource;
         private CombatManager _combatManager;
         private int _nextPoolIndex;
+        private AudioClip _flick, _cut, _seal, _radiance, _rupture;
+        private readonly List<BattleSoundCueEntry> _contactCues = new List<BattleSoundCueEntry>(4);
+        private float _duckUntil;
+        private float _lastContact = -1f;
+        private float _lastAccent = -1f;
+        private AudioClip _lastBody;
+        private float _bedGain = 1f;
         private bool _isSfxMuted;
         private bool _isAmbientMuted;
         private bool _subscribedPrefs;
@@ -52,7 +59,7 @@ namespace AAOH.Presentation
         public bool IsBound => _combatManager != null;
         public bool IsSfxMuted => _isSfxMuted || AAOHPlayerPreferences.SfxMuted;
         public float SfxVolume => sfxVolume * AAOHPlayerPreferences.SfxVolume;
-        public float EffectiveMusicVolume => (_isAmbientMuted || AAOHPlayerPreferences.MusicMuted) ? 0f : musicVolume * AAOHPlayerPreferences.MusicVolume;
+        public float EffectiveMusicVolume => AAOHPlayerPreferences.MusicMuted ? 0f : musicVolume * AAOHPlayerPreferences.MusicVolume;
         public float EffectiveAmbientVolume => (_isAmbientMuted || AAOHPlayerPreferences.AmbientMuted) ? 0f : ambientVolume * AAOHPlayerPreferences.AmbientVolume;
         public System.Func<SpellSO, bool> ShouldSuppressLegacySpellSfx { get; set; }
         public bool SuppressNonMoveSfxForCoveredTurn { get; set; }
@@ -71,6 +78,11 @@ namespace AAOH.Presentation
             {
                 AAOHPlayerPreferences.OnPreferencesChanged += HandlePreferencesChanged;
                 _subscribedPrefs = true;
+                _flick = Resources.Load<AudioClip>("AAOH/Audio/CardFlick");
+                _cut = Resources.Load<AudioClip>("AAOH/Audio/Cut");
+                _seal = Resources.Load<AudioClip>("AAOH/Audio/Seal");
+                _radiance = Resources.Load<AudioClip>("AAOH/Audio/Radiance");
+                _rupture = Resources.Load<AudioClip>("AAOH/Audio/Rupture");
             }
             EnsureAudioChannels();
         }
@@ -88,18 +100,27 @@ namespace AAOH.Presentation
         private void HandlePreferencesChanged()
         {
             ApplyChannelVolumes();
+            if (IsSfxMuted) StopEffects();
+        }
+
+        private void Update()
+        {
+            float target = Time.unscaledTime < _duckUntil ? .64f : 1f;
+            if (_bedGain == target) return;
+            _bedGain = Mathf.MoveTowards(_bedGain, target, Time.unscaledDeltaTime * (target < 1 ? 9 : 1.1f));
+            ApplyChannelVolumes();
         }
 
         private void ApplyChannelVolumes()
         {
             if (_ambientSource != null)
             {
-                _ambientSource.volume = EffectiveAmbientVolume;
+                _ambientSource.volume = EffectiveAmbientVolume * _bedGain;
             }
 
             if (_musicSource != null)
             {
-                _musicSource.volume = EffectiveMusicVolume;
+                _musicSource.volume = EffectiveMusicVolume * _bedGain;
             }
         }
 
@@ -142,6 +163,66 @@ namespace AAOH.Presentation
             _combatManager = null;
         }
 
+        public void StopEffects()
+        {
+            foreach (var voice in _sfxSources)
+                if (voice != null) voice.Stop();
+            _duckUntil = 0f;
+            _lastContact = _lastAccent = -1f;
+            _lastBody = null;
+        }
+
+        public void PlayCast(SpellSO spell, bool miss)
+        {
+            if (spell == null) return;
+            if (miss) PlayOneShot(defaultMissSfx, .42f);
+            else if (spell.GuildAffinity == GuildType.Gambit)
+                PlayOneShot(_flick, .62f, spell.SpellId == "SUFFOCATING_GAS" ? .81f : 1);
+            else if (spell.GuildAffinity == GuildType.HolyTrinity)
+                PlayOneShot(_seal, .54f, spell.SpellId == "DEATH_LIGHT" ? .76f : 1);
+            else PlayOneShot(spell.CastSfx != null ? spell.CastSfx : defaultCastSfx, .46f);
+        }
+
+        // Reuse the authored contact transient, without the original multi-second
+        // animation's loop beds. One-shots can decay across simultaneous real-time casts.
+        public void PlayContact(SpellSO spell, BattleMoveAudioTableSO table, bool blocked, HitFx.HitResponse response)
+        {
+            if (spell == null || IsSfxMuted) return;
+            _duckUntil = Time.unscaledTime + (response.Heavy ? .38f : .18f);
+            if (blocked)
+            {
+                PlayOneShot(_seal, .52f, .83f);
+                return;
+            }
+            AudioClip body = null;
+            if (table != null)
+            {
+                table.CollectMatchingCues(spell.SpellId, BattleSoundVisualBeat.OverlayStart, _contactCues);
+                foreach (var cue in _contactCues)
+                    if (!cue.isLoop && cue.primaryClip != null) { body = cue.primaryClip; break; }
+            }
+            float pitch = response.Heavy ? .95f : 1;
+            if (spell.GuildAffinity == GuildType.Gambit)
+            {
+                body = _cut;
+                pitch = spell.SpellId == "STRUGGLE" ? .76f : spell.SpellId == "BLIND" ? 1.14f : .89f;
+            }
+            else if (spell.GuildAffinity == GuildType.HolyTrinity)
+            {
+                body = _radiance;
+                pitch = spell.SpellId == "DEATH_LIGHT" ? .72f : spell.SpellId == "FLASHING_LIGHT" ? 1.15f : .94f;
+            }
+            if (body == null) body = spell.ImpactSfx != null ? spell.ImpactSfx : standardImpactSfx;
+            // Don't stack identical transients in the same audio buffer.
+            float spacing = Time.unscaledTime - _lastContact;
+            if (body == _lastBody && spacing < .045f) return;
+            float headroom = Mathf.Lerp(.52f, 1, spacing / .25f);
+            _lastBody = body;
+            _lastContact = Time.unscaledTime;
+            PlayOneShot(body, headroom * Mathf.Min(.72f, .34f+.23f*response.Strength), pitch);
+            if (response.Heavy) PlayOneShot(_rupture, .32f*headroom, .91f);
+        }
+
         public void PlayOneShot(AudioClip clip, float volumeScale = 1f, float pitch = 1f)
         {
             if (clip == null || IsSfxMuted)
@@ -178,12 +259,12 @@ namespace AAOH.Presentation
 
             if (_ambientSource.clip == ambientClip && _ambientSource.isPlaying)
             {
-                _ambientSource.volume = EffectiveAmbientVolume;
+                _ambientSource.volume = EffectiveAmbientVolume * _bedGain;
                 return;
             }
 
             _ambientSource.clip = ambientClip;
-            _ambientSource.volume = EffectiveAmbientVolume;
+            _ambientSource.volume = EffectiveAmbientVolume * _bedGain;
             _ambientSource.Play();
         }
 
@@ -203,6 +284,7 @@ namespace AAOH.Presentation
         public void SetSfxMuted(bool muted)
         {
             _isSfxMuted = muted;
+            if (muted) StopEffects();
         }
 
         public void SetAmbientMuted(bool muted)
@@ -241,7 +323,7 @@ namespace AAOH.Presentation
                 _ambientSource.loop = true;
                 _ambientSource.spatialBlend = 0f;
             }
-            _ambientSource.volume = EffectiveAmbientVolume;
+            _ambientSource.volume = EffectiveAmbientVolume * _bedGain;
             _ambientSource.outputAudioMixerGroup = ambientMixerGroup;
 
             if (_musicSource == null)
@@ -251,7 +333,7 @@ namespace AAOH.Presentation
                 _musicSource.loop = true;
                 _musicSource.spatialBlend = 0f;
             }
-            _musicSource.volume = EffectiveMusicVolume;
+            _musicSource.volume = EffectiveMusicVolume * _bedGain;
             _musicSource.outputAudioMixerGroup = musicMixerGroup;
         }
 
@@ -269,6 +351,7 @@ namespace AAOH.Presentation
 
             AudioSource recycled = _sfxSources[_nextPoolIndex];
             _nextPoolIndex = (_nextPoolIndex + 1) % _sfxSources.Count;
+            recycled.Stop();
             return recycled;
         }
 
@@ -280,11 +363,11 @@ namespace AAOH.Presentation
             if (_musicSource != null && combatMusicClip != null && !_musicSource.isPlaying)
             {
                 _musicSource.clip = combatMusicClip;
-                _musicSource.volume = EffectiveMusicVolume;
+                _musicSource.volume = EffectiveMusicVolume * _bedGain;
                 _musicSource.Play();
             }
 
-            PlayOneShot(battleStartClip);
+            PlayOneShot(battleStartClip, .62f);
         }
 
         private void HandleSpellCast(SpellCastEvent evt)
@@ -337,27 +420,25 @@ namespace AAOH.Presentation
             PlayOneShot(clip, evt.IsCritical ? 1.0f : 0.85f, evt.IsCritical ? 1.06f : 1.0f);
         }
 
+        private bool LogOwnsAccents => ShouldSuppressLegacySpellSfx != null &&
+            _combatManager?.PacingMode == CombatPacingMode.TurnBased;
+
+        public void PlayAccent(bool heal)
+        {
+            if (Time.unscaledTime - _lastAccent < .11f) return;
+            _lastAccent = Time.unscaledTime;
+            if (heal) PlayOneShot(_seal != null ? _seal : defaultHealSfx, .37f, 1.07f);
+            else PlayOneShot(defaultStatusSfx, .28f);
+        }
+
         private void HandleHealApplied(HealAppliedEvent evt)
         {
-            if (SuppressNonMoveSfxForCoveredTurn)
-            {
-                return;
-            }
-
-            if (evt.HealAmount > 0)
-            {
-                PlayOneShot(defaultHealSfx, 0.85f, 1.0f);
-            }
+            if (!LogOwnsAccents && evt.HealAmount > 0) PlayAccent(true);
         }
 
         private void HandleStatusApplied(StatusAppliedEvent evt)
         {
-            if (SuppressNonMoveSfxForCoveredTurn)
-            {
-                return;
-            }
-
-            PlayOneShot(defaultStatusSfx, 0.8f, 1.0f);
+            if (!LogOwnsAccents) PlayAccent(false);
         }
 
         private void HandleStatusTicked(StatusTickedEvent evt)
@@ -370,7 +451,7 @@ namespace AAOH.Presentation
             if (evt.DamageDealt > 0 || evt.HealAmount > 0)
             {
                 AudioClip tickClip = statusTickSfx != null ? statusTickSfx : defaultStatusSfx;
-                PlayOneShot(tickClip, 0.7f, 1.04f);
+                PlayOneShot(tickClip, 0.37f, 1.04f);
             }
         }
 
@@ -386,14 +467,14 @@ namespace AAOH.Presentation
                 evt.Reason == StatusRemovalReason.TriggeredClear)
             {
                 AudioClip clearClip = statusClearSfx != null ? statusClearSfx : defaultStatusSfx;
-                PlayOneShot(clearClip, 0.65f, 1.12f);
+                PlayOneShot(clearClip, 0.4f, 1.12f);
             }
         }
 
         private void HandleBattleEnded(BattleEndedEvent evt)
         {
             AudioClip endClip = evt.Outcome == BattleOutcome.PlayerVictory ? victorySfx : defeatSfx;
-            PlayOneShot(endClip, 1.0f, 1.0f);
+            PlayOneShot(endClip, .68f, 1.0f);
         }
     }
 }

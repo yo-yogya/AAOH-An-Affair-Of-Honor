@@ -35,7 +35,7 @@ namespace AAOH.AR
 
         [Header("Spell VFX Flight & Pooling")]
         [SerializeField] private GameObject defaultFallbackProjectilePrefab = null;
-        [Min(0.1f)] [SerializeField] private float projectileTravelSeconds = 0.45f;
+        [Min(0.1f)] [SerializeField] private float projectileTravelSeconds = 0.74f;
         [Min(0.2f)] [SerializeField] private float impactLingerSeconds = 0.65f;
         [Min(0f)] [SerializeField] private float anchorArcHeightMeters = 0.35f;
 
@@ -81,6 +81,34 @@ namespace AAOH.AR
         public float ProjectileTravelSeconds => projectileTravelSeconds;
         public bool DeferTurnBasedSpellVfxToSequencer { get; set; }
         public event Action<CombatantId, SpellSO, bool> OnSpellVisualPlayed;
+        private SpellFlightGraphic _flights;
+        public bool IsProjectileTraveling => _flights != null && _flights.Traveling;
+        public float ContactDuration { get; private set; }
+        public Func<bool> ReduceFlashing { get; set; }
+        public event Action<DamageDealtEvent> OnDamageArrived;
+        public bool DeferDamageUntilContact(DamageDealtEvent damage) =>
+            _flights != null && !damage.IsSelfDamage && _flights.DeferDamage(damage);
+
+        public void CancelFlights()
+        {
+            ContactDuration = 0;
+            if (_flights != null) _flights.ClearFlights();
+        }
+
+        private void OnDisable() => CancelFlights();
+
+        private void LateUpdate()
+        {
+            if (_flights != null && _flights.HasFlights)
+                _flights.Tick(ResolveAnchorPosition(CombatantId.Opponent),
+                    Mathf.Min(Time.deltaTime, .05f * Time.timeScale));
+        }
+
+        private void NotifyOpponentContact()
+        {
+            if (opponentHitbox != null)
+                opponentHitbox.NotifyHit(opponentHitbox.GetWorldBounds().center, Vector3.back, "ARENA_VFX");
+        }
 
         private void Awake()
         {
@@ -91,6 +119,7 @@ namespace AAOH.AR
 
         private void OnDestroy()
         {
+            if (_flights != null) Destroy(_flights.gameObject);
             UnbindCombatManager();
             ClearSpawnedTerrain();
             RestoreBaseSceneLighting();
@@ -304,8 +333,31 @@ namespace AAOH.AR
             }
         }
 
-        public void PlaySpellVisual(CombatantId caster, CombatantId target, SpellSO spell, bool didMiss = false)
+        public void PlaySpellVisual(CombatantId caster, CombatantId target, SpellSO spell,
+            bool didMiss = false, bool blocked = false, bool critical = false)
         {
+            ContactDuration = 0;
+            if (Application.isPlaying && spell != null && isActiveAndEnabled)
+            {
+                if (_flights == null)
+                {
+                    Shader shader = Resources.Load<Shader>("AAOH/SpellFlight");
+                    if (shader != null && shader.isSupported)
+                    {
+                        _flights = SpellFlightGraphic.Create(shader);
+                        _flights.OpponentContact += NotifyOpponentContact;
+                        _flights.DamageArrived += damage => OnDamageArrived?.Invoke(damage);
+                    }
+                }
+                if (_flights != null)
+                {
+                    ContactDuration = _flights.Launch(spell, caster, didMiss, Mathf.Max(.1f, projectileTravelSeconds),
+                        blocked, critical, ReduceFlashing?.Invoke() == true);
+                    OnSpellVisualPlayed?.Invoke(caster, spell, didMiss);
+                    return;
+                }
+            }
+
             if (caster == CombatantId.Opponent && target == CombatantId.Opponent)
             {
                 return;
@@ -383,6 +435,7 @@ namespace AAOH.AR
 
         private void HandleBattleStarted(BattleStartedEvent evt)
         {
+            CancelFlights();
             ApplyTerrain(evt.Terrain);
             ApplyPathOffsets(evt.PlayerPath, evt.OpponentPath);
             ApplyOpponentGuild(evt.OpponentGuild);
@@ -460,7 +513,7 @@ namespace AAOH.AR
                 return;
             }
 
-            PlaySpellVisual(evt.Caster, evt.Target, evt.ResolvedSpell, evt.DidMiss);
+            PlaySpellVisual(evt.Caster, evt.Target, evt.ResolvedSpell, evt.DidMiss, critical: evt.WasCritical);
         }
 
         private Vector3 ResolveIncomingPlayerSceneTarget(bool didMiss)

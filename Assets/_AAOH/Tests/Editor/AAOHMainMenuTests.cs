@@ -40,6 +40,49 @@ namespace AAOH.Tests.Editor
         }
 
         [Test]
+        public void SolsticeCourt_HasAllModulesReliefAndMobileTextureOverrides()
+        {
+            const string folder = "Assets/_AAOH/Art/Solstice/";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(folder + "SolsticeCourt.prefab");
+            Assert.IsNotNull(prefab.GetComponent<SolsticeCourt>());
+            Assert.IsEmpty(prefab.GetComponentsInChildren<Collider>(true));
+            foreach (string module in new[] { "Swallows", "Inscription", "Ecliptic", "Zodiac", "Sky",
+                "StandardEast", "StandardWest", "LampEast", "LampWest", "Citadel" })
+                Assert.IsNotNull(prefab.transform.Find(module), module);
+            int triangles = 0;
+            foreach (var renderer in prefab.GetComponentsInChildren<MeshRenderer>())
+            {
+                Assert.AreEqual(ShadowCastingMode.Off, renderer.shadowCastingMode);
+                var mesh = renderer.GetComponent<MeshFilter>().sharedMesh;
+                Assert.AreEqual(mesh.subMeshCount, renderer.sharedMaterials.Length);
+                for (int i = 0; i < mesh.subMeshCount; ++i)
+                {
+                    triangles += (int)mesh.GetIndexCount(i) / 3;
+                    var shader = renderer.sharedMaterials[i].shader;
+                    Assert.AreEqual("AAOH/Solstice Court", shader.name);
+                    Assert.IsFalse(ShaderUtil.ShaderHasError(shader));
+                }
+            }
+            Assert.Less(triangles, 65000);
+            foreach (string stone in new[] { "Ashlar", "Pavement" })
+            {
+                var m = AssetDatabase.LoadAssetAtPath<Material>(folder + "Materials/" + stone + ".mat");
+                foreach (string map in new[] { "_MainTex", "_BumpMap" })
+                {
+                    var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(m.GetTexture(map)));
+                    Assert.IsTrue(importer.mipmapEnabled);
+                    Assert.AreEqual(4096, importer.maxTextureSize);
+                    foreach (string platform in new[] { "Android", "iPhone" })
+                    {
+                        var settings = importer.GetPlatformTextureSettings(platform);
+                        Assert.IsTrue(settings.overridden);
+                        Assert.AreEqual(2048, settings.maxTextureSize);
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void MainMenuScene_BuildSettings_3DCourtyard_AndThemeMusic_AreConfigured()
         {
             const string menuScenePath = "Assets/_AAOH/Scenes/AAOH_MainMenu.unity";

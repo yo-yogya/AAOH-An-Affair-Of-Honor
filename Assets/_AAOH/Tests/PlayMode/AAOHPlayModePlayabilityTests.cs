@@ -715,6 +715,16 @@ namespace AAOH.Tests.PlayMode
 
             Assert.IsNotNull(heavyStrike, "Expected Heavy spell (>= 200 power) in Magma move list.");
             Assert.IsNotNull(secondMove);
+            var arena = Object.FindAnyObjectByType<ArenaVisualController>(FindObjectsInactive.Include);
+            Assert.IsNotNull(arena);
+            int outgoing = 0;
+            arena.OnSpellVisualPlayed += (caster, spell, miss) =>
+            {
+                if (caster != CombatantId.Player) return;
+                outgoing++;
+                Assert.IsFalse(session.IsHitFxPlaying, "The attack must launch before HitFX starts.");
+                Assert.IsTrue(arena.IsProjectileTraveling, "The battle scene must use the animated flight renderer.");
+            };
             Assert.IsTrue(heavyStrike.SimulateTap());
 
             // Spec §4.2: Command -> Log immediately on attack choice; move list hidden & unselectable
@@ -724,7 +734,7 @@ namespace AAOH.Tests.PlayMode
             Assert.IsFalse(secondMove.SimulateTap(), "Follow-up tap must be locked while Log/Turn sequence is active.");
             Assert.IsTrue(logPanel.CurrentFullPageText.Contains("used"), $"Expected 'used' message before HitFX, got '{logPanel.CurrentFullPageText}'.");
 
-            // Wait for typing + 150ms pause to enter Beat 1 Strike cleanly
+            // Narration, pre-cast pause and flight must all precede Beat 1.
             float strikeWaitStart = Time.realtimeSinceStartup;
             while (!session.IsHitFxPlaying && session.IsTurnSequencePlaying && Time.realtimeSinceStartup - strikeWaitStart < 4f)
             {
@@ -734,6 +744,8 @@ namespace AAOH.Tests.PlayMode
             if (session.CombatManager.State.Opponent.CurrentHealth < session.CombatManager.State.Opponent.MaxHealth)
             {
                 Assert.IsTrue(session.IsHitFxPlaying, "Heavy damaging hit must enter Beat 1 HitFX after 'used' line.");
+                Assert.AreEqual(1, outgoing, "One cast should launch exactly one attack.");
+                Assert.IsFalse(arena.IsProjectileTraveling, "HitFX must start after arrival.");
                 Assert.IsTrue(logPanel.CurrentFullPageText.Contains("used"), "Log must keep showing the 'used' line during Strike.");
                 Assert.AreEqual(battleHud.OpponentSmoothHpBar.DisplayedHp, session.CombatManager.State.Opponent.MaxHealth,
                     "Opponent HP bar must wait cleanly until Beat 3 Blink before draining.");
@@ -885,6 +897,20 @@ namespace AAOH.Tests.PlayMode
             Assert.IsNotNull(menuCtrl, "AAOHMainMenuController missing in AAOH_MainMenu.");
             Assert.IsNotNull(responsive, "AAOHMainMenuResponsiveLayout missing in AAOH_MainMenu.");
 
+            var court = Object.FindAnyObjectByType<SolsticeCourt>();
+            Assert.IsNotNull(court, "The launch scene should instantiate the Blender courtyard.");
+            var ring = court.transform.Find("Ecliptic");
+            var previous = ring.localRotation;
+            yield return null;
+            yield return null;
+            Assert.AreNotEqual(previous, ring.localRotation);
+            var menuCamera = Camera.main;
+            float feet = menuCamera.WorldToViewportPoint(GameObject.Find("MenuHeroWizard").transform.position).y;
+            Assert.Greater(feet, .19f, "Preserve a gap above the command dock while the camera drifts.");
+            var title = court.transform.Find("Inscription").GetComponent<Renderer>().bounds;
+            Assert.Less(menuCamera.WorldToViewportPoint(title.max).y, .96f);
+            Assert.IsNull(GameObject.Find("MainMenuTitlePill"), "The 3D title replaces the old label.");
+
             var homeBadgeTxt = GameObject.Find("BuildSummaryText")?.GetComponent<TMP_Text>();
             Assert.IsNotNull(homeBadgeTxt);
             StringAssert.Contains("Aqua", homeBadgeTxt.text);
@@ -914,6 +940,11 @@ namespace AAOH.Tests.PlayMode
                 "Main Menu theme music must be actively playing.");
             Assert.IsNotNull(menuCtrl.MusicSource?.clip);
             Assert.AreEqual("BGM_MainMenuTheme", menuCtrl.MusicSource.clip.name);
+            Assert.AreEqual("AMB_CourtyardAir", menuCtrl.AmbientSource.clip.name);
+            Assert.IsTrue(menuCtrl.AmbientSource.loop);
+            Assert.AreNotSame(menuCtrl.MusicSource, menuCtrl.AmbientSource);
+            AAOHMenuSfxController.PlayGlobal(MenuSfxKind.Select);
+            Assert.IsTrue(menuCtrl.AmbientSource.loop, "UI clicks must leave the ambience looping.");
 
             yield return null;
             Assert.AreEqual(heroSr.transform.localScale.x, heroSr.transform.localScale.y, 0.0001f,

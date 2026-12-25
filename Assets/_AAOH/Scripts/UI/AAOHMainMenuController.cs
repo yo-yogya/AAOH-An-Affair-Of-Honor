@@ -35,10 +35,10 @@ namespace AAOH.UI
         [SerializeField] private SpriteRenderer heroWizardRenderer = null;
         [SerializeField] private AAOHMainMenuHeroVfx heroVfxRig = null;
         [SerializeField] private Light heroAccentLight = null;
-        [SerializeField] private Vector3 baseCameraPosition = new Vector3(0f, 1.65f, -6.80f);
-        [SerializeField] private Vector3 baseCameraEuler = new Vector3(-8.5f, 0f, 0f);
-        [SerializeField] private float cameraDriftAmplitudeX = 0.14f;
-        [SerializeField] private float cameraDriftAmplitudeY = 0.05f;
+        [SerializeField] private Vector3 baseCameraPosition = new Vector3(0f, 1.94f, -7.65f);
+        [SerializeField] private Vector3 baseCameraEuler = Vector3.zero;
+        [SerializeField] private float cameraDriftAmplitudeX = 0.072f;
+        [SerializeField] private float cameraDriftAmplitudeY = 0.022f;
         [SerializeField] private float cameraDriftSpeed = 0.38f;
 
         [Header("Audio Sources & Clips")]
@@ -555,11 +555,6 @@ namespace AAOH.UI
             {
                 _musicSource.volume = targetMusicVol;
             }
-            if (AAOHMainMenuMusicPlayer.Instance != null && AAOHMainMenuMusicPlayer.Instance.MusicSource != null)
-            {
-                AAOHMainMenuMusicPlayer.Instance.MusicSource.volume = targetMusicVol;
-            }
-
             if (_ambientSource != null)
             {
                 _ambientSource.volume = AAOHPlayerPreferences.AmbientMuted

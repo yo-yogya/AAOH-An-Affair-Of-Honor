@@ -870,47 +870,47 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 0}
     m_Modifications:
-    - target: {fileID: 758620213207790768, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+    - target: {fileID: 8813358979542372856, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
       propertyPath: m_Name
-      value: Prefab_MainMenu_Courtyard
+      value: SolsticeCourt
       objectReference: {fileID: 0}
-    - target: {fileID: 4539248850153826774, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+    - target: {fileID: 7964216542305688083, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
       propertyPath: m_LocalPosition.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4539248850153826774, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+    - target: {fileID: 7964216542305688083, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
       propertyPath: m_LocalPosition.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4539248850153826774, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+    - target: {fileID: 7964216542305688083, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
       propertyPath: m_LocalPosition.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4539248850153826774, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+    - target: {fileID: 7964216542305688083, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
       propertyPath: m_LocalRotation.w
       value: 1
       objectReference: {fileID: 0}
-    - target: {fileID: 4539248850153826774, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+    - target: {fileID: 7964216542305688083, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
       propertyPath: m_LocalRotation.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4539248850153826774, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+    - target: {fileID: 7964216542305688083, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
       propertyPath: m_LocalRotation.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4539248850153826774, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+    - target: {fileID: 7964216542305688083, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
       propertyPath: m_LocalRotation.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4539248850153826774, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+    - target: {fileID: 7964216542305688083, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
       propertyPath: m_LocalEulerAnglesHint.x
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4539248850153826774, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+    - target: {fileID: 7964216542305688083, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 4539248850153826774, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+    - target: {fileID: 7964216542305688083, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
@@ -918,7 +918,7 @@ PrefabInstance:
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: c8b366a3d176d7c408d293b418651d06, type: 3}
+  m_SourcePrefab: {fileID: 100100000, guid: f13af6347d5d78e4eae9f8bff25ccb62, type: 3}
 --- !u!114 &102899907
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9557,7 +9557,7 @@ Camera:
     height: 1
   near clip plane: 0.05
   far clip plane: 70
-  field of view: 56
+  field of view: 54
   orthographic: 0
   orthographic size: 5
   m_Depth: 0
@@ -9635,8 +9635,8 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 866467361}
   serializedVersion: 2
-  m_LocalRotation: {x: -0.0444912, y: 0, z: 0, w: 0.9990098}
-  m_LocalPosition: {x: 0, y: 1.74, z: -6.8}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 1.94, z: -7.65}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -10504,7 +10504,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &983968744
 RectTransform:
   m_ObjectHideFlags: 0
@@ -20068,16 +20068,16 @@ MonoBehaviour:
   heroWizardRenderer: {fileID: 1494329298}
   heroVfxRig: {fileID: 1494329296}
   heroAccentLight: {fileID: 1990665995}
-  baseCameraPosition: {x: 0, y: 1.74, z: -6.8}
-  baseCameraEuler: {x: -5.1, y: 0, z: 0}
-  cameraDriftAmplitudeX: 0.14
-  cameraDriftAmplitudeY: 0.05
+  baseCameraPosition: {x: 0, y: 1.94, z: -7.65}
+  baseCameraEuler: {x: 0, y: 0, z: 0}
+  cameraDriftAmplitudeX: 0.072
+  cameraDriftAmplitudeY: 0.022
   cameraDriftSpeed: 0.38
   musicMixerGroup: {fileID: -1469562673779976010, guid: 78b81144210ec424fa3f3d78a4edc73e, type: 2}
   ambientMixerGroup: {fileID: 572364997494326253, guid: 78b81144210ec424fa3f3d78a4edc73e, type: 2}
   sfxMixerGroup: {fileID: 4114109959058145935, guid: 78b81144210ec424fa3f3d78a4edc73e, type: 2}
   mainMenuMusicClip: {fileID: 8300000, guid: 2b5de19133bc801448f45123ec54bcff, type: 3}
-  courtyardAmbientClip: {fileID: 8300000, guid: e5ba79c0cf6f770469d2c9074143b737, type: 3}
+  courtyardAmbientClip: {fileID: 8300000, guid: 42cee379b4cd4a3a8dc265cc3e2e3dd7, type: 3}
   confirmSfxClip: {fileID: 8300000, guid: a3cae1911c631bd448410e351ef95f00, type: 3}
   selectSfxClip: {fileID: 8300000, guid: 20a1e3efea2350c41a2f5414bebe965a, type: 3}
   baseMusicVolume: 0.56

@@ -38,6 +38,7 @@ namespace AAOH.Presentation.HitFx
         private double _stageStartRealTime;
 
         public bool IsPlaying => _isPlaying;
+        public bool IsContactReaction => _isPlaying && _activeRequest.ContactDuration > 0;
         public HitFxStage CurrentStage => _currentStage;
         public CombatantId DefenderSide => _ctx.DefenderSide;
         public HitFxPixelCanvas PixelCanvas => _canvas;
@@ -241,7 +242,13 @@ namespace AAOH.Presentation.HitFx
                 float dt = Mathf.Min(Mathf.Max(0f, unscaledDeltaTime), maxDt) * Mathf.Max(0f, timeScale);
                 if (dt <= 0f)
                 {
-                    DrawFrame();
+                    if (_activeRequest.ContactDuration <= 0) DrawFrame();
+                    return;
+                }
+
+                if (_activeRequest.ContactDuration > 0)
+                {
+                    TickContact(dt);
                     return;
                 }
 
@@ -302,8 +309,47 @@ namespace AAOH.Presentation.HitFx
                 _canvas.Commit();
             }
 
-            _onAudioPhaseExit?.Invoke();
+            if (_activeRequest.ContactDuration <= 0) _onAudioPhaseExit?.Invoke();
             pendingCallback?.Invoke();
+        }
+
+        private void TickContact(float dt)
+        {
+            // One contact sound replaces the old three-second strike cue grid.
+            while (_isPlaying && dt > 0)
+            {
+                float remaining = _ctx.StageDurationSeconds - _ctx.StageElapsedSeconds;
+                _ctx.StageElapsedSeconds += Mathf.Min(remaining, dt);
+                if (dt < remaining) break;
+                dt -= remaining;
+                AdvanceStage();
+            }
+            if (!_isPlaying) return;
+
+            float t = _ctx.NormalizedTime;
+            float strength = _ctx.ReduceFlashing ? .28f :
+                _activeRequest.ContactStrength > 0 ? _activeRequest.ContactStrength : 1;
+            float recoil = _currentStage == HitFxStage.Strike ? Mathf.Sin(t * Mathf.PI) * (1-t) : 0;
+            _defenderState.Recoil = new Vector2(-1.35f, 2.2f) * (strength * recoil);
+            // A single negative exposure and a short damped shudder, timed
+            // in seconds so heavy spell tails do not stretch the camera kick.
+            bool kick = _ctx.IsHeavy && !_ctx.ReduceFlashing && _currentStage == HitFxStage.Strike;
+            float seconds = _ctx.StageElapsedSeconds;
+            float decay = Mathf.Clamp01(1 - seconds / .29f);
+            float wave = kick ? strength * decay * decay : 0;
+            float x = wave * Mathf.Sin(seconds * 69);
+            float y = wave * Mathf.Sin(seconds * 47);
+            _defenderState.GlitchNegative = kick && seconds < .105f;
+            _defenderState.Outline = kick && seconds < .18f;
+            _defenderState.Recoil += new Vector2(4*x, 2*y);
+            _defenderState.BattlefieldShakeXPx = Mathf.RoundToInt(2*x);
+            _defenderState.BattlefieldShakeYPx = Mathf.RoundToInt(y);
+            float tint = _currentStage == HitFxStage.Strike ? Mathf.Lerp(.44f, .13f, t)
+                       : _currentStage == HitFxStage.Overlay ? Mathf.Lerp(.13f, .08f, t)
+                       : .08f * (1-t);
+            _defenderState.TintColour = _activeRequest.SourceSpell != null ? _activeRequest.SourceSpell.AccentColor : Color.white;
+            _defenderState.TintAdditive = true;
+            _defenderState.TintAlpha = tint * strength;
         }
 
         private void AdvanceStage()
@@ -351,7 +397,14 @@ namespace AAOH.Presentation.HitFx
             _audioSentWave2 = false;
             _audioSentHotspot3 = false;
 
-            if (nextStage == HitFxStage.Strike)
+            if (_activeRequest.ContactDuration > 0)
+            {
+                _activeEffect = null;
+                float fraction = nextStage == HitFxStage.Strike ? .24f :
+                    nextStage == HitFxStage.Overlay ? .40f : .36f;
+                _ctx.StageDurationSeconds = fraction * _activeRequest.ContactDuration;
+            }
+            else if (nextStage == HitFxStage.Strike)
             {
                 _ctx.StageDurationSeconds = GetStrikeDurationSeconds(_activeRequest.Element);
                 _activeEffect = CreateElementEffect(_activeRequest.Element, isStrike: true);
@@ -374,8 +427,9 @@ namespace AAOH.Presentation.HitFx
                 _activeEffect = _blinkEffect;
             }
 
-            UpdateBackdropForCurrentStage();
+            if (_activeRequest.ContactDuration <= 0) UpdateBackdropForCurrentStage();
             _activeEffect?.Start(_ctx);
+            if (_activeRequest.ContactDuration > 0 && nextStage != HitFxStage.Blink) return;
             if (nextStage == HitFxStage.Strike)
             {
                 if (_activeRequest.Element == HitFxElement.Fire ||
@@ -396,7 +450,7 @@ namespace AAOH.Presentation.HitFx
             }
             else if (nextStage == HitFxStage.Blink)
             {
-                _onAudioPhaseExit?.Invoke();
+                if (_activeRequest.ContactDuration <= 0) _onAudioPhaseExit?.Invoke();
                 Action blinkCb = _onBlinkStarted;
                 _onBlinkStarted = null;
                 blinkCb?.Invoke();
@@ -405,7 +459,7 @@ namespace AAOH.Presentation.HitFx
 
         private void CompleteSequenceCleanly()
         {
-            _onAudioPhaseExit?.Invoke();
+            if (_activeRequest.ContactDuration <= 0) _onAudioPhaseExit?.Invoke();
             Action cb = _onSequenceComplete;
             _onSequenceComplete = null;
             _onBlinkStarted = null;

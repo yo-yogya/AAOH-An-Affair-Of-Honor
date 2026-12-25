@@ -59,7 +59,7 @@ namespace AAOH.UI.Editor
 
             AAOHAudioAssetBuilder.AudioAssetSet audioAssets = AAOHAudioAssetBuilder.EnsureAllAudioAssets();
             AudioClip menuMusic = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/Music/BGM_MainMenuTheme.wav");
-            AudioClip menuAmbient = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/Ambience/AMB_HolyNature.wav");
+            AudioClip menuAmbient = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/Ambience/AMB_CourtyardAir.wav");
             AudioClip confirmSfx = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuConfirm.wav");
             AudioClip selectSfx = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuSelect.wav");
             AudioClip backSfx = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/_AAOH/Audio/SFX/SFX_MenuBack.wav");
@@ -79,11 +79,11 @@ namespace AAOH.UI.Editor
             var mainCam = camGo.GetComponent<Camera>();
             mainCam.clearFlags = CameraClearFlags.SolidColor;
             mainCam.backgroundColor = new Color(0.11f, 0.12f, 0.22f, 1f);
-            mainCam.fieldOfView = 56f;
+            mainCam.fieldOfView = 54f;
             mainCam.nearClipPlane = 0.05f;
             mainCam.farClipPlane = 70f;
-            Vector3 camPos = new Vector3(0f, 1.74f, -6.80f);
-            Vector3 camEuler = new Vector3(-5.1f, 0f, 0f);
+            Vector3 camPos = new Vector3(0f, 1.94f, -7.65f);
+            Vector3 camEuler = Vector3.zero;
             camGo.transform.SetPositionAndRotation(camPos, Quaternion.Euler(camEuler));
 
             var urpCam = camGo.GetComponent<UniversalAdditionalCameraData>();
@@ -192,6 +192,9 @@ namespace AAOH.UI.Editor
 
             // A. TOP BAR: Left Royal Title Crest Banner & Right Active Duelist Build Pill
             var titlePillGo = CreateUiChild("MainMenuTitlePill", safeRt, typeof(UnityEngine.UI.Image), typeof(VerticalLayoutGroup));
+            // The gilded inscription belongs to the courtyard. Preserve the old
+            // title hierarchy for legacy UI references without drawing a duplicate.
+            titlePillGo.SetActive(false);
             var tpRt = titlePillGo.GetComponent<RectTransform>();
             tpRt.anchorMin = new Vector2(0f, 1f);
             tpRt.anchorMax = new Vector2(0f, 1f);

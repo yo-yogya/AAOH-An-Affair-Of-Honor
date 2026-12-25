@@ -181,7 +181,7 @@ namespace AAOH.UI
 
             // Tiny cooldown prevents duplicate simultaneous frame bursts (e.g. parent + backdrop edge cases)
             float now = Time.unscaledTime;
-            if (now - _lastPlayUnscaledTime < 0.025f && kind == MenuSfxKind.Select)
+            if (now - _lastPlayUnscaledTime < 0.045f)
             {
                 return;
             }
@@ -193,23 +193,21 @@ namespace AAOH.UI
             {
                 case MenuSfxKind.Confirm:
                     clip = confirmClip != null ? confirmClip : selectClip;
-                    clipGain = 1.0f;
+                    clipGain = .62f;
                     break;
                 case MenuSfxKind.Back:
                     clip = backClip != null ? backClip : selectClip;
-                    clipGain = 0.92f;
+                    clipGain = .54f;
                     break;
                 default:
                     clip = selectClip;
-                    clipGain = 0.85f;
+                    clipGain = .48f;
                     break;
             }
 
             if (clip == null) return;
-            float vol = baseVolume * AAOHPlayerPreferences.SfxVolume * clipGain;
-            if (vol <= 0.001f) return;
-
-            _source.PlayOneShot(clip, vol);
+            // SyncVolume applies the preference and bus gain once.
+            _source.PlayOneShot(clip, clipGain);
         }
 
         public static MenuSfxKind ClassifyButton(string rawName)
@@ -261,11 +259,9 @@ namespace AAOH.UI
         {
             if (_source == null)
             {
-                _source = GetComponent<AudioSource>();
-                if (_source == null)
-                {
-                    _source = gameObject.AddComponent<AudioSource>();
-                }
+                // The same GameObject also hosts the menu ambience or the battle pool.
+                // Borrowing its first source disables looping and changes mixer routing.
+                _source = gameObject.AddComponent<AudioSource>();
                 _source.playOnAwake = false;
                 _source.loop = false;
                 _source.spatialBlend = 0f;

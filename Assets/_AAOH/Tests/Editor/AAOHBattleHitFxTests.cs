@@ -188,6 +188,97 @@ namespace AAOH.Tests.Editor
         }
 
         [Test]
+        public void HitResponse_UsesActualHealthLossAndCappedElementBias()
+        {
+            Assert.IsFalse(new HitResponse(0, true, true, 1.25f, 1.2f).Heavy);
+            Assert.IsFalse(new HitResponse(.05f, true, false, 1, 1).Heavy);
+            Assert.IsTrue(new HitResponse(.09f, true, false, 1, 1).Heavy);
+            Assert.IsTrue(new HitResponse(.13f, false, true, 1, 1).Heavy);
+            Assert.IsFalse(new HitResponse(.15f, false, false, .8f, .85f).Heavy);
+            Assert.IsTrue(new HitResponse(.15f, false, false, 1.25f, 1.2f).Heavy);
+            Assert.IsTrue(new HitResponse(.20f, false, false, .8f, .85f).Heavy);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void HeavyContact_OneNegativeAndDampedShakeRespectReducedFlashing(bool quiet)
+        {
+            var fx = new BattleHitFxSequencer(Track(BattleHitFxConfigSO.CreateTransient()));
+            try
+            {
+                var request = new HitFxPlayRequest
+                {
+                    Attacker = CombatantId.Player, Defender = CombatantId.Opponent,
+                    Element = HitFxElement.Lightning, DamageDealt = 230, DefenderMaxHealth = 1000,
+                    Heavy = true, ContactDuration = 1.52f
+                };
+                Assert.IsTrue(fx.Play(request, true, false, quiet, null, null));
+                int exposures = 0;
+                bool negative = false, shook = false;
+                for (int i=0; i<100; i++)
+                {
+                    fx.Update(1f/60, 1, 480, 800, default, default, default, default);
+                    var st = fx.DefenderState;
+                    if (st.GlitchNegative && !negative) exposures++;
+                    negative = st.GlitchNegative;
+                    shook |= st.BattlefieldShakeXPx != 0;
+                    if (i > 7) Assert.IsFalse(negative);
+                    if (i > 18) Assert.Zero(st.BattlefieldShakeXPx);
+                }
+                Assert.AreEqual(quiet ? 0 : 1, exposures);
+                Assert.AreEqual(!quiet, shook);
+                Assert.IsFalse(fx.IsPlaying);
+                Assert.Zero(fx.DefenderState.Recoil.magnitude);
+            }
+            finally { fx.PixelCanvas.Destroy(); }
+        }
+
+        [TestCase(30, false)]
+        [TestCase(60, true)]
+        [TestCase(120, false)]
+        public void ContactReaction_IsContinuousAndDrainsOnceAtTheSameTime(int fps, bool quiet)
+        {
+            var fx = new BattleHitFxSequencer(Track(BattleHitFxConfigSO.CreateTransient()));
+            try
+            {
+                const float duration = 1.52f;
+                var request = new HitFxPlayRequest
+                {
+                    Attacker = CombatantId.Player, Defender = CombatantId.Opponent,
+                    Element = HitFxElement.Fire, DamageDealt = 95, DefenderMaxHealth = 1000,
+                    ContactDuration = duration
+                };
+                int drains = 0, completions = 0;
+                float elapsed = 0, drainedAt = 0, peak = 0;
+                Assert.IsTrue(fx.Play(request, true, false, quiet, () => completions++,
+                    () => { drains++; drainedAt = elapsed; }));
+                float dt = 1f / fps;
+                fx.Update(dt, 0, 480, 800, default, default, default, default);
+                Assert.Zero(fx.CurrentStageElapsedSeconds);
+                while (fx.IsPlaying && elapsed < duration + .1f)
+                {
+                    elapsed += dt;
+                    fx.Update(dt, 1, 480, 800, default, default, default, default);
+                    Assert.IsTrue(fx.DefenderState.Visible);
+                    Assert.IsFalse(fx.DefenderState.GlitchNegative);
+                    peak = Mathf.Max(peak, fx.DefenderState.TintAlpha);
+                }
+                Assert.AreEqual(1, drains);
+                Assert.AreEqual(1, completions);
+                Assert.AreEqual(duration * .64f, drainedAt, dt + .001f);
+                Assert.AreEqual(duration, elapsed, dt + .001f);
+                Assert.Greater(peak, .05f);
+                if (quiet) Assert.Less(peak, .15f);
+                Assert.AreEqual(Vector2.zero, fx.DefenderState.Recoil);
+                Assert.Zero(fx.DefenderState.TintAlpha);
+            }
+            finally
+            {
+                fx.PixelCanvas.Destroy();
+            }
+        }
+
+        [Test]
         public void Sequencer_AbortMidOverlay_RestoresAllDefenderAndBackdropStates_AndInvokesCallback()
         {
             BattleHitFxConfigSO cfg = Track(BattleHitFxConfigSO.CreateTransient());

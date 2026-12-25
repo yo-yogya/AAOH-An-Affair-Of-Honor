@@ -36,6 +36,8 @@ namespace AAOH.UI
 
         public CombatManager CombatManager => _combatManager;
         public IMatchAuthority MatchAuthority { get; set; }
+        private bool BlocksCommands => IsTurnSequencePlaying ||
+            (_combatManager.PacingMode == CombatPacingMode.TurnBased && IsHitFxPlaying);
         public bool IsHitFxPlaying => hitFxCoordinator != null && hitFxCoordinator.IsPlaying;
         public bool IsTurnSequencePlaying => turnSequenceDirector != null && turnSequenceDirector.IsSequencePlaying;
 
@@ -126,7 +128,7 @@ namespace AAOH.UI
                 return;
             }
 
-            if (IsHitFxPlaying || IsTurnSequencePlaying)
+            if (BlocksCommands)
             {
                 return;
             }
@@ -238,8 +240,7 @@ namespace AAOH.UI
         {
             if (!_combatManager.IsMatchActive ||
                 spell == null ||
-                IsHitFxPlaying ||
-                IsTurnSequencePlaying ||
+                BlocksCommands ||
                 (battleHud != null && battleHud.IsPostExitInputGuardActive))
             {
                 return false;

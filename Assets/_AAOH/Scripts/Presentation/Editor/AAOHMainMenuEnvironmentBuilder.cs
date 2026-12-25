@@ -18,10 +18,14 @@ namespace AAOH.Presentation.Editor
         public const string MeshesFolder = MainMenuRoot + "/Meshes";
         public const string MaterialsFolder = MainMenuRoot + "/Materials";
         public const string TexturesFolder = MainMenuRoot + "/Textures";
-        public const string PrefabPath = MainMenuRoot + "/Prefab_MainMenu_Courtyard.prefab";
+        public const string PrefabPath = SolsticeCourtBuilder.PathName;
+        private const string LegacyPrefabPath = MainMenuRoot + "/Prefab_MainMenu_Courtyard.prefab";
 
         [MenuItem("AAOH/UI/Build Main Menu 3D Environment Prefab", priority = 31)]
-        public static GameObject EnsureMainMenuEnvironmentPrefab()
+        public static GameObject EnsureMainMenuEnvironmentPrefab() => SolsticeCourtBuilder.Build();
+
+        // Retain the original source recipe for the shared menu textures and legacy asset.
+        public static GameObject BuildLegacyCourtyard()
         {
             EnsureFolders();
             AAOHRoyalArenaEffectsFactory.SharedTrimPalette trim = AAOHRoyalArenaEffectsFactory.EnsureSharedMaterials();
@@ -370,11 +374,11 @@ namespace AAOH.Presentation.Editor
 
             EnsureNoCollidersAndNoShadowCast(root);
 
-            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+            GameObject saved = PrefabUtility.SaveAsPrefabAsset(root, LegacyPrefabPath);
             UnityEngine.Object.DestroyImmediate(root);
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log($"[AAOH MainMenu] Built Ultra-HD PBR 3D Main Menu Celestial Orrery Courtyard prefab at '{PrefabPath}'.");
+            Debug.Log($"[AAOH MainMenu] Built Ultra-HD PBR 3D Main Menu Celestial Orrery Courtyard prefab at '{LegacyPrefabPath}'.");
             return saved;
         }
 

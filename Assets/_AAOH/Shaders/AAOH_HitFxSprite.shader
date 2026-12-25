@@ -12,6 +12,7 @@ Shader "AAOH/HitFxSprite"
 
         _FxTintColor ("FX Tint Color", Color) = (1,1,1,1)
         _FxTintAlpha ("FX Tint Alpha (Stepped)", Float) = 0
+        _ContinuousTint ("Continuous Contact Tint", Float) = 0
         _FxTintAdditive ("FX Tint Additive", Float) = 0
 
         _ShimmerAmpPx ("Heat Shimmer Amp (Px)", Float) = 0
@@ -94,6 +95,7 @@ Shader "AAOH/HitFxSprite"
             half4 _OutlineColor;
             half4 _FxTintColor;
             float _FxTintAlpha;
+            float _ContinuousTint;
             float _FxTintAdditive;
             float _ShimmerAmpPx;
             float _ShimmerPhase;
@@ -259,7 +261,8 @@ Shader "AAOH/HitFxSprite"
                 }
 
                 // 4-step quantized overlay tint (0 / 0.25 / 0.5 / 0.75) per §6.1
-                float qAlpha = floor(clamp(_FxTintAlpha, 0.0, 0.99) * 4.0 + 0.01) * 0.25;
+                float qAlpha = _ContinuousTint > .5 ? saturate(_FxTintAlpha)
+                    : floor(clamp(_FxTintAlpha, 0.0, 0.99) * 4.0 + 0.01) * 0.25;
                 if (qAlpha > 0.01)
                 {
                     if (_FxTintAdditive > 0.5)

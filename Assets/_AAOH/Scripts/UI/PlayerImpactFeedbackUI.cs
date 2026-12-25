@@ -43,6 +43,8 @@ namespace AAOH.UI
         private float _recoilElapsed;
         private float _recoilActiveDuration;
         private float _recoilAmplitudeMeters;
+        private bool _heavyImpact;
+        private Color _impactColor;
         private float _recoilSeedPhase;
         private Vector3 _lastAppliedRecoilWorld;
 
@@ -107,7 +109,7 @@ namespace AAOH.UI
         /// Triggers elemental edge vignette and optional arena recoil when the player takes damage
         /// or absorbs an incoming spell hit with a shield.
         /// </summary>
-        public void PlayPlayerImpact(SpellSO spell, int damageAmount, int shieldAbsorbed, bool isCritical, bool suppressRecoil = false)
+        public void PlayPlayerImpact(SpellSO spell, int damageAmount, int shieldAbsorbed, bool isCritical, bool suppressRecoil = false, bool heavy = false)
         {
             if (damageAmount <= 0 && shieldAbsorbed <= 0)
             {
@@ -120,8 +122,10 @@ namespace AAOH.UI
             bool fullShieldBlock = damageAmount <= 0 && shieldAbsorbed > 0;
 
             _vignetteBaseColor = ResolveElementVignetteColor(spell, fullShieldBlock);
+            _impactColor = _vignetteBaseColor;
+            _heavyImpact = heavy && !reduceFlashing && !fullShieldBlock;
             _vignetteElapsed = 0f;
-            _vignetteActiveDuration = isCritical && !reduceFlashing ? critVignetteDuration : vignetteDuration;
+            _vignetteActiveDuration = (isCritical || _heavyImpact) && !reduceFlashing ? critVignetteDuration : vignetteDuration;
 
             float targetAlpha = fullShieldBlock
                 ? shieldBlockVignetteAlpha
@@ -139,8 +143,8 @@ namespace AAOH.UI
             if (!reduceFlashing && !suppressRecoil && maxRecoilMeters > 0f)
             {
                 _recoilElapsed = 0f;
-                _recoilActiveDuration = isCritical ? recoilDuration * 1.18f : recoilDuration;
-                float mult = fullShieldBlock ? 0.55f : (isCritical ? critRecoilMultiplier : 1f);
+                _recoilActiveDuration = (isCritical || _heavyImpact) ? recoilDuration * 1.18f : recoilDuration;
+                float mult = fullShieldBlock ? 0.55f : ((isCritical || _heavyImpact) ? critRecoilMultiplier : 1f);
                 _recoilAmplitudeMeters = maxRecoilMeters * mult;
                 _recoilSeedPhase = (_recoilSeedPhase + 1.37f) % 6.28318f;
             }
@@ -274,11 +278,14 @@ namespace AAOH.UI
                 return;
             }
 
-            // Snappy 12% attack rise into smooth exponential tail decay.
-            float envelope = t < 0.12f
-                ? Mathf.Clamp01(t / 0.12f)
-                : Mathf.Pow(1f - ((t - 0.12f) / 0.88f), 1.8f);
+            // PlayPlayerImpact already set peak alpha. Do not dip and flash again.
+            float envelope = 1f - Mathf.SmoothStep(0f, 1f, t);
 
+            if (_heavyImpact)
+            {
+                var inverse = new Color(1-_impactColor.r, 1-_impactColor.g, 1-_impactColor.b);
+                _vignetteBaseColor = Color.Lerp(inverse, _impactColor, Mathf.SmoothStep(0, 1, _vignetteElapsed/.14f));
+            }
             ApplyVignetteAlpha(_vignettePeakAlpha * envelope);
         }
 
@@ -301,11 +308,14 @@ namespace AAOH.UI
             float decay = 1f - t;
             decay *= decay;
 
-            // Back-impulse away from incoming spell + crisp damped horizontal shudder.
-            float lateral = Mathf.Sin(t * 28f + _recoilSeedPhase) * _recoilAmplitudeMeters * decay;
-            float depthPush = -Mathf.Sin(t * Mathf.PI) * (_recoilAmplitudeMeters * 0.72f) * decay;
-            float vertical = Mathf.Sin(t * 20f + 0.7f) * (_recoilAmplitudeMeters * 0.35f) * decay;
+            // One impulse with a damped return. Both ends of the curve rest at zero.
+            float impulse = Mathf.Sin(t * Mathf.PI) * _recoilAmplitudeMeters * decay;
+            float lateral = Mathf.Sin(t * 6f + _recoilSeedPhase) * impulse * .45f;
+            float depthPush = -impulse;
+            float vertical = Mathf.Cos(t * 4f) * impulse * .33f;
 
+            if (_heavyImpact)
+                lateral += Mathf.Sin(_recoilElapsed*69) * _recoilAmplitudeMeters * decay;
             Vector3 desiredDelta = new Vector3(lateral, vertical, depthPush);
             arenaRoot.position = (arenaRoot.position - _lastAppliedRecoilWorld) + desiredDelta;
             _lastAppliedRecoilWorld = desiredDelta;

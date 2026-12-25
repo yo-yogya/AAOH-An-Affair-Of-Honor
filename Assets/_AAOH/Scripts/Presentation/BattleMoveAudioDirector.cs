@@ -401,12 +401,12 @@ namespace AAOH.Presentation
             AudioMixerGroup mixerGroup = audioManager != null ? audioManager.SfxMixerGroup : null;
             float baseMaster = audioTable != null ? audioTable.MasterGain : 0.92f;
             float sfxScalar = audioManager != null ? audioManager.SfxVolume : 0.85f;
-            float targetVol = Mathf.Clamp01(entry.gain * extraGainScale * baseMaster * sfxScalar);
+            float targetVol = Mathf.Clamp01(entry.gain * extraGainScale * baseMaster * sfxScalar * .76f);
 
             float pMin = Mathf.Min(entry.pitchMin > 0f ? entry.pitchMin : 1f, entry.pitchMax > 0f ? entry.pitchMax : 1f);
             float pMax = Mathf.Max(entry.pitchMin > 0f ? entry.pitchMin : 1f, entry.pitchMax > 0f ? entry.pitchMax : 1f);
             float basePitch = pMin + ((float)_rng.NextDouble() * (pMax - pMin));
-            float pitch = Mathf.Clamp(basePitch * Mathf.Clamp(Time.timeScale, 0.5f, 3f), 0.45f, 2.0f);
+            float pitch = Mathf.Clamp(basePitch, .8f, 1.2f);
 
             float pan = entry.stereoPan;
             if (attacker == CombatantId.Opponent)
