@@ -23,8 +23,8 @@ namespace AAOH.UI.Editor
     {
         public static readonly Color GoldTextColor = new Color(0.95f, 0.84f, 0.56f, 1f);
         public static readonly Color MutedSlateTextColor = new Color(0.72f, 0.79f, 0.88f, 1f);
-        public static readonly Color HpBarEmeraldColor = new Color(0.18f, 0.88f, 0.44f, 1f);
-        public static readonly Color EnBarCyanColor = new Color(0.16f, 0.78f, 1.00f, 1f);
+        public static readonly Color HpBarEmeraldColor = new Color(0.11f, 0.66f, 0.34f, 1f);
+        public static readonly Color EnBarCyanColor = new Color(0.10f, 0.56f, 0.86f, 1f);
         public static readonly Color BannerEmeraldTextColor = new Color(0.16f, 0.96f, 0.65f, 1f);
         public static readonly Color TimerGoldColor = new Color(0.96f, 0.78f, 0.28f, 1f);
 
@@ -572,6 +572,8 @@ namespace AAOH.UI.Editor
                 out Button rematchQuickBtn,
                 out Button leaveBattleBtn,
                 out GameObject leaveConfirmGroup,
+                out RectTransform leaveConfirmModalRt,
+                out Button closeLeaveConfirmBtn,
                 out Button confirmLeaveBtn,
                 out Button cancelLeaveBtn);
 
@@ -659,6 +661,7 @@ namespace AAOH.UI.Editor
             var battleBridge = hudPanelRt.gameObject.AddComponent<AAOHBattleHudFantasyBridge>();
             var bbSo = new SerializedObject(battleBridge);
             bbSo.FindProperty("battleSession").objectReferenceValue = sessionCtrl;
+            bbSo.FindProperty("setupFantasyBridge").objectReferenceValue = setupFantasyBridge;
             bbSo.FindProperty("battleLogPanel").objectReferenceValue = battleLogPanel;
             bbSo.FindProperty("arenaVisuals").objectReferenceValue = arenaVisuals;
             bbSo.FindProperty("arenaModeController").objectReferenceValue = arenaModeCtrl;
@@ -695,7 +698,12 @@ namespace AAOH.UI.Editor
             bbSo.FindProperty("leaveConfirmGroup").objectReferenceValue = leaveConfirmGroup;
             bbSo.FindProperty("confirmLeaveButton").objectReferenceValue = confirmLeaveBtn;
             bbSo.FindProperty("cancelLeaveButton").objectReferenceValue = cancelLeaveBtn;
+            bbSo.FindProperty("closeLeaveConfirmButton").objectReferenceValue = closeLeaveConfirmBtn;
             bbSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var sfbLinkSo = new SerializedObject(setupFantasyBridge);
+            sfbLinkSo.FindProperty("battleHudBridge").objectReferenceValue = battleBridge;
+            sfbLinkSo.ApplyModifiedPropertiesWithoutUndo();
 
             if (setupCompassBtn != null && arPopoverRoot != null)
             {
@@ -711,6 +719,7 @@ namespace AAOH.UI.Editor
             rlSo.FindProperty("setupTopBarRect").objectReferenceValue = setupTopBarRt;
             rlSo.FindProperty("setupSettingsModalRect").objectReferenceValue = setupSettingsModalRt;
             rlSo.FindProperty("battleSettingsModalRect").objectReferenceValue = battleSettingsModalRt;
+            rlSo.FindProperty("leaveConfirmModalRect").objectReferenceValue = leaveConfirmModalRt;
             rlSo.FindProperty("quickSetupNavBarRect").objectReferenceValue = quickNavBarRt;
             rlSo.FindProperty("setupSpellDockRect").objectReferenceValue = setupDockRt;
             rlSo.FindProperty("bottomSpellDockRect").objectReferenceValue = bottomDockRt;
@@ -1121,41 +1130,54 @@ namespace AAOH.UI.Editor
 
             var affRowGo = CreateUiChild("AffinityRow", guildInfoCol.transform, typeof(HorizontalLayoutGroup));
             var affLe = affRowGo.AddComponent<LayoutElement>();
-            affLe.minHeight = 36f;
-            affLe.preferredHeight = 36f;
+            affLe.minHeight = 38f;
+            affLe.preferredHeight = 38f;
             var affHlg = affRowGo.GetComponent<HorizontalLayoutGroup>();
             affHlg.spacing = 10f;
             affHlg.childAlignment = TextAnchor.MiddleLeft;
-            affHlg.childControlWidth = false;
-            affHlg.childControlHeight = false;
+            affHlg.childControlWidth = true;
+            affHlg.childControlHeight = true;
+            affHlg.childForceExpandWidth = false;
+            affHlg.childForceExpandHeight = false;
 
-            TMP_Text affLbl = CreateLabel("AffinitiesLbl", affRowGo.transform, font, "Affinities:", 13f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
-            affLbl.rectTransform.sizeDelta = new Vector2(82f, 32f);
-            affLbl.gameObject.AddComponent<LayoutElement>().preferredWidth = 82f;
-            affLbl.gameObject.GetComponent<LayoutElement>().preferredHeight = 32f;
+            TMP_Text affLbl = CreateLabel("AffinitiesLbl", affRowGo.transform, font, "AFFINITIES:", 13.5f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var affLblLe = affLbl.gameObject.AddComponent<LayoutElement>();
+            affLblLe.minWidth = 96f;
+            affLblLe.preferredWidth = 96f;
+            affLblLe.preferredHeight = 34f;
+            affLbl.textWrappingMode = TextWrappingModes.NoWrap;
 
             var affRings = new Image[3];
             var affCodes = new TMP_Text[3];
             for (int i = 0; i < 3; i++)
             {
-                var orbGo = CreateUiChild($"AffinityMedallion_{i}", affRowGo.transform, typeof(Image));
-                orbGo.GetComponent<RectTransform>().sizeDelta = new Vector2(34f, 34f);
-                orbGo.AddComponent<LayoutElement>().preferredWidth = 34f;
-                orbGo.GetComponent<LayoutElement>().preferredHeight = 34f;
-                var orbFill = orbGo.GetComponent<Image>();
-                orbFill.sprite = chrome.EmblemMask;
-                orbFill.color = new Color(0.22f, 0.72f, 0.98f, 1f);
-                orbFill.raycastTarget = false;
+                var badgeGo = CreateUiChild($"AffinityMedallion_{i}", affRowGo.transform, typeof(Image));
+                badgeGo.GetComponent<RectTransform>().sizeDelta = new Vector2(84f, 34f);
+                var bLe = badgeGo.AddComponent<LayoutElement>();
+                bLe.minWidth = 74f;
+                bLe.preferredWidth = 84f;
+                bLe.preferredHeight = 34f;
+                var darkFill = badgeGo.GetComponent<Image>();
+                darkFill.sprite = chrome.TopBadgeBacking;
+                darkFill.type = Image.Type.Sliced;
+                darkFill.color = new Color(0.08f, 0.11f, 0.16f, 0.96f);
+                darkFill.raycastTarget = false;
 
-                var ringOverlay = CreateUiChild("Ring", orbGo.transform, typeof(Image));
-                StretchFull(ringOverlay, -2f);
-                var ringImg = ringOverlay.GetComponent<Image>();
-                ringImg.sprite = chrome.EmblemRing;
-                ringImg.raycastTarget = false;
+                var borderGo = CreateUiChild("ElementRim", badgeGo.transform, typeof(Image));
+                StretchFull(borderGo, 0f);
+                var rimImg = borderGo.GetComponent<Image>();
+                rimImg.sprite = chrome.SpellCardBorder;
+                rimImg.type = Image.Type.Sliced;
+                rimImg.color = new Color(0.22f, 0.72f, 0.98f, 1f);
+                rimImg.raycastTarget = false;
 
-                TMP_Text codeTxt = CreateLabel("Code", orbGo.transform, font, "WTR", 10f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
-                StretchFull(codeTxt.gameObject, 0f);
-                affRings[i] = orbFill;
+                TMP_Text codeTxt = CreateLabel("Code", badgeGo.transform, font, "WTR", 14f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+                StretchFull(codeTxt.gameObject, 4f);
+                codeTxt.enableAutoSizing = true;
+                codeTxt.fontSizeMin = 11f;
+                codeTxt.fontSizeMax = 14f;
+                codeTxt.textWrappingMode = TextWrappingModes.NoWrap;
+                affRings[i] = rimImg;
                 affCodes[i] = codeTxt;
             }
 
@@ -1618,6 +1640,8 @@ namespace AAOH.UI.Editor
             out Button rematchQuickBtn,
             out Button leaveBattleBtn,
             out GameObject leaveConfirmGroup,
+            out RectTransform leaveConfirmModalRt,
+            out Button closeLeaveConfirmBtn,
             out Button confirmLeaveBtn,
             out Button cancelLeaveBtn)
         {
@@ -1750,6 +1774,8 @@ namespace AAOH.UI.Editor
                 out rematchQuickBtn,
                 out leaveBattleBtn,
                 out leaveConfirmGroup,
+                out leaveConfirmModalRt,
+                out closeLeaveConfirmBtn,
                 out confirmLeaveBtn,
                 out cancelLeaveBtn);
         }
@@ -1781,11 +1807,11 @@ namespace AAOH.UI.Editor
             bRt.offsetMin = new Vector2(46f, 6f);
             bRt.offsetMax = new Vector2(0f, -6f);
             var bImg = backingGo.GetComponent<Image>();
-            bImg.sprite = chrome.TopBadgeBacking;
+            bImg.sprite = chrome.BtnRoyalSlate;
             bImg.type = Image.Type.Sliced;
             bImg.raycastTarget = false;
 
-            nameText = CreateLabel("HeaderText", bRt, font, "Magma", 17f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
+            nameText = CreateLabel("HeaderText", bRt, font, "Magma", 17f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
             var nRt = nameText.rectTransform;
             nRt.anchorMin = new Vector2(0f, 1f);
             nRt.anchorMax = new Vector2(1f, 1f);
@@ -1832,35 +1858,36 @@ namespace AAOH.UI.Editor
             bRt.anchoredPosition = new Vector2(23f, -4f);
             bRt.sizeDelta = new Vector2(-46f, 88f);
             var bImg = backingGo.GetComponent<Image>();
-            bImg.sprite = chrome.TopBadgeBacking;
+            bImg.sprite = chrome.BtnRoyalSlate;
             bImg.type = Image.Type.Sliced;
             bImg.raycastTarget = false;
 
-            headerTxt = CreateLabel("HeaderText", cardRt, font, "Player", 16f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
+            headerTxt = CreateLabel("HeaderText", cardRt, font, "Player", 16f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
             var hRt = headerTxt.rectTransform;
             hRt.anchorMin = new Vector2(0f, 1f);
             hRt.anchorMax = new Vector2(1f, 1f);
             hRt.pivot = new Vector2(0.5f, 1f);
-            hRt.anchoredPosition = new Vector2(46f, -8f);
-            hRt.sizeDelta = new Vector2(-104f, 22f);
+            hRt.anchoredPosition = new Vector2(48f, -12f);
+            hRt.sizeDelta = new Vector2(-112f, 22f);
             headerTxt.enableAutoSizing = true;
             headerTxt.fontSizeMin = 12f;
             headerTxt.fontSizeMax = 16f;
+            headerTxt.textWrappingMode = TextWrappingModes.NoWrap;
 
             hpSlider = BuildNamedResourceSlider(
                 "HealthSlider", cardRt, chrome, font,
-                new Vector2(98f, -34f), new Vector2(250f, 21f), HpBarEmeraldColor, out hpTxt);
+                new Vector2(98f, -38f), new Vector2(250f, 21f), HpBarEmeraldColor, out hpTxt);
 
             enSlider = BuildNamedResourceSlider(
                 "EnergySlider", cardRt, chrome, font,
-                new Vector2(98f, -59f), new Vector2(250f, 19f), EnBarCyanColor, out enTxt);
+                new Vector2(98f, -63f), new Vector2(250f, 19f), EnBarCyanColor, out enTxt);
 
             shdTxt = CreateLabel("ShieldText", cardRt, font, string.Empty, 12f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
             var sRt = shdTxt.rectTransform;
             sRt.anchorMin = new Vector2(0f, 1f);
             sRt.anchorMax = new Vector2(0f, 1f);
             sRt.pivot = new Vector2(0f, 1f);
-            sRt.anchoredPosition = new Vector2(98f, -80f);
+            sRt.anchoredPosition = new Vector2(98f, -83f);
             sRt.sizeDelta = new Vector2(160f, 16f);
 
             BuildEmblemPortrait("PlayerEmblemCircle", cardRt, chrome, 90f, out emblemImg);
@@ -1886,11 +1913,11 @@ namespace AAOH.UI.Editor
             cardRt.anchorMax = new Vector2(1f, 1f);
             cardRt.pivot = new Vector2(1f, 1f);
             cardRt.anchoredPosition = new Vector2(-14f, -104f);
-            cardRt.sizeDelta = new Vector2(300f, 124f);
+            cardRt.sizeDelta = new Vector2(314f, 128f);
             var cardBg = cardGo.GetComponent<Image>();
-            cardBg.sprite = chrome.TopBadgeBacking;
+            cardBg.sprite = chrome.BtnRoyalSlate;
             cardBg.type = Image.Type.Sliced;
-            cardBg.color = new Color(0.95f, 0.90f, 0.90f, 0.92f);
+            cardBg.color = new Color(1f, 0.94f, 0.92f, 0.96f);
             cardBg.raycastTarget = false;
 
             headerTxt = CreateLabel("HeaderText", cardRt, font, "Opponent", 15f, FontStyles.Bold, new Color(1f, 0.88f, 0.78f, 1f), TextAlignmentOptions.Right, false);
@@ -1898,26 +1925,30 @@ namespace AAOH.UI.Editor
             hRt.anchorMin = new Vector2(0f, 1f);
             hRt.anchorMax = new Vector2(1f, 1f);
             hRt.pivot = new Vector2(0.5f, 1f);
-            hRt.anchoredPosition = new Vector2(0f, -6f);
-            hRt.sizeDelta = new Vector2(-20f, 20f);
+            hRt.anchoredPosition = new Vector2(0f, -13f);
+            hRt.sizeDelta = new Vector2(-34f, 22f);
+            headerTxt.enableAutoSizing = true;
+            headerTxt.fontSizeMin = 11f;
+            headerTxt.fontSizeMax = 15f;
+            headerTxt.textWrappingMode = TextWrappingModes.NoWrap;
 
             hpSlider = BuildNamedResourceSlider(
                 "HealthSlider", cardRt, chrome, font,
-                new Vector2(12f, -31f), new Vector2(276f, 21f), HpBarEmeraldColor, out hpTxt);
+                new Vector2(16f, -38f), new Vector2(282f, 21f), HpBarEmeraldColor, out hpTxt);
 
             enSlider = BuildNamedResourceSlider(
                 "EnergySlider", cardRt, chrome, font,
-                new Vector2(12f, -56f), new Vector2(276f, 17f), EnBarCyanColor, out enTxt);
+                new Vector2(16f, -63f), new Vector2(282f, 18f), EnBarCyanColor, out enTxt);
 
             shdTxt = CreateLabel("ShieldText", cardRt, font, string.Empty, 11f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Right, false);
             var sRt = shdTxt.rectTransform;
             sRt.anchorMin = new Vector2(0f, 1f);
             sRt.anchorMax = new Vector2(1f, 1f);
             sRt.pivot = new Vector2(0.5f, 1f);
-            sRt.anchoredPosition = new Vector2(0f, -74f);
-            sRt.sizeDelta = new Vector2(-20f, 16f);
+            sRt.anchoredPosition = new Vector2(0f, -83f);
+            sRt.sizeDelta = new Vector2(-32f, 16f);
 
-            statusBar = BuildStatusBadgeBar("OpponentStatusBadges", cardRt, badgePrefab, new Vector2(10f, -92f), 280f);
+            statusBar = BuildStatusBadgeBar("OpponentStatusBadges", cardRt, badgePrefab, new Vector2(14f, -99f), 286f);
         }
 
         private static TMP_Text BuildTopCenterHexBanner(
@@ -2322,6 +2353,8 @@ namespace AAOH.UI.Editor
             out Button rematchBtn,
             out Button leaveBtn,
             out GameObject leaveConfirmGroup,
+            out RectTransform leaveConfirmModalRt,
+            out Button closeLeaveConfirmBtn,
             out Button confirmLeaveBtn,
             out Button cancelLeaveBtn)
         {
@@ -2332,7 +2365,7 @@ namespace AAOH.UI.Editor
 
             dimmerGo = CreateUiChild("BattleModalBackdrop", overlayRt, typeof(Image), typeof(Button));
             StretchFull(dimmerGo, 0f);
-            dimmerGo.GetComponent<Image>().color = new Color(0.02f, 0.04f, 0.07f, 0.64f);
+            dimmerGo.GetComponent<Image>().color = new Color(0.02f, 0.04f, 0.07f, 0.68f);
             backdropCloseBtn = dimmerGo.GetComponent<Button>();
             backdropCloseBtn.transition = Selectable.Transition.None;
 
@@ -2342,7 +2375,7 @@ namespace AAOH.UI.Editor
             modalRt.anchorMax = new Vector2(0.5f, 0.5f);
             modalRt.pivot = new Vector2(0.5f, 0.5f);
             modalRt.anchoredPosition = Vector2.zero;
-            modalRt.sizeDelta = new Vector2(1080f, 680f);
+            modalRt.sizeDelta = new Vector2(1140f, 580f);
             var bg = modalGo.GetComponent<Image>();
             bg.sprite = chrome.ObsidianPanelFrame;
             bg.type = Image.Type.Sliced;
@@ -2352,58 +2385,90 @@ namespace AAOH.UI.Editor
             cRt.anchorMin = new Vector2(0.5f, 1f);
             cRt.anchorMax = new Vector2(0.5f, 1f);
             cRt.pivot = new Vector2(0.5f, 0.5f);
-            cRt.sizeDelta = new Vector2(100f, 64f);
-            crest.GetComponent<Image>().sprite = chrome.StarCrestMedallion;
+            cRt.anchoredPosition = new Vector2(0f, -2f);
+            cRt.sizeDelta = new Vector2(104f, 66f);
+            var cImg = crest.GetComponent<Image>();
+            cImg.sprite = chrome.StarCrestMedallion;
+            cImg.raycastTarget = false;
 
-            // Header
+            // Header + Gold Icon + Hairline Rule
             var mhGo = CreateUiChild("Header", modalRt);
             var mhRt = mhGo.GetComponent<RectTransform>();
             mhRt.anchorMin = new Vector2(0f, 1f);
             mhRt.anchorMax = new Vector2(1f, 1f);
             mhRt.pivot = new Vector2(0.5f, 1f);
             mhRt.offsetMin = new Vector2(28f, -72f);
-            mhRt.offsetMax = new Vector2(-28f, -18f);
+            mhRt.offsetMax = new Vector2(-28f, -14f);
 
-            headerTxt = CreateLabel("BattleModalHeader", mhRt, font, "BATTLE SETTINGS & NAVIGATION", 25f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var mhIconGo = CreateUiChild("BattleModalHeaderIcon", mhRt, typeof(Image));
+            var mhiRt = mhIconGo.GetComponent<RectTransform>();
+            mhiRt.anchorMin = new Vector2(0f, 0.5f);
+            mhiRt.anchorMax = new Vector2(0f, 0.5f);
+            mhiRt.pivot = new Vector2(0f, 0.5f);
+            mhiRt.sizeDelta = new Vector2(28f, 28f);
+            mhiRt.anchoredPosition = Vector2.zero;
+            var mhiImg = mhIconGo.GetComponent<Image>();
+            mhiImg.sprite = chrome.GearIcon;
+            mhiImg.preserveAspect = true;
+            mhiImg.raycastTarget = false;
+
+            headerTxt = CreateLabel("BattleModalHeader", mhRt, font, "BATTLE SETTINGS  •  DUEL", 25f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
             var hRt = headerTxt.rectTransform;
             hRt.anchorMin = Vector2.zero;
-            hRt.anchorMax = new Vector2(0.84f, 1f);
-            hRt.offsetMin = Vector2.zero;
+            hRt.anchorMax = new Vector2(0.86f, 1f);
+            hRt.offsetMin = new Vector2(38f, 0f);
             hRt.offsetMax = Vector2.zero;
             headerTxt.enableAutoSizing = true;
             headerTxt.fontSizeMin = 17f;
             headerTxt.fontSizeMax = 26f;
 
-            closeBtn = BuildSmallChromeButton("CloseBattleModalBtn", mhRt, chrome.DiamondButtonFrame, font, "X", Color.white, 50f, 50f);
+            closeBtn = BuildSmallChromeButton("CloseBattleModalBtn", mhRt, chrome.DiamondButtonFrame, font, "X", MutedSlateTextColor, 48f, 48f);
             var clRt = closeBtn.GetComponent<RectTransform>();
             clRt.anchorMin = new Vector2(1f, 0.5f);
             clRt.anchorMax = new Vector2(1f, 0.5f);
             clRt.pivot = new Vector2(1f, 0.5f);
             clRt.anchoredPosition = Vector2.zero;
 
-            // Vertical Scrollable Content Body
+            var ruleGo = CreateUiChild("BattleModalHeaderGoldRule", modalRt, typeof(Image));
+            var ruleRt = ruleGo.GetComponent<RectTransform>();
+            ruleRt.anchorMin = new Vector2(0f, 1f);
+            ruleRt.anchorMax = new Vector2(1f, 1f);
+            ruleRt.pivot = new Vector2(0.5f, 1f);
+            ruleRt.offsetMin = new Vector2(28f, -76f);
+            ruleRt.offsetMax = new Vector2(-28f, -74f);
+            var ruleImg = ruleGo.GetComponent<Image>();
+            ruleImg.color = new Color(0.84f, 0.68f, 0.34f, 0.45f);
+            ruleImg.raycastTarget = false;
+
+            // Vertical Scrollable Content Body (zero horizontal overflow!)
             var scrollGo = CreateUiChild("BattleModalScroll", modalRt, typeof(ScrollRect));
             var sRt = scrollGo.GetComponent<RectTransform>();
             sRt.anchorMin = Vector2.zero;
             sRt.anchorMax = Vector2.one;
-            sRt.offsetMin = new Vector2(24f, 102f);
-            sRt.offsetMax = new Vector2(-24f, -78f);
+            sRt.offsetMin = new Vector2(26f, 102f);
+            sRt.offsetMax = new Vector2(-26f, -84f);
 
             var vpGo = CreateUiChild("Viewport", sRt, typeof(Image), typeof(RectMask2D));
             StretchFull(vpGo, 0f);
             vpGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.004f);
+            vpGo.GetComponent<RectMask2D>().padding = new Vector4(0f, 2f, 0f, 2f);
 
             var contentGo = CreateUiChild("Content", vpGo.transform, typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             var ctRt = contentGo.GetComponent<RectTransform>();
             ctRt.anchorMin = new Vector2(0f, 1f);
             ctRt.anchorMax = new Vector2(1f, 1f);
             ctRt.pivot = new Vector2(0.5f, 1f);
+            ctRt.anchoredPosition = Vector2.zero;
+            ctRt.sizeDelta = Vector2.zero;
+
             var ctVlg = contentGo.GetComponent<VerticalLayoutGroup>();
             ctVlg.padding = new RectOffset(6, 6, 4, 8);
             ctVlg.spacing = 12f;
             ctVlg.childControlWidth = true;
             ctVlg.childControlHeight = true;
+            ctVlg.childForceExpandWidth = true;
             ctVlg.childForceExpandHeight = false;
+
             var ctFitter = contentGo.GetComponent<ContentSizeFitter>();
             ctFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
             ctFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
@@ -2411,33 +2476,38 @@ namespace AAOH.UI.Editor
             var scroll = scrollGo.GetComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 42f;
             scroll.viewport = vpGo.GetComponent<RectTransform>();
             scroll.content = ctRt;
 
             // Side-by-Side Duelists Row
             var matchupRow = CreateUiChild("DuelistsMatchupRow", ctRt, typeof(HorizontalLayoutGroup));
-            matchupRow.AddComponent<LayoutElement>().preferredHeight = 122f;
+            matchupRow.AddComponent<LayoutElement>().preferredHeight = 124f;
             var mHlg = matchupRow.GetComponent<HorizontalLayoutGroup>();
             mHlg.spacing = 14f;
             mHlg.childControlWidth = true;
             mHlg.childControlHeight = true;
             mHlg.childForceExpandWidth = true;
+            mHlg.childForceExpandHeight = true;
 
             BuildCombatantSummaryBox("PlayerModalBox", matchupRow.transform, chrome, font, "PLAYER", out playerIcon, out playerDetails);
             BuildCombatantSummaryBox("OpponentModalBox", matchupRow.transform, chrome, font, "OPPONENT", out oppIcon, out oppDetails);
 
-            // Arena & Settings Toggles Card
+            // Arena Showcase Card
             var arenaInfoBox = CreateUiChild("ModalTerrainCard", ctRt, typeof(Image), typeof(HorizontalLayoutGroup));
-            arenaInfoBox.AddComponent<LayoutElement>().preferredHeight = 110f;
-            arenaInfoBox.GetComponent<Image>().sprite = chrome.TopBadgeBacking;
-            arenaInfoBox.GetComponent<Image>().type = Image.Type.Sliced;
+            arenaInfoBox.AddComponent<LayoutElement>().preferredHeight = 116f;
+            var aibImg = arenaInfoBox.GetComponent<Image>();
+            aibImg.sprite = chrome.BtnRoyalSlate;
+            aibImg.type = Image.Type.Sliced;
             var aibHlg = arenaInfoBox.GetComponent<HorizontalLayoutGroup>();
-            aibHlg.padding = new RectOffset(14, 14, 10, 10);
-            aibHlg.spacing = 14f;
+            aibHlg.padding = new RectOffset(16, 16, 12, 12);
+            aibHlg.spacing = 16f;
             aibHlg.childAlignment = TextAnchor.MiddleLeft;
             aibHlg.childControlWidth = true;
-            aibHlg.childControlHeight = false;
+            aibHlg.childControlHeight = true;
             aibHlg.childForceExpandWidth = false;
+            aibHlg.childForceExpandHeight = false;
 
             var terrImgGo = CreateUiChild("TerrainThumb", arenaInfoBox.transform, typeof(Image));
             var tiLe = terrImgGo.AddComponent<LayoutElement>();
@@ -2456,73 +2526,160 @@ namespace AAOH.UI.Editor
             terrainDetails.fontSizeMin = 12f;
             terrainDetails.fontSizeMax = 16f;
 
-            bodyTxt = CreateLabel("BattleInspectorBody", ctRt, font, "Combat Pacing: Turn-Based", 14f, FontStyles.Bold, MutedSlateTextColor, TextAlignmentOptions.Center, false);
-            bodyTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 24f;
+            bodyTxt = CreateLabel("BattleInspectorBody", ctRt, font, "Active Mode: Turn-Based Tactical Duel", 14f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, false);
+            bodyTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
 
-            // Toggles Row (Pacing, Pause state, AR Placement)
+            // Toggles Row (Pacing, AR Placement, Flash FX, Text Speed, Pause state)
             var togglesRow = CreateUiChild("BattleControlsRow", ctRt, typeof(HorizontalLayoutGroup));
-            togglesRow.AddComponent<LayoutElement>().preferredHeight = 56f;
+            togglesRow.AddComponent<LayoutElement>().preferredHeight = 58f;
             var tHlg = togglesRow.GetComponent<HorizontalLayoutGroup>();
-            tHlg.spacing = 6f;
+            tHlg.spacing = 10f;
             tHlg.childControlWidth = true;
             tHlg.childControlHeight = true;
             tHlg.childForceExpandWidth = true;
+            tHlg.childForceExpandHeight = false;
 
-            pacingBtn = BuildFlatChromePill("BattlePacingToggleButton", togglesRow.transform, chrome.TopBadgeBacking, font, "Mode: Turn-Based", 13f, 52f);
+            pacingBtn = BuildFlatChromePill("BattlePacingToggleButton", togglesRow.transform, chrome.BtnRoyalSlate, font, "TB", 14f, 54f);
             pacingTxt = pacingBtn.GetComponentInChildren<TMP_Text>();
             ConfigureCompactModalPill(pacingBtn, pacingTxt);
-            arControlsBtn = BuildFlatChromePill("OpenArControlsBtn", togglesRow.transform, chrome.TopBadgeBacking, font, "AR PLACEMENT", 13f, 52f);
+            arControlsBtn = BuildFlatChromePill("OpenArControlsBtn", togglesRow.transform, chrome.BtnRoyalSlate, font, "AR PLACEMENT", 14f, 54f);
             ConfigureCompactModalPill(arControlsBtn, arControlsBtn.GetComponentInChildren<TMP_Text>());
-            reduceFlashingBtn = BuildFlatChromePill("ReduceFlashingBtn", togglesRow.transform, chrome.TopBadgeBacking, font, "Flash FX: Auto", 13f, 52f);
+            reduceFlashingBtn = BuildFlatChromePill("ReduceFlashingBtn", togglesRow.transform, chrome.BtnRoyalSlate, font, "Flash FX: Auto", 14f, 54f);
             reduceFlashingBtnTxt = reduceFlashingBtn.GetComponentInChildren<TMP_Text>();
             ConfigureCompactModalPill(reduceFlashingBtn, reduceFlashingBtnTxt);
-            textSpeedBtn = BuildFlatChromePill("TextSpeedBtn", togglesRow.transform, chrome.TopBadgeBacking, font, "Text: Med", 13f, 52f);
+            textSpeedBtn = BuildFlatChromePill("TextSpeedBtn", togglesRow.transform, chrome.BtnRoyalSlate, font, "Text: Med", 14f, 54f);
             textSpeedBtnTxt = textSpeedBtn.GetComponentInChildren<TMP_Text>();
             ConfigureCompactModalPill(textSpeedBtn, textSpeedBtnTxt);
-            pauseBtn = BuildFlatChromePill("PauseButton", togglesRow.transform, chrome.TopBadgeBacking, font, "Paused", 13f, 52f);
+            pauseBtn = BuildFlatChromePill("PauseButton", togglesRow.transform, chrome.BtnRoyalSlate, font, "Paused", 14f, 54f);
             pauseTxt = pauseBtn.GetComponentInChildren<TMP_Text>();
             ConfigureCompactModalPill(pauseBtn, pauseTxt);
 
-            // Leave Battle Confirmation Strip (revealed when clicking LEAVE BATTLE!)
-            leaveConfirmGroup = CreateUiChild("LeaveConfirmPanel", ctRt, typeof(Image), typeof(HorizontalLayoutGroup));
-            leaveConfirmGroup.AddComponent<LayoutElement>().preferredHeight = 68f;
-            var lcBg = leaveConfirmGroup.GetComponent<Image>();
-            lcBg.sprite = chrome.TopBadgeBacking;
-            lcBg.type = Image.Type.Sliced;
-            lcBg.color = new Color(0.95f, 0.72f, 0.65f, 1f);
-            var lcHlg = leaveConfirmGroup.GetComponent<HorizontalLayoutGroup>();
-            lcHlg.padding = new RectOffset(14, 14, 8, 8);
-            lcHlg.spacing = 12f;
-            lcHlg.childControlWidth = true;
-            lcHlg.childControlHeight = true;
-            lcHlg.childForceExpandWidth = false;
-
-            TMP_Text confirmPrompt = CreateLabel("ConfirmLeavePrompt", leaveConfirmGroup.transform, font, "Leave active duel and return to Setup?", 16f, FontStyles.Bold, Color.white, TextAlignmentOptions.Left, false);
-            var cpLe = confirmPrompt.gameObject.AddComponent<LayoutElement>();
-            cpLe.minWidth = 180f;
-            cpLe.flexibleWidth = 1f;
-            confirmLeaveBtn = BuildFixedOrangeActionButton("ConfirmLeaveBtn", leaveConfirmGroup.transform, chrome, font, "YES, LEAVE", 156f, 48f);
-            cancelLeaveBtn = BuildFixedChromePill("CancelLeaveBtn", leaveConfirmGroup.transform, chrome.TopBadgeBacking, font, "CANCEL", 14f, 128f, 48f);
-            leaveConfirmGroup.SetActive(false);
-
-            // Sticky Footer Row: RESUME BATTLE | RESTART | LEAVE BATTLE
+            // Sticky Footer Row: LEAVE BATTLE | RESTART DUEL | RESUME BATTLE
             var footerGo = CreateUiChild("BattleModalFooter", modalRt, typeof(HorizontalLayoutGroup));
             var fRt = footerGo.GetComponent<RectTransform>();
             fRt.anchorMin = new Vector2(0f, 0f);
             fRt.anchorMax = new Vector2(1f, 0f);
             fRt.pivot = new Vector2(0.5f, 0f);
-            fRt.offsetMin = new Vector2(24f, 16f);
-            fRt.offsetMax = new Vector2(-24f, 88f);
+            fRt.offsetMin = new Vector2(26f, 18f);
+            fRt.offsetMax = new Vector2(-26f, 88f);
             var fHlg = footerGo.GetComponent<HorizontalLayoutGroup>();
             fHlg.spacing = 12f;
             fHlg.childControlWidth = true;
             fHlg.childControlHeight = true;
             fHlg.childForceExpandWidth = true;
 
-            leaveBtn = BuildFlatChromePill("LeaveBattleButton", footerGo.transform, chrome.TopBadgeBacking, font, "LEAVE BATTLE", 16f, 62f);
-            rematchBtn = BuildOrangeActionButton("RematchQuickButton", footerGo.transform, chrome, font, "RESTART DUEL", 17f);
-            resumeBtn = BuildEmeraldRunicButton("ResumeBattleButton", footerGo.transform, chrome, font, "RESUME BATTLE", 64f);
+            leaveBtn = BuildFlatChromePill("LeaveBattleButton", footerGo.transform, chrome.BtnRoyalSlate, font, "LEAVE BATTLE", 16f, 62f);
+            rematchBtn = BuildOrangeActionButton("RematchQuickButton", footerGo.transform, chrome, font, "RESTART DUEL", 62f);
+            resumeBtn = BuildEmeraldRunicButton("ResumeBattleButton", footerGo.transform, chrome, font, "RESUME BATTLE", 62f);
 
+            // Separate Standalone Leave/Exit Confirmation Pop-up (same dark-fantasy theme; hides BattleSettingsModal!)
+            leaveConfirmGroup = CreateUiChild("LeaveConfirmPanel", overlayRt, typeof(Image));
+            leaveConfirmModalRt = leaveConfirmGroup.GetComponent<RectTransform>();
+            leaveConfirmModalRt.anchorMin = new Vector2(0.5f, 0.5f);
+            leaveConfirmModalRt.anchorMax = new Vector2(0.5f, 0.5f);
+            leaveConfirmModalRt.pivot = new Vector2(0.5f, 0.5f);
+            leaveConfirmModalRt.anchoredPosition = Vector2.zero;
+            leaveConfirmModalRt.sizeDelta = new Vector2(580f, 320f);
+            var lcBg = leaveConfirmGroup.GetComponent<Image>();
+            lcBg.sprite = chrome.ObsidianPanelFrame;
+            lcBg.type = Image.Type.Sliced;
+
+            var lcCrest = CreateUiChild("LeaveCrest", leaveConfirmModalRt, typeof(Image));
+            var lcCrestRt = lcCrest.GetComponent<RectTransform>();
+            lcCrestRt.anchorMin = new Vector2(0.5f, 1f);
+            lcCrestRt.anchorMax = new Vector2(0.5f, 1f);
+            lcCrestRt.pivot = new Vector2(0.5f, 0.5f);
+            lcCrestRt.anchoredPosition = new Vector2(0f, -2f);
+            lcCrestRt.sizeDelta = new Vector2(96f, 60f);
+            var lcCrestImg = lcCrest.GetComponent<Image>();
+            lcCrestImg.sprite = chrome.StarCrestMedallion;
+            lcCrestImg.raycastTarget = false;
+
+            var lcHeader = CreateUiChild("LeaveHeader", leaveConfirmModalRt);
+            var lcHdrRt = lcHeader.GetComponent<RectTransform>();
+            lcHdrRt.anchorMin = new Vector2(0f, 1f);
+            lcHdrRt.anchorMax = new Vector2(1f, 1f);
+            lcHdrRt.pivot = new Vector2(0.5f, 1f);
+            lcHdrRt.offsetMin = new Vector2(26f, -70f);
+            lcHdrRt.offsetMax = new Vector2(-26f, -14f);
+
+            var lcIconGo = CreateUiChild("LeaveHeaderIcon", lcHdrRt, typeof(Image));
+            var lcIconRt = lcIconGo.GetComponent<RectTransform>();
+            lcIconRt.anchorMin = new Vector2(0f, 0.5f);
+            lcIconRt.anchorMax = new Vector2(0f, 0.5f);
+            lcIconRt.pivot = new Vector2(0f, 0.5f);
+            lcIconRt.sizeDelta = new Vector2(26f, 26f);
+            lcIconRt.anchoredPosition = Vector2.zero;
+            var lcIconImg = lcIconGo.GetComponent<Image>();
+            lcIconImg.sprite = chrome.SwordsIcon;
+            lcIconImg.preserveAspect = true;
+            lcIconImg.raycastTarget = false;
+
+            TMP_Text lcTitle = CreateLabel("LeaveModalHeader", lcHdrRt, font, "LEAVE BATTLE?", 24f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var lcTitleRt = lcTitle.rectTransform;
+            lcTitleRt.anchorMin = Vector2.zero;
+            lcTitleRt.anchorMax = new Vector2(0.84f, 1f);
+            lcTitleRt.offsetMin = new Vector2(36f, 0f);
+            lcTitleRt.offsetMax = Vector2.zero;
+
+            closeLeaveConfirmBtn = BuildSmallChromeButton("CloseLeaveConfirmBtn", lcHdrRt, chrome.DiamondButtonFrame, font, "X", MutedSlateTextColor, 44f, 44f);
+            var lcCloseRt = closeLeaveConfirmBtn.GetComponent<RectTransform>();
+            lcCloseRt.anchorMin = new Vector2(1f, 0.5f);
+            lcCloseRt.anchorMax = new Vector2(1f, 0.5f);
+            lcCloseRt.pivot = new Vector2(1f, 0.5f);
+            lcCloseRt.anchoredPosition = Vector2.zero;
+
+            var lcRuleGo = CreateUiChild("LeaveHeaderGoldRule", leaveConfirmModalRt, typeof(Image));
+            var lcRuleRt = lcRuleGo.GetComponent<RectTransform>();
+            lcRuleRt.anchorMin = new Vector2(0f, 1f);
+            lcRuleRt.anchorMax = new Vector2(1f, 1f);
+            lcRuleRt.pivot = new Vector2(0.5f, 1f);
+            lcRuleRt.offsetMin = new Vector2(26f, -74f);
+            lcRuleRt.offsetMax = new Vector2(-26f, -72f);
+            var lcRuleImg = lcRuleGo.GetComponent<Image>();
+            lcRuleImg.color = new Color(0.84f, 0.68f, 0.34f, 0.45f);
+            lcRuleImg.raycastTarget = false;
+
+            var lcBodyGo = CreateUiChild("LeaveModalBody", leaveConfirmModalRt, typeof(VerticalLayoutGroup));
+            var lcBodyRt = lcBodyGo.GetComponent<RectTransform>();
+            lcBodyRt.anchorMin = Vector2.zero;
+            lcBodyRt.anchorMax = Vector2.one;
+            lcBodyRt.offsetMin = new Vector2(28f, 98f);
+            lcBodyRt.offsetMax = new Vector2(-28f, -84f);
+            var lcBodyVlg = lcBodyGo.GetComponent<VerticalLayoutGroup>();
+            lcBodyVlg.spacing = 8f;
+            lcBodyVlg.childAlignment = TextAnchor.MiddleCenter;
+            lcBodyVlg.childControlWidth = true;
+            lcBodyVlg.childControlHeight = true;
+            lcBodyVlg.childForceExpandWidth = true;
+            lcBodyVlg.childForceExpandHeight = false;
+
+            TMP_Text confirmPrompt = CreateLabel("ConfirmLeavePrompt", lcBodyRt, font, "Leave the active duel and return to Setup?", 20f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            confirmPrompt.gameObject.AddComponent<LayoutElement>().preferredHeight = 52f;
+            confirmPrompt.enableAutoSizing = true;
+            confirmPrompt.fontSizeMin = 15f;
+            confirmPrompt.fontSizeMax = 21f;
+
+            TMP_Text confirmSub = CreateLabel("ConfirmLeaveSubtext", lcBodyRt, font, "Current match progress will be forfeited.", 14f, FontStyles.Normal, MutedSlateTextColor, TextAlignmentOptions.Center, false);
+            confirmSub.gameObject.AddComponent<LayoutElement>().preferredHeight = 26f;
+
+            var lcFooterGo = CreateUiChild("LeaveConfirmFooter", leaveConfirmModalRt, typeof(HorizontalLayoutGroup));
+            var lcFooterRt = lcFooterGo.GetComponent<RectTransform>();
+            lcFooterRt.anchorMin = new Vector2(0f, 0f);
+            lcFooterRt.anchorMax = new Vector2(1f, 0f);
+            lcFooterRt.pivot = new Vector2(0.5f, 0f);
+            lcFooterRt.offsetMin = new Vector2(28f, 22f);
+            lcFooterRt.offsetMax = new Vector2(-28f, 84f);
+            var lcFooterHlg = lcFooterGo.GetComponent<HorizontalLayoutGroup>();
+            lcFooterHlg.spacing = 14f;
+            lcFooterHlg.childControlWidth = true;
+            lcFooterHlg.childControlHeight = true;
+            lcFooterHlg.childForceExpandWidth = true;
+
+            cancelLeaveBtn = BuildFlatChromePill("CancelLeaveBtn", lcFooterGo.transform, chrome.BtnRoyalSlate, font, "CANCEL", 16f, 58f);
+            confirmLeaveBtn = BuildOrangeActionButton("ConfirmLeaveBtn", lcFooterGo.transform, chrome, font, "YES, LEAVE", 58f);
+
+            leaveConfirmGroup.SetActive(false);
             modalGo.SetActive(false);
             dimmerGo.SetActive(false);
         }
@@ -2537,17 +2694,19 @@ namespace AAOH.UI.Editor
             out TMP_Text detailsOut)
         {
             var box = CreateUiChild(name, parent, typeof(Image), typeof(HorizontalLayoutGroup));
-            box.GetComponent<Image>().sprite = chrome.TopBadgeBacking;
-            box.GetComponent<Image>().type = Image.Type.Sliced;
+            var boxImg = box.GetComponent<Image>();
+            boxImg.sprite = chrome.BtnRoyalSlate;
+            boxImg.type = Image.Type.Sliced;
             var hlg = box.GetComponent<HorizontalLayoutGroup>();
-            hlg.padding = new RectOffset(12, 12, 10, 10);
-            hlg.spacing = 12f;
+            hlg.padding = new RectOffset(14, 14, 12, 12);
+            hlg.spacing = 14f;
             hlg.childAlignment = TextAnchor.MiddleLeft;
             hlg.childControlWidth = true;
-            hlg.childControlHeight = false;
+            hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = false;
 
-            BuildFixedSquareEmblemSlot("Emblem", box.transform, chrome, 84f, out iconOut, out _);
+            BuildFixedSquareEmblemSlot("Emblem", box.transform, chrome, 82f, out iconOut, out _);
 
             detailsOut = CreateLabel("Details", box.transform, font, fallbackLabel, 15f, FontStyles.Normal, Color.white, TextAlignmentOptions.Left, false);
             var dLe = detailsOut.gameObject.AddComponent<LayoutElement>();
@@ -2585,7 +2744,7 @@ namespace AAOH.UI.Editor
             popRt.anchorMax = new Vector2(1f, 1f);
             popRt.pivot = new Vector2(1f, 1f);
             popRt.anchoredPosition = Vector2.zero;
-            popRt.sizeDelta = new Vector2(320f, 300f);
+            popRt.sizeDelta = new Vector2(328f, 308f);
             var popBg = arPopoverRoot.GetComponent<Image>();
             popBg.sprite = chrome.ObsidianPanelFrame;
             popBg.type = Image.Type.Sliced;
@@ -2598,9 +2757,15 @@ namespace AAOH.UI.Editor
             popVlg.childForceExpandHeight = false;
 
             TMP_Text hintTxt = CreateLabel("PlacementHintText", popRt, font, "Normal Mode (No Camera)", 14f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Center, false);
-            hintTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 30f;
+            hintTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 28f;
 
-            Button modeBtn = BuildFlatChromePill("ToggleModeButton", popRt, chrome.TopBadgeBacking, font, "Switch to AR Camera", 14f, 44f);
+            var popRule = CreateUiChild("PopoverGoldRule", popRt, typeof(Image));
+            popRule.AddComponent<LayoutElement>().preferredHeight = 2f;
+            var popRuleImg = popRule.GetComponent<Image>();
+            popRuleImg.color = new Color(0.84f, 0.68f, 0.34f, 0.45f);
+            popRuleImg.raycastTarget = false;
+
+            Button modeBtn = BuildFlatChromePill("ToggleModeButton", popRt, chrome.BtnRoyalSlate, font, "Switch to AR Camera", 14f, 44f);
 
             var expandedGroup = CreateUiChild("ExpandedControlsGroup", popRt, typeof(VerticalLayoutGroup));
             expandedGroup.AddComponent<LayoutElement>().preferredHeight = 100f;
@@ -2610,8 +2775,8 @@ namespace AAOH.UI.Editor
             expVlg.childControlHeight = true;
             expVlg.childForceExpandHeight = false;
 
-            Button resetBtn = BuildFlatChromePill("ResetArenaButton", expandedGroup.transform, chrome.TopBadgeBacking, font, "Reset Arena", 14f, 44f);
-            Button trackingBtn = BuildFlatChromePill("ToggleTrackingButton", expandedGroup.transform, chrome.TopBadgeBacking, font, "Track: Stand-In", 14f, 44f);
+            Button resetBtn = BuildFlatChromePill("ResetArenaButton", expandedGroup.transform, chrome.BtnRoyalSlate, font, "Reset Arena", 14f, 44f);
+            Button trackingBtn = BuildFlatChromePill("ToggleTrackingButton", expandedGroup.transform, chrome.BtnRoyalSlate, font, "Track: Stand-In", 14f, 44f);
 
             Button lockBtn = BuildOrangeActionButton("LockArenaButton", popRt, chrome, font, "Lock Arena", 48f);
             TMP_Text lockBtnTxt = lockBtn.GetComponentInChildren<TMP_Text>();
@@ -2847,6 +3012,7 @@ namespace AAOH.UI.Editor
 
             valueText = CreateLabel("ValueText", trackGo.transform, font, "1000/1000", 14f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
             StretchFull(valueText.gameObject, 0f);
+            ApplyHudBarTextOutline(valueText, font);
         }
 
         private static void BuildSlimFilledBar(
@@ -2891,8 +3057,9 @@ namespace AAOH.UI.Editor
             fillImage.color = fillColor;
             fillImage.raycastTarget = false;
 
-            valueText = CreateLabel("ValueText", tRt, font, "1000/1000", 11f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            valueText = CreateLabel("ValueText", tRt, font, "1000/1000", 12.5f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
             StretchFull(valueText.gameObject, 0f);
+            ApplyHudBarTextOutline(valueText, font);
         }
 
         private static Slider BuildNamedResourceSlider(
@@ -2939,10 +3106,58 @@ namespace AAOH.UI.Editor
             slider.maxValue = 1000f;
             slider.value = 1000f;
 
-            valueText = CreateLabel("ValueText", rt, font, "1000/1000", 13f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
+            valueText = CreateLabel("ValueText", rt, font, "1000/1000", 13.5f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center, false);
             StretchFull(valueText.gameObject, 0f);
+            ApplyHudBarTextOutline(valueText, font);
 
             return slider;
+        }
+
+        private static Material ResolveHudBarOutlineMaterial(TMP_FontAsset font)
+        {
+            if (font == null || font.material == null)
+            {
+                return null;
+            }
+
+            const string matPath = "Assets/_AAOH/UI/AAOH_TMP_HudOutline.mat";
+            Material mat = AssetDatabase.LoadAssetAtPath<Material>(matPath);
+            if (mat == null)
+            {
+                mat = new Material(font.material);
+                AssetDatabase.CreateAsset(mat, matPath);
+            }
+            else if (mat.shader != font.material.shader)
+            {
+                mat.shader = font.material.shader;
+            }
+
+            mat.SetTexture(ShaderUtilities.ID_MainTex, font.atlasTexture);
+            mat.EnableKeyword(ShaderUtilities.Keyword_Outline);
+            mat.EnableKeyword(ShaderUtilities.Keyword_Underlay);
+            mat.SetFloat(ShaderUtilities.ID_OutlineWidth, 0.24f);
+            mat.SetColor(ShaderUtilities.ID_OutlineColor, new Color32(6, 10, 16, 250));
+            mat.SetColor(ShaderUtilities.ID_UnderlayColor, new Color32(0, 0, 0, 235));
+            mat.SetFloat(ShaderUtilities.ID_UnderlayOffsetX, 0.4f);
+            mat.SetFloat(ShaderUtilities.ID_UnderlayOffsetY, -0.6f);
+            mat.SetFloat(ShaderUtilities.ID_UnderlayDilate, 0.25f);
+            mat.SetFloat(ShaderUtilities.ID_UnderlaySoftness, 0.25f);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static void ApplyHudBarTextOutline(TMP_Text label, TMP_FontAsset font)
+        {
+            if (label == null)
+            {
+                return;
+            }
+
+            Material outlineMat = ResolveHudBarOutlineMaterial(font);
+            if (outlineMat != null)
+            {
+                label.fontSharedMaterial = outlineMat;
+            }
         }
 
         private static StatusBadgeBarUI BuildStatusBadgeBar(
@@ -3091,9 +3306,10 @@ namespace AAOH.UI.Editor
             if (label != null)
             {
                 label.enableAutoSizing = true;
-                label.fontSizeMin = 9f;
-                label.fontSizeMax = 13f;
-                label.margin = new Vector4(4f, 2f, 4f, 2f);
+                label.fontSizeMin = 10f;
+                label.fontSizeMax = 14f;
+                label.margin = new Vector4(8f, 4f, 8f, 4f);
+                label.textWrappingMode = TextWrappingModes.NoWrap;
             }
         }
 
