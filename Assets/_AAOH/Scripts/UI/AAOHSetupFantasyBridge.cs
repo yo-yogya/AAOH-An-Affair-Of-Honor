@@ -21,6 +21,7 @@ namespace AAOH.UI
         [SerializeField] private PreBattleSetupUI setupUI = null;
         [SerializeField] private SpellBarController previewSpellBar = null;
         [SerializeField] private ArenaModeController arenaModeController = null;
+        [SerializeField] private AAOHBattleHudFantasyBridge battleHudBridge = null;
 
         [Header("Centered Settings Modal & Triggers")]
         [SerializeField] private GameObject modalBackdropDimmer = null;
@@ -87,31 +88,19 @@ namespace AAOH.UI
         private SpellSO _selectedPreviewSpell;
         private bool _listenersBound;
         private readonly List<SpellButtonUI> _subscribedSlots = new List<SpellButtonUI>(12);
-        private static Sprite _cachedAquaCrestSprite;
-        private static bool _searchedAquaCrest;
 
         internal static Sprite ResolveHudGuildCrest(GuildSO guild)
         {
-            if (guild == null)
+            return guild != null ? guild.Icon : null;
+        }
+
+        private AAOHBattleHudFantasyBridge ResolveBattleHudBridge()
+        {
+            if (battleHudBridge == null)
             {
-                return null;
+                battleHudBridge = FindAnyObjectByType<AAOHBattleHudFantasyBridge>(FindObjectsInactive.Include);
             }
-
-            if (guild.GuildType == GuildType.Aqua)
-            {
-                if (!_searchedAquaCrest)
-                {
-                    _searchedAquaCrest = true;
-                    _cachedAquaCrestSprite = Resources.Load<Sprite>("AAOH/UI/aqua-crest");
-                }
-
-                if (_cachedAquaCrestSprite != null)
-                {
-                    return _cachedAquaCrestSprite;
-                }
-            }
-
-            return guild.Icon;
+            return battleHudBridge;
         }
 
         public bool IsInspectorExpanded => inspectorCardRoot != null ? inspectorCardRoot.activeSelf : _isInspectorExpanded;
@@ -151,7 +140,11 @@ namespace AAOH.UI
 
         public void SetInspectorExpanded(bool expanded)
         {
-            if (expanded) CommitArena();
+            if (expanded)
+            {
+                CommitArena();
+                ResolveBattleHudBridge()?.CloseArPopover();
+            }
             _isInspectorExpanded = expanded;
             if (inspectorCardRoot != null && inspectorCardRoot.activeSelf != expanded)
             {
@@ -334,14 +327,16 @@ namespace AAOH.UI
                 if (i < elemCount)
                 {
                     CombatElement el = elems[i];
+                    Color elColor = AAOHCombatantStatPreview.GetElementColor(el);
                     if (ring != null)
                     {
                         ring.gameObject.SetActive(true);
-                        ring.color = AAOHCombatantStatPreview.GetElementColor(el);
+                        ring.color = elColor;
                     }
                     if (label != null)
                     {
                         label.text = AAOHCombatantStatPreview.GetElementShortCode(el);
+                        label.color = Color.Lerp(Color.white, elColor, 0.28f);
                     }
                 }
                 else if (i == elemCount && terrain != null && guild != null && PreBattleSetupUI.EvaluateGuildTerrainSynergyPercent(guild, terrain) != 0)
@@ -352,12 +347,15 @@ namespace AAOH.UI
                     {
                         ring.gameObject.SetActive(true);
                         ring.color = boosted
-                            ? new Color(0.22f, 0.92f, 0.56f, 1f)
-                            : new Color(0.95f, 0.34f, 0.30f, 1f);
+                            ? new Color(0.24f, 0.88f, 0.56f, 1f)
+                            : new Color(0.95f, 0.36f, 0.32f, 1f);
                     }
                     if (label != null)
                     {
-                        label.text = boosted ? $"+{pct}" : pct.ToString();
+                        label.text = boosted ? $"+{pct}%" : $"{pct}%";
+                        label.color = boosted
+                            ? new Color(0.55f, 0.98f, 0.74f, 1f)
+                            : new Color(1.0f, 0.62f, 0.58f, 1f);
                     }
                 }
                 else if (ring != null)
