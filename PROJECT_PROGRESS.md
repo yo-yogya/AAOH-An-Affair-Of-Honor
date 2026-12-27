@@ -22,14 +22,14 @@ Every editing agent working in this repository **must**:
 
 | Field | Current State (Reviewed `2026-12-27`) |
 | :--- | :--- |
-| **Branch & Remote** | `main` at arena revision `5666850` (`origin`: `https://github.com/yo-yogya/AAOH-An-Affair-Of-Honor.git`) |
-| **Other branches** | Only `main` local. Remote refs include `origin/2d-to-3d-enemy-models` at `63403b2` (3 unique commits vs 1 on main), `origin/feature/multiplayer` and two dated branches. |
+| **Branch & Remote** | `main` at `74ceb1c` (`5666850` arena glitch + `74ceb1c` ledger) (`origin`: `https://github.com/yo-yogya/AAOH-An-Affair-Of-Honor.git`) |
+| **Other branches** | Local `2d-to-3d-enemy-models` tracking `origin/2d-to-3d-enemy-models` at `63403b2`. Remote refs include `origin/feature/multiplayer` and two dated branches. |
 | **Unity Engine & Pipeline** | Unity `6000.6.0f1` (`ProjectSettings/ProjectVersion.txt`), URP `17.6.0`, ARFoundation `6.6.2` (ARCore `6.6.2`, ARKit `6.6.2`, XR Management `4.7.0`) |
 | **Networking Stack** | `com.unity.netcode.gameobjects` `2.14.0`, `com.unity.services.multiplayer` `2.5.1`, `com.unity.multiplayer.playmode` `3.0.0` (Cloud project linked: `aaoh`, `19ac1cde-9570-4886-b67b-fa210c1573f3`) |
 | **Primary Scenes** | `Assets/_AAOH/Scenes/AAOH_MainMenu.unity` & `Assets/_AAOH/Scenes/AAOH_Battle.unity` (`d6f89d9` added main menu; `f6ddeb1` upgraded menu/terrain assets; UI redesign committed at b62c2e7) |
-| **Uncommitted changes** | None after the arena effect and ledger commits. |
-| **Android APK** | `Builds/Android/AAOH.apk` (165,191,223 bytes, Dec 25), installed on Pixel 9a. Predates the Dec 27 preview selectors. Previous APK retained as `AAOH-20261214.apk`. |
-| **Verification** | Dec 27 arena pass and selector changes tested in PlayMode. See section 3 for capture caveats. Dec 25 isolated Unity D3D11, Solstice menu PlayMode 3/3 (including a temporary render test), EditMode 2/2. Prior battle mix PlayMode 12/12, EditMode 31/32 (unrelated wizard placeholder mismatch). Full suites and hardware checks outstanding. No new APK. |
+| **Uncommitted changes** | None after the 17-commit chronological UI, Multiplayer Lobby, HUD readability, `.gitignore`, and ledger push on top of `74ceb1c`. APKs remain ignored. |
+| **Android APK** | `Builds/Android/AAOH.apk` (165,191,223 bytes, Dec 25), installed on Pixel 9a. Predates the Dec 27 preview selectors, arena glitch transition, and Battle/Lobby UI polish. Previous APK retained as `AAOH-20261214.apk`. |
+| **Verification** | Dec 27 (post-pull on `74ceb1c` + final UI/Lobby/HUD polish): warm EditMode `AAOHFantasyUITests;AAOHPhase3UITests;AAOHPhase5CanonicalAndPresentationTests` **18 / 18 Passed** (cold first pass hit known §5.4 `VFX_Element_Fire` cache-identity check `17/18`), PlayMode `AAOH.Tests.Net.PlayMode;AAOHPlayModePlayabilityTests;PreviewSelectorTests` **25 / 25 Passed** (`0` failed, `0` skipped: `NetLanLoopbackTests` 9/9, `NetOnlineTests` 7/7, `AAOHPlayModePlayabilityTests` 8/8, `PreviewSelectorTests` 1/1) + visual UI captures verified (`Temp/UIReview/`). Prior Dec 27 pre-pull full EditMode run hit 73/75 (same 2 pre-existing unrelated audio/wizard asset checks). No new APK. |
 
 ### Current asset bindings
 All ten TerrainSO arenaVisualPrefab GUIDs resolve to matching prefabs under `Assets/_AAOH/Art/Terrains`. The same names under `Prefabs/Terrains` have separate GUIDs. Editable Solstice Court is in `ArtSource/Solstice/HighCourt.blend`. Its camera faces the terrace. The game uses `Assets/_AAOH/Art/Solstice/SolsticeCourt.prefab` and the matching FBX, shader, 21 materials and four 4K relief/color maps. See `ArtSource/Solstice/README.md` for provenance and re-export instructions. The previous courtyard prefab remains available and is no longer loaded by the launch scene.
@@ -132,7 +132,12 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 
 **2026-12-27** — Committed selectors in `8c02c0e` on top of `38d899b`. AAOHSetupFantasyBridge and PreBattleSetupUI now separate opponent choice from arena selection. PreviewDialGraphic draws the keys and shutter, DuelistShift handles the scanline effect. Targeted PlayMode 4/4. No new APK.
 
-**2026-12-27** - Committed `5666850` on `ae5b76d`. ArenaShiftEffect adds a temporary URP pass for scene distortion with the existing arena cue. Removed the shutter and thumbnail animation. Two gameplay PlayMode tests passed. Opponent shader and audio files unchanged.
+**2026-12-27** - Committed `5666850` on `ae5b76d`. ArenaShiftEffect adds a temporary URP pass for scene distortion with the existing arena cue. Removed the shutter and thumbnail animation. Two gameplay PlayMode tests passed. Opponent shader and audio files unchanged. (Followed by `74ceb1c` ledger update.)
+
+**2026-12-27, Local UI / Lobby / HUD Readability & Framing Polish (Committed in 17 chronological commits over `74ceb1c`)** — Merged cleanly over `5666850`..`74ceb1c`, excluded generated `.vsconfig` in `.gitignore`, and pushed in 17 chronological commits:
+- **Setup Crest, Affinities & AR Popover:** Switched `ResolveHudGuildCrest` to `guild.Icon`, upgraded top HUD plaques and `ArControlsPopover` to `BtnRoyalSlate` + gold headers, rebuilt `AffinityRow` into dark-obsidian high-contrast pills (`WTR`, `ICE`, `+20%`/`-15%`), and made `SetupSettingsModal` and `ArControlsPopover` mutually exclusive (`AAOHSetupFantasyBridge.cs`).
+- **Multiplayer Theme & Mobile Alignment:** Added `AAOHThemeChromeSO` (`Resources/AAOH/UI/AAOHThemeChrome.asset`) and re-themed `NetLobbyOverlay.cs` (`NetLobbyCard`, `NetRematchCard`, `NetNoticePanel`), expanded `PicksSummaryCard` (`preferredHeight = 64`), and adjusted landscape `LobbyCrest` top clearance (`safeH - 60`) alongside mobile safe-area/portrait scroll support.
+- **Battle Settings, Leave Modal & Vitals Framing:** Fixed `BattleModalScroll` overflow, dark `TB` tint (`BattleHUDController.cs`), and `RematchQuickButton` height; separated `LeaveConfirmPanel` into its own themed modal (`AAOHBattleHudFantasyBridge.cs`, `AAOHFantasyResponsiveLayout.cs`); deepened HP/EN bar fills, added `Assets/_AAOH/UI/AAOH_TMP_HudOutline.mat` for dark-outlined bar figures, and inset `OpponentVitalsCard` (`314x128`) and `PlayerVitalsCard` headers/sliders inside their gold frames (`AAOHFantasyUILayoutBuilder.cs`); rebuilt `AAOH_Battle.unity` and added modal/scroll assertions in `AAOHFantasyUITests.cs`. Verified post-pull over `74ceb1c`: warm EditMode 18/18 (`AAOHFantasyUITests`, `AAOHPhase3UITests`, `AAOHPhase5CanonicalAndPresentationTests`) and PlayMode 25/25 (`AAOH.Tests.Net.PlayMode`, `AAOHPlayModePlayabilityTests`, `PreviewSelectorTests`).
 
 ## 5. Agent Caveats & Environment Gotchas
 
