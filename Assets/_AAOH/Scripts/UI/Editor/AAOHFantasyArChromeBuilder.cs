@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using AAOH.Data;
 using UnityEditor;
 using UnityEngine;
 
@@ -150,9 +151,42 @@ namespace AAOH.UI.Editor
 
             EnsureResourceSpriteImported("Assets/_AAOH/Resources/AAOH/UI/aqua-crest.png");
             EnsureResourceSpriteImported("Assets/_AAOH/Resources/AAOH/UI/icon-signal.png");
+            Sprite signalSprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/_AAOH/Resources/AAOH/UI/icon-signal.png");
+
+            PublishRuntimeThemeChromeAsset(set, signalSprite);
 
             AssetDatabase.SaveAssets();
             return set;
+        }
+
+        private static void PublishRuntimeThemeChromeAsset(ChromeSprites set, Sprite signalSprite)
+        {
+            const string assetFolder = "Assets/_AAOH/Resources/AAOH/UI";
+            const string assetPath = assetFolder + "/AAOHThemeChrome.asset";
+            Directory.CreateDirectory(assetFolder);
+
+            AAOHThemeChromeSO chromeAsset = AssetDatabase.LoadAssetAtPath<AAOHThemeChromeSO>(assetPath);
+            if (chromeAsset == null)
+            {
+                chromeAsset = ScriptableObject.CreateInstance<AAOHThemeChromeSO>();
+                AssetDatabase.CreateAsset(chromeAsset, assetPath);
+            }
+
+            chromeAsset.obsidianPanelFrame = set.ObsidianPanelFrame;
+            chromeAsset.detailCardFrame = set.DetailCardFrame;
+            chromeAsset.topBadgeBacking = set.TopBadgeBacking;
+            chromeAsset.diamondButtonFrame = set.DiamondButtonFrame;
+            chromeAsset.starCrestMedallion = set.StarCrestMedallion;
+            chromeAsset.btnRoyalPrimary = set.BtnRoyalPrimary;
+            chromeAsset.btnRoyalSecondary = set.BtnRoyalSecondary;
+            chromeAsset.btnRoyalSlate = set.BtnRoyalSlate;
+            chromeAsset.btnEmeraldRunic = set.BtnEmeraldRunic;
+            chromeAsset.btnOrangeChamfer = set.BtnOrangeChamfer;
+            chromeAsset.crownDualIcon = set.CrownDualIcon;
+            chromeAsset.swordsIcon = set.SwordsIcon;
+            chromeAsset.gearIcon = set.GearIcon;
+            chromeAsset.signalIcon = signalSprite;
+            EditorUtility.SetDirty(chromeAsset);
         }
 
         private static Sprite BuildAndLoadChamferPanel(
