@@ -18,6 +18,7 @@ namespace AAOH.UI
     {
         [Header("Scene Dependencies")]
         [SerializeField] private BattleSessionController battleSession = null;
+        [SerializeField] private AAOHSetupFantasyBridge setupFantasyBridge = null;
         [SerializeField] private BattleHitFxCoordinator hitFxCoordinator = null;
         [SerializeField] private BattleLogPanelUI battleLogPanel = null;
         [SerializeField] private ArenaVisualController arenaVisuals = null;
@@ -65,14 +66,17 @@ namespace AAOH.UI
         [SerializeField] private GameObject leaveConfirmGroup = null;
         [SerializeField] private Button confirmLeaveButton = null;
         [SerializeField] private Button cancelLeaveButton = null;
+        [SerializeField] private Button closeLeaveConfirmButton = null;
 
         private CombatManager _boundManager;
         private bool _uiBound;
         private bool _isPaused;
+        private bool _returnToSettingsOnCancel;
         private float _savedTimeScale = 1f;
 
         public bool DeferHpDisplayToDirector { get; set; }
-        public bool IsBattleSettingsOpen => battleInspectorDrawer != null && battleInspectorDrawer.activeSelf;
+        public bool IsBattleSettingsOpen =>
+            (battleInspectorDrawer != null && battleInspectorDrawer.activeSelf) || IsLeaveConfirmVisible;
         public bool IsLeaveConfirmVisible => leaveConfirmGroup != null && leaveConfirmGroup.activeSelf;
 
         private void Awake()
@@ -106,6 +110,14 @@ namespace AAOH.UI
             }
         }
 
+        public void CloseArPopover()
+        {
+            if (arPopoverRoot != null && arPopoverRoot.activeSelf)
+            {
+                arPopoverRoot.SetActive(false);
+            }
+        }
+
         public void ToggleArPopover()
         {
             if (arPopoverRoot == null)
@@ -118,11 +130,25 @@ namespace AAOH.UI
             if (next)
             {
                 SetBattleSettingsOpen(false);
+                if (setupFantasyBridge == null)
+                {
+                    setupFantasyBridge = FindAnyObjectByType<AAOHSetupFantasyBridge>(FindObjectsInactive.Include);
+                }
+                if (setupFantasyBridge != null && setupFantasyBridge.IsInspectorExpanded)
+                {
+                    setupFantasyBridge.SetInspectorExpanded(false);
+                }
             }
         }
 
         public void ToggleBattleInspector()
         {
+            if (IsLeaveConfirmVisible)
+            {
+                SetBattleSettingsOpen(true);
+                return;
+            }
+
             SetBattleSettingsOpen(!IsBattleSettingsOpen);
         }
 
@@ -140,6 +166,7 @@ namespace AAOH.UI
             {
                 leaveConfirmGroup.SetActive(false);
             }
+            _returnToSettingsOnCancel = false;
 
             if (open)
             {
@@ -148,12 +175,7 @@ namespace AAOH.UI
                     arPopoverRoot.SetActive(false);
                 }
 
-                if (!_isPaused)
-                {
-                    _savedTimeScale = Time.timeScale > 0.01f ? Time.timeScale : 1f;
-                    _isPaused = true;
-                    Time.timeScale = 0f;
-                }
+                PauseGameIfNeeded();
 
                 if (pauseButtonText != null)
                 {
@@ -171,8 +193,46 @@ namespace AAOH.UI
 
         public void PromptLeaveBattleFromTopBar()
         {
-            SetBattleSettingsOpen(true);
-            HandleLeaveBattleRequested();
+            OpenLeaveConfirmPopup(returnToSettingsOnCancel: false);
+        }
+
+        private void OpenLeaveConfirmPopup(bool returnToSettingsOnCancel)
+        {
+            _returnToSettingsOnCancel = returnToSettingsOnCancel;
+            if (arPopoverRoot != null)
+            {
+                arPopoverRoot.SetActive(false);
+            }
+
+            PauseGameIfNeeded();
+
+            if (battleModalBackdropDimmer != null && !battleModalBackdropDimmer.activeSelf)
+            {
+                battleModalBackdropDimmer.SetActive(true);
+            }
+            if (battleInspectorDrawer != null && battleInspectorDrawer.activeSelf)
+            {
+                battleInspectorDrawer.SetActive(false);
+            }
+
+            if (leaveConfirmGroup != null)
+            {
+                leaveConfirmGroup.SetActive(true);
+            }
+            else
+            {
+                HandleConfirmLeaveClicked();
+            }
+        }
+
+        private void PauseGameIfNeeded()
+        {
+            if (!_isPaused)
+            {
+                _savedTimeScale = Time.timeScale > 0.01f ? Time.timeScale : 1f;
+                _isPaused = true;
+                Time.timeScale = 0f;
+            }
         }
 
         public void BindCombatManager(CombatManager manager)
@@ -501,6 +561,7 @@ namespace AAOH.UI
             if (leaveBattleButton != null) leaveBattleButton.onClick.AddListener(HandleLeaveBattleRequested);
             if (confirmLeaveButton != null) confirmLeaveButton.onClick.AddListener(HandleConfirmLeaveClicked);
             if (cancelLeaveButton != null) cancelLeaveButton.onClick.AddListener(HandleCancelLeaveClicked);
+            if (closeLeaveConfirmButton != null) closeLeaveConfirmButton.onClick.AddListener(HandleCancelLeaveClicked);
             if (arenaManager != null) arenaManager.OnArenaLockChanged += HandleArenaLockChanged;
         }
 
@@ -526,6 +587,7 @@ namespace AAOH.UI
             if (leaveBattleButton != null) leaveBattleButton.onClick.RemoveListener(HandleLeaveBattleRequested);
             if (confirmLeaveButton != null) confirmLeaveButton.onClick.RemoveListener(HandleConfirmLeaveClicked);
             if (cancelLeaveButton != null) cancelLeaveButton.onClick.RemoveListener(HandleCancelLeaveClicked);
+            if (closeLeaveConfirmButton != null) closeLeaveConfirmButton.onClick.RemoveListener(HandleCancelLeaveClicked);
             if (arenaManager != null) arenaManager.OnArenaLockChanged -= HandleArenaLockChanged;
         }
 
@@ -645,22 +707,18 @@ namespace AAOH.UI
 
         private void HandleLeaveBattleRequested()
         {
-            if (leaveConfirmGroup != null)
-            {
-                leaveConfirmGroup.SetActive(true);
-            }
-            else
-            {
-                HandleConfirmLeaveClicked();
-            }
+            OpenLeaveConfirmPopup(returnToSettingsOnCancel: true);
         }
 
         private void HandleCancelLeaveClicked()
         {
-            if (leaveConfirmGroup != null)
+            if (_returnToSettingsOnCancel)
             {
-                leaveConfirmGroup.SetActive(false);
+                SetBattleSettingsOpen(true);
+                return;
             }
+
+            SetBattleSettingsOpen(false);
         }
 
         private void HandleConfirmLeaveClicked()
