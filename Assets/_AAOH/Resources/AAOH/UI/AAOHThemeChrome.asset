@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 65638628a437e5544a75f4273e483bc5, type: 3}
+  m_Name: AAOHThemeChrome
+  m_EditorClassIdentifier: AAOH.Data::AAOH.Data.AAOHThemeChromeSO
+  obsidianPanelFrame: {fileID: 21300000, guid: 074e9030e8021c74698b6051a079cc95, type: 3}
+  detailCardFrame: {fileID: 21300000, guid: 7c925067bdec5e1439426575ed3213a8, type: 3}
+  topBadgeBacking: {fileID: 21300000, guid: e02ca01c53686474580f7bec8499e102, type: 3}
+  diamondButtonFrame: {fileID: 21300000, guid: e955dfce75e344642b6801912e54dc1e, type: 3}
+  starCrestMedallion: {fileID: 21300000, guid: f7d0df3ffdc3b43408ef6c1909367b72, type: 3}
+  btnRoyalPrimary: {fileID: 21300000, guid: 81f39c922eaae8441aff00a6184e8d8c, type: 3}
+  btnRoyalSecondary: {fileID: 21300000, guid: dae291c068c9eb74f8ca8d8113bfabe7, type: 3}
+  btnRoyalSlate: {fileID: 21300000, guid: 3523b234e506d0a408a425ab054f94d1, type: 3}
+  btnEmeraldRunic: {fileID: 21300000, guid: 4bb5fc463a32d5445b66c8b2f14d5b17, type: 3}
+  btnOrangeChamfer: {fileID: 21300000, guid: c235b40bd7e4cc44f9d6e48fc8845d47, type: 3}
+  crownDualIcon: {fileID: 21300000, guid: b1629a7b6b599d3488432f6d155a337b, type: 3}
+  swordsIcon: {fileID: 21300000, guid: 2767a7f3d136a844cbc4013526e48c61, type: 3}
+  gearIcon: {fileID: 21300000, guid: c2484651d6de9364e8714ef7b86818fd, type: 3}
+  signalIcon: {fileID: 21300000, guid: 62088a1b5c87bd54991787eb91f41d47, type: 3}
