@@ -19,6 +19,7 @@
 # Visual Studio / VS Code cache & build outputs
 .vs/
 .vscode/
+.vsconfig
 .gradle/
 ExportedObj/
 .consulo/
