@@ -193,6 +193,16 @@ namespace AAOH.Tests.Editor
                 // Toggle settings open/closed
                 setupBridge.SetInspectorExpanded(true);
                 Assert.IsTrue(setupBridge.IsSettingsMenuOpen);
+                var battleHudBridgeForPopover = FindInScene<AAOHBattleHudFantasyBridge>();
+                if (battleHudBridgeForPopover != null)
+                {
+                    battleHudBridgeForPopover.ToggleArPopover();
+                    Assert.IsFalse(setupBridge.IsSettingsMenuOpen, "Opening AR popover must close SetupSettingsModal so they never overlap.");
+                    setupBridge.SetInspectorExpanded(true);
+                    Assert.IsTrue(setupBridge.IsSettingsMenuOpen);
+                    Transform arPopover = FindTransformInScene("ArControlsPopover");
+                    Assert.IsTrue(arPopover == null || !arPopover.gameObject.activeSelf, "Opening SetupSettingsModal must close ArControlsPopover.");
+                }
                 setupBridge.ToggleInspectorExpanded();
                 Assert.IsFalse(setupBridge.IsSettingsMenuOpen);
 
@@ -234,8 +244,23 @@ namespace AAOH.Tests.Editor
                 battleBridge.PromptLeaveBattleFromTopBar();
                 Assert.IsTrue(battleBridge.IsBattleSettingsOpen);
                 Assert.IsTrue(battleBridge.IsLeaveConfirmVisible);
+                Assert.IsFalse(battleModalRt.gameObject.activeSelf, "Clicking LEAVE must hide BattleSettingsModal and show only the standalone leave popup.");
                 battleBridge.SetBattleSettingsOpen(false, restoreTimeScale: true);
                 Assert.IsFalse(battleBridge.IsBattleSettingsOpen);
+
+                // Verify BattleModalScroll Content fits inside Viewport with zero horizontal overflow
+                Transform viewportTf = FindTransformInScene("BattleModalScroll")?.Find("Viewport");
+                Transform contentTf = viewportTf != null ? viewportTf.Find("Content") : null;
+                Assert.IsNotNull(viewportTf);
+                Assert.IsNotNull(contentTf);
+                battleBridge.SetBattleSettingsOpen(true, restoreTimeScale: false);
+                Canvas.ForceUpdateCanvases();
+                LayoutRebuilder.ForceRebuildLayoutImmediate(battleModalRt);
+                Assert.LessOrEqual(
+                    contentTf.GetComponent<RectTransform>().rect.width,
+                    viewportTf.GetComponent<RectTransform>().rect.width + 0.5f,
+                    "BattleModalScroll Content must not overflow Viewport horizontally.");
+                battleBridge.SetBattleSettingsOpen(false, restoreTimeScale: true);
 
                 Assert.IsNotNull(FindTransformInScene("PlayerArcaneRune"));
                 Assert.IsNotNull(FindTransformInScene("OpponentArcaneRune"));
