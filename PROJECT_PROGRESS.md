@@ -22,14 +22,14 @@ Every editing agent working in this repository **must**:
 
 | Field | Current State (Reviewed `2026-12-27`) |
 | :--- | :--- |
-| **Branch & Remote** | `main` at selector revision `8c02c0e` (`origin`: `https://github.com/yo-yogya/AAOH-An-Affair-Of-Honor.git`) |
+| **Branch & Remote** | `main` at arena revision `5666850` (`origin`: `https://github.com/yo-yogya/AAOH-An-Affair-Of-Honor.git`) |
 | **Other branches** | Only `main` local. Remote refs include `origin/2d-to-3d-enemy-models` at `63403b2` (3 unique commits vs 1 on main), `origin/feature/multiplayer` and two dated branches. |
 | **Unity Engine & Pipeline** | Unity `6000.6.0f1` (`ProjectSettings/ProjectVersion.txt`), URP `17.6.0`, ARFoundation `6.6.2` (ARCore `6.6.2`, ARKit `6.6.2`, XR Management `4.7.0`) |
 | **Networking Stack** | `com.unity.netcode.gameobjects` `2.14.0`, `com.unity.services.multiplayer` `2.5.1`, `com.unity.multiplayer.playmode` `3.0.0` (Cloud project linked: `aaoh`, `19ac1cde-9570-4886-b67b-fa210c1573f3`) |
 | **Primary Scenes** | `Assets/_AAOH/Scenes/AAOH_MainMenu.unity` & `Assets/_AAOH/Scenes/AAOH_Battle.unity` (`d6f89d9` added main menu; `f6ddeb1` upgraded menu/terrain assets; UI redesign committed at b62c2e7) |
-| **Uncommitted changes** | None after the selector and ledger commits. APKs remain ignored. |
+| **Uncommitted changes** | None after the arena effect and ledger commits. |
 | **Android APK** | `Builds/Android/AAOH.apk` (165,191,223 bytes, Dec 25), installed on Pixel 9a. Predates the Dec 27 preview selectors. Previous APK retained as `AAOH-20261214.apk`. |
-| **Verification** | Dec 27 targeted PlayMode 4/4 including two temporary render checks. Dec 25 isolated Unity D3D11, Solstice menu PlayMode 3/3 (including a temporary render test), EditMode 2/2. Prior battle mix PlayMode 12/12, EditMode 31/32 (unrelated wizard placeholder mismatch). Full suites and hardware checks outstanding. No new APK. |
+| **Verification** | Dec 27 arena pass and selector changes tested in PlayMode. See section 3 for capture caveats. Dec 25 isolated Unity D3D11, Solstice menu PlayMode 3/3 (including a temporary render test), EditMode 2/2. Prior battle mix PlayMode 12/12, EditMode 31/32 (unrelated wizard placeholder mismatch). Full suites and hardware checks outstanding. No new APK. |
 
 ### Current asset bindings
 All ten TerrainSO arenaVisualPrefab GUIDs resolve to matching prefabs under `Assets/_AAOH/Art/Terrains`. The same names under `Prefabs/Terrains` have separate GUIDs. Editable Solstice Court is in `ArtSource/Solstice/HighCourt.blend`. Its camera faces the terrace. The game uses `Assets/_AAOH/Art/Solstice/SolsticeCourt.prefab` and the matching FBX, shader, 21 materials and four 4K relief/color maps. See `ArtSource/Solstice/README.md` for provenance and re-export instructions. The previous courtyard prefab remains available and is no longer loaded by the launch scene.
@@ -60,6 +60,8 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 ---
 
 ## 3. Verification & Build Ledger
+
+**2026-12-27, arena glitch** - Isolated Unity 6000.6.0f1 D3D11. Initial wave1 visual check used a temporary camera canvas. On the revised shader, wave2.xml confirmed the preview selector and existing battle HUD PlayMode tests passed (2/2). The extra capture test completed but its secondary camera used the wrong layer and output blank frames. The corrected wave3.xml capture passed (1/1) and rendered 360 frames. Verified six-second preview with separate HUD compositing and cues mixed at the recorded tap times. All eight files in `5666850` matched the isolated Unity copy by Git blob hash. No Android build or device performance check.
 
 **2026-12-27, pre-battle controls** — Isolated Unity 6000.6.0f1 D3D11 in `%LOCALAPPDATA%/AAOH-Flight-24272`, `dial4.xml` PlayMode 4/4. PreviewSelectorTests checked raycasts at four button centers, five opponent guilds, ten terrains, retained paths and player build, wraparound, restored sprite material, cue availability and immediate start after rapid taps. Existing battle move list and cooldown test passed. Temporary film harness rendered 360 frames with fixed timing. The local preview mixes the two cues separately. Temporary camera harness captured 1080x675, 1280x576 and 540x1100. Original mono PCM cues at 48 kHz measured -2.89 dBFS peak. All 14 changed asset and script files in `8c02c0e` matched the tested copy by Git blob hash. Hardware audio, AR and phone frame time remain unverified.
 
@@ -130,6 +132,8 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 
 **2026-12-27** — Committed selectors in `8c02c0e` on top of `38d899b`. AAOHSetupFantasyBridge and PreBattleSetupUI now separate opponent choice from arena selection. PreviewDialGraphic draws the keys and shutter, DuelistShift handles the scanline effect. Targeted PlayMode 4/4. No new APK.
 
+**2026-12-27** - Committed `5666850` on `ae5b76d`. ArenaShiftEffect adds a temporary URP pass for scene distortion with the existing arena cue. Removed the shutter and thumbnail animation. Two gameplay PlayMode tests passed. Opponent shader and audio files unchanged.
+
 ## 5. Agent Caveats & Environment Gotchas
 
 1. **Test-Runner Side-Effect Dirt:** Running Unity EditMode/PlayMode tests resaves asset headers, line endings, or defines across `Assets/XR/`, `Assets/_AAOH/Art/`, `Assets/_AAOH/Audio/`, `Assets/_AAOH/DataAssets/`, `Assets/_AAOH/Prefabs/`, `Assets/_AAOH/Settings/`, `Assets/_AAOH/UI/`, and `ProjectSettings/`. Always inspect `git status` / `git diff` after Unity batchmode runs and revert unintended test-runner noise before staging commits.
@@ -149,7 +153,7 @@ AAOH.Data  <──  AAOH.Core (pure C#, zero UI/XR/Net)
 ## 6. Immediate Next & Open Work
 
 1. **Establish a current baseline**
-   - Check pre-battle selector tap feel, mix and arena load timing on the next Android build.
+   - Check pre-battle selector tap feel, mix, URP glitch frame time and arena load timing on the next Android build.
    - Profile Solstice Court cold launch, texture residency, and GPU frame time on phones. Check notches, UI safe areas, and the widest PC aspect ratios on hardware.
    - Review the intended default wizard artwork before changing the existing placeholder or its test. Check hit weight, lightning contrast and SFX headroom on mobile speakers.
    - Verify the menu on the unlocked Pixel, run both full suites and profile simultaneous spell impacts and HD arenas on mobile hardware.
