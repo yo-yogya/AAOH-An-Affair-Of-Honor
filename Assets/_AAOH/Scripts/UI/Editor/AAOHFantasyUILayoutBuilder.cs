@@ -1350,6 +1350,9 @@ namespace AAOH.UI.Editor
             Button pacingBtn = BuildFixedChromePill("SetupPacingButton", enemyModeGo.transform, chrome.BtnRoyalSlate, font, "Mode: Turn-Based", 13.5f, 226f, 54f);
             TMP_Text pacingTxt = pacingBtn.GetComponentInChildren<TMP_Text>();
 
+            // --- Modal Section 5: SOUND SETTINGS (Audio Channels & Mutes inside Settings Modal only) ---
+            BuildInlineSoundSettingsSection("SetupAudioSettings", bcRt, modalGo, chrome, font);
+
             // Sticky Modal Footer Row ("MAIN MENU" + "VIEW ARENA" + "START BATTLE")
             var modalFooterGo = CreateUiChild("ModalFooterRow", setupSettingsModalRt, typeof(HorizontalLayoutGroup));
             var mfRt = modalFooterGo.GetComponent<RectTransform>();
@@ -2375,7 +2378,7 @@ namespace AAOH.UI.Editor
             modalRt.anchorMax = new Vector2(0.5f, 0.5f);
             modalRt.pivot = new Vector2(0.5f, 0.5f);
             modalRt.anchoredPosition = Vector2.zero;
-            modalRt.sizeDelta = new Vector2(1140f, 580f);
+            modalRt.sizeDelta = new Vector2(1140f, 640f);
             var bg = modalGo.GetComponent<Image>();
             bg.sprite = chrome.ObsidianPanelFrame;
             bg.type = Image.Type.Sliced;
@@ -2449,9 +2452,39 @@ namespace AAOH.UI.Editor
             sRt.offsetMax = new Vector2(-26f, -84f);
 
             var vpGo = CreateUiChild("Viewport", sRt, typeof(Image), typeof(RectMask2D));
-            StretchFull(vpGo, 0f);
+            var vpRt = vpGo.GetComponent<RectTransform>();
+            vpRt.anchorMin = Vector2.zero;
+            vpRt.anchorMax = Vector2.one;
+            vpRt.offsetMin = Vector2.zero;
+            vpRt.offsetMax = new Vector2(-18f, 0f);
             vpGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.004f);
             vpGo.GetComponent<RectMask2D>().padding = new Vector4(0f, 2f, 0f, 2f);
+
+            var sbGo = CreateUiChild("BattleModalScrollbar", sRt, typeof(Image), typeof(Scrollbar));
+            var sbRt = sbGo.GetComponent<RectTransform>();
+            sbRt.anchorMin = new Vector2(1f, 0f);
+            sbRt.anchorMax = new Vector2(1f, 1f);
+            sbRt.pivot = new Vector2(1f, 0.5f);
+            sbRt.offsetMin = new Vector2(-12f, 4f);
+            sbRt.offsetMax = new Vector2(-2f, -4f);
+            var sbTrackImg = sbGo.GetComponent<Image>();
+            sbTrackImg.sprite = chrome.BarTrack;
+            sbTrackImg.type = Image.Type.Sliced;
+            sbTrackImg.color = new Color(0.28f, 0.32f, 0.40f, 0.65f);
+
+            var sbSlideGo = CreateUiChild("SlidingArea", sbRt);
+            StretchFull(sbSlideGo, 1f);
+            var sbHandleGo = CreateUiChild("Handle", sbSlideGo.transform, typeof(Image));
+            StretchFull(sbHandleGo, 0f);
+            var sbHandleImg = sbHandleGo.GetComponent<Image>();
+            sbHandleImg.sprite = chrome.BarFill;
+            sbHandleImg.type = Image.Type.Sliced;
+            sbHandleImg.color = new Color(0.86f, 0.70f, 0.34f, 0.92f);
+
+            var battleScrollbar = sbGo.GetComponent<Scrollbar>();
+            battleScrollbar.direction = Scrollbar.Direction.BottomToTop;
+            battleScrollbar.targetGraphic = sbHandleImg;
+            battleScrollbar.handleRect = sbHandleGo.GetComponent<RectTransform>();
 
             var contentGo = CreateUiChild("Content", vpGo.transform, typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
             var ctRt = contentGo.GetComponent<RectTransform>();
@@ -2462,7 +2495,7 @@ namespace AAOH.UI.Editor
             ctRt.sizeDelta = Vector2.zero;
 
             var ctVlg = contentGo.GetComponent<VerticalLayoutGroup>();
-            ctVlg.padding = new RectOffset(6, 6, 4, 8);
+            ctVlg.padding = new RectOffset(6, 8, 4, 10);
             ctVlg.spacing = 12f;
             ctVlg.childControlWidth = true;
             ctVlg.childControlHeight = true;
@@ -2476,10 +2509,15 @@ namespace AAOH.UI.Editor
             var scroll = scrollGo.GetComponent<ScrollRect>();
             scroll.horizontal = false;
             scroll.vertical = true;
-            scroll.movementType = ScrollRect.MovementType.Clamped;
-            scroll.scrollSensitivity = 42f;
-            scroll.viewport = vpGo.GetComponent<RectTransform>();
+            scroll.movementType = ScrollRect.MovementType.Elastic;
+            scroll.elasticity = 0.08f;
+            scroll.inertia = true;
+            scroll.decelerationRate = 0.135f;
+            scroll.scrollSensitivity = 48f;
+            scroll.viewport = vpRt;
             scroll.content = ctRt;
+            scroll.verticalScrollbar = battleScrollbar;
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
 
             // Side-by-Side Duelists Row
             var matchupRow = CreateUiChild("DuelistsMatchupRow", ctRt, typeof(HorizontalLayoutGroup));
@@ -2553,6 +2591,9 @@ namespace AAOH.UI.Editor
             pauseBtn = BuildFlatChromePill("PauseButton", togglesRow.transform, chrome.BtnRoyalSlate, font, "Paused", 14f, 54f);
             pauseTxt = pauseBtn.GetComponentInChildren<TMP_Text>();
             ConfigureCompactModalPill(pauseBtn, pauseTxt);
+
+            // Sound Settings Card (embedded cleanly inside Battle Settings only)
+            BuildInlineSoundSettingsSection("BattleAudioSettings", ctRt, modalGo, chrome, font);
 
             // Sticky Footer Row: LEAVE BATTLE | RESTART DUEL | RESUME BATTLE
             var footerGo = CreateUiChild("BattleModalFooter", modalRt, typeof(HorizontalLayoutGroup));
@@ -2716,6 +2757,191 @@ namespace AAOH.UI.Editor
             detailsOut.enableAutoSizing = true;
             detailsOut.fontSizeMin = 12f;
             detailsOut.fontSizeMax = 16f;
+        }
+
+        private static AAOHAudioOptionsSectionUI BuildInlineSoundSettingsSection(
+            string cardName,
+            Transform parent,
+            GameObject hostForComponent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            TMP_FontAsset font)
+        {
+            var cardGo = CreateUiChild(cardName, parent, typeof(Image), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            cardGo.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var cardImg = cardGo.GetComponent<Image>();
+            cardImg.sprite = chrome.BtnRoyalSlate;
+            cardImg.type = Image.Type.Sliced;
+            cardImg.color = Color.white;
+            cardImg.raycastTarget = false;
+
+            var vlg = cardGo.GetComponent<VerticalLayoutGroup>();
+            vlg.padding = new RectOffset(16, 16, 12, 12);
+            vlg.spacing = 8f;
+            vlg.childControlWidth = true;
+            vlg.childControlHeight = true;
+            vlg.childForceExpandWidth = true;
+            vlg.childForceExpandHeight = false;
+
+            var hdrRow = CreateUiChild("SoundSettingsHeader", cardGo.transform, typeof(HorizontalLayoutGroup));
+            hdrRow.AddComponent<LayoutElement>().preferredHeight = 40f;
+            var hdrHlg = hdrRow.GetComponent<HorizontalLayoutGroup>();
+            hdrHlg.spacing = 10f;
+            hdrHlg.childAlignment = TextAnchor.MiddleLeft;
+            hdrHlg.childControlWidth = true;
+            hdrHlg.childControlHeight = true;
+            hdrHlg.childForceExpandWidth = false;
+
+            var iconGo = CreateUiChild("Icon", hdrRow.transform, typeof(Image));
+            var iLe = iconGo.AddComponent<LayoutElement>();
+            iLe.minWidth = 22f; iLe.preferredWidth = 22f; iLe.preferredHeight = 22f;
+            var iconImg = iconGo.GetComponent<Image>();
+            iconImg.sprite = chrome.OrbIcon;
+            iconImg.preserveAspect = true;
+            iconImg.raycastTarget = false;
+
+            TMP_Text titleTxt = CreateLabel("Title", hdrRow.transform, font, "SOUND SETTINGS  •  AUDIO CHANNELS", 14f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var tLe = titleTxt.gameObject.AddComponent<LayoutElement>();
+            tLe.flexibleWidth = 1f;
+            titleTxt.enableAutoSizing = true;
+            titleTxt.fontSizeMin = 11f;
+            titleTxt.fontSizeMax = 15f;
+
+            Button resetAudioBtn = BuildFixedChromePill("ResetAudioButton", hdrRow.transform, chrome.BtnRoyalSlate, font, "RESET AUDIO", 12.5f, 144f, 40f);
+
+            var ruleGo = CreateUiChild("GoldDivider", cardGo.transform, typeof(Image));
+            ruleGo.AddComponent<LayoutElement>().preferredHeight = 2f;
+            var ruleImg = ruleGo.GetComponent<Image>();
+            ruleImg.color = new Color(0.84f, 0.68f, 0.34f, 0.40f);
+            ruleImg.raycastTarget = false;
+
+            BuildInlineAudioRow("MusicVolumeRow", cardGo.transform, chrome, chrome.OrbIcon, font, "Music Volume",
+                new Color(0.11f, 0.68f, 0.42f, 1f), out Slider musicSlider, out TMP_Text musicValTxt, out Button musicMuteBtn, out TMP_Text musicMuteTxt);
+            BuildInlineAudioRow("SfxVolumeRow", cardGo.transform, chrome, chrome.SwordsIcon, font, "UI & SFX Volume",
+                new Color(0.12f, 0.56f, 0.88f, 1f), out Slider sfxSlider, out TMP_Text sfxValTxt, out Button sfxMuteBtn, out TMP_Text sfxMuteTxt);
+            BuildInlineAudioRow("AmbientVolumeRow", cardGo.transform, chrome, chrome.CompassIcon, font, "Ambience Volume",
+                new Color(0.84f, 0.58f, 0.16f, 1f), out Slider ambSlider, out TMP_Text ambValTxt, out Button ambMuteBtn, out TMP_Text ambMuteTxt);
+
+            AAOHAudioOptionsSectionUI audioSection = hostForComponent.GetComponent<AAOHAudioOptionsSectionUI>();
+            if (audioSection == null)
+            {
+                audioSection = hostForComponent.AddComponent<AAOHAudioOptionsSectionUI>();
+            }
+
+            var aoSo = new SerializedObject(audioSection);
+            aoSo.FindProperty("musicSlider").objectReferenceValue = musicSlider;
+            aoSo.FindProperty("musicValueText").objectReferenceValue = musicValTxt;
+            aoSo.FindProperty("musicMuteButton").objectReferenceValue = musicMuteBtn;
+            aoSo.FindProperty("musicMuteButtonText").objectReferenceValue = musicMuteTxt;
+            aoSo.FindProperty("sfxSlider").objectReferenceValue = sfxSlider;
+            aoSo.FindProperty("sfxValueText").objectReferenceValue = sfxValTxt;
+            aoSo.FindProperty("sfxMuteButton").objectReferenceValue = sfxMuteBtn;
+            aoSo.FindProperty("sfxMuteButtonText").objectReferenceValue = sfxMuteTxt;
+            aoSo.FindProperty("ambientSlider").objectReferenceValue = ambSlider;
+            aoSo.FindProperty("ambientValueText").objectReferenceValue = ambValTxt;
+            aoSo.FindProperty("ambientMuteButton").objectReferenceValue = ambMuteBtn;
+            aoSo.FindProperty("ambientMuteButtonText").objectReferenceValue = ambMuteTxt;
+            aoSo.FindProperty("resetAudioButton").objectReferenceValue = resetAudioBtn;
+            aoSo.ApplyModifiedPropertiesWithoutUndo();
+
+            return audioSection;
+        }
+
+        private static void BuildInlineAudioRow(
+            string rowName,
+            Transform parent,
+            AAOHFantasyArChromeBuilder.ChromeSprites chrome,
+            Sprite iconSprite,
+            TMP_FontAsset font,
+            string label,
+            Color fillColor,
+            out Slider slider,
+            out TMP_Text valueTxt,
+            out Button muteBtn,
+            out TMP_Text muteTxt)
+        {
+            var rowGo = CreateUiChild(rowName, parent, typeof(Image), typeof(HorizontalLayoutGroup));
+            rowGo.AddComponent<LayoutElement>().preferredHeight = 58f;
+            var rowBg = rowGo.GetComponent<Image>();
+            rowBg.sprite = chrome.BtnRoyalSlate;
+            rowBg.type = Image.Type.Sliced;
+            rowBg.color = new Color(0.90f, 0.92f, 0.96f, 0.92f);
+            rowBg.raycastTarget = false;
+
+            var hlg = rowGo.GetComponent<HorizontalLayoutGroup>();
+            hlg.padding = new RectOffset(14, 12, 8, 8);
+            hlg.spacing = 12f;
+            hlg.childAlignment = TextAnchor.MiddleCenter;
+            hlg.childControlWidth = true;
+            hlg.childControlHeight = true;
+            hlg.childForceExpandWidth = false;
+
+            var icGo = CreateUiChild("Icon", rowGo.transform, typeof(Image));
+            var icLe = icGo.AddComponent<LayoutElement>();
+            icLe.minWidth = 22f; icLe.preferredWidth = 22f; icLe.preferredHeight = 22f;
+            var icImg = icGo.GetComponent<Image>();
+            icImg.sprite = iconSprite;
+            icImg.preserveAspect = true;
+            icImg.raycastTarget = false;
+
+            TMP_Text lblTxt = CreateLabel("Label", rowGo.transform, font, label, 15f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
+            var lblLe = lblTxt.gameObject.AddComponent<LayoutElement>();
+            lblLe.minWidth = 132f; lblLe.preferredWidth = 152f;
+            lblTxt.enableAutoSizing = true;
+            lblTxt.fontSizeMin = 12f;
+            lblTxt.fontSizeMax = 15.5f;
+
+            var sliderGo = CreateUiChild("Slider", rowGo.transform, typeof(Slider));
+            var sLe = sliderGo.AddComponent<LayoutElement>();
+            sLe.minWidth = 120f;
+            sLe.flexibleWidth = 1f;
+            slider = sliderGo.GetComponent<Slider>();
+            slider.minValue = 0f;
+            slider.maxValue = 1f;
+            slider.value = 1f;
+
+            var bgGo = CreateUiChild("Background", sliderGo.transform, typeof(Image));
+            var bgRt = bgGo.GetComponent<RectTransform>();
+            bgRt.anchorMin = new Vector2(0f, 0.24f);
+            bgRt.anchorMax = new Vector2(1f, 0.76f);
+            bgRt.offsetMin = Vector2.zero;
+            bgRt.offsetMax = Vector2.zero;
+            var bgImg = bgGo.GetComponent<Image>();
+            bgImg.sprite = chrome.BarTrack;
+            bgImg.type = Image.Type.Sliced;
+
+            var faGo = CreateUiChild("FillArea", sliderGo.transform);
+            var faRt = faGo.GetComponent<RectTransform>();
+            faRt.anchorMin = new Vector2(0f, 0.28f);
+            faRt.anchorMax = new Vector2(1f, 0.72f);
+            faRt.offsetMin = new Vector2(5f, 0f);
+            faRt.offsetMax = new Vector2(-5f, 0f);
+
+            var fillGo = CreateUiChild("Fill", faGo.transform, typeof(Image));
+            StretchFull(fillGo, 0f);
+            var fImg = fillGo.GetComponent<Image>();
+            fImg.sprite = chrome.BarFill;
+            fImg.type = Image.Type.Sliced;
+            fImg.color = fillColor;
+            slider.fillRect = fillGo.GetComponent<RectTransform>();
+
+            var haGo = CreateUiChild("HandleArea", sliderGo.transform);
+            StretchFull(haGo, 6f);
+            var handleGo = CreateUiChild("Handle", haGo.transform, typeof(Image));
+            var hRt = handleGo.GetComponent<RectTransform>();
+            hRt.sizeDelta = new Vector2(36f, 24f);
+            var hImg = handleGo.GetComponent<Image>();
+            hImg.sprite = chrome.StarCrestMedallion;
+            hImg.preserveAspect = true;
+            hImg.color = Color.white;
+            slider.targetGraphic = hImg;
+            slider.handleRect = hRt;
+
+            valueTxt = CreateLabel("PercentText", rowGo.transform, font, "100%", 14.5f, FontStyles.Bold, Color.white, TextAlignmentOptions.Right, false);
+            var vLe = valueTxt.gameObject.AddComponent<LayoutElement>();
+            vLe.minWidth = 58f; vLe.preferredWidth = 64f;
+
+            muteBtn = BuildFixedChromePill("MuteButton", rowGo.transform, chrome.BtnRoyalSlate, font, "MUTE", 13f, 92f, 44f);
+            muteTxt = muteBtn.GetComponentInChildren<TMP_Text>();
         }
 
         private static ArenaHudBridge BuildSharedArPopoverControls(

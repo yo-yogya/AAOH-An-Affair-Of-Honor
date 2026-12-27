@@ -262,6 +262,12 @@ namespace AAOH.Tests.Editor
                     "BattleModalScroll Content must not overflow Viewport horizontally.");
                 battleBridge.SetBattleSettingsOpen(false, restoreTimeScale: true);
 
+                // Verify inline Sound Settings sections exist cleanly inside BOTH Setup and Battle Settings modals
+                Assert.IsNotNull(setupModalRt.GetComponent<AAOHAudioOptionsSectionUI>(), "SetupSettingsModal must include AAOHAudioOptionsSectionUI.");
+                Assert.IsNotNull(battleModalRt.GetComponent<AAOHAudioOptionsSectionUI>(), "BattleSettingsModal must include AAOHAudioOptionsSectionUI.");
+                Assert.IsNotNull(FindTransformInScene("SetupAudioSettings"));
+                Assert.IsNotNull(FindTransformInScene("BattleAudioSettings"));
+
                 Assert.IsNotNull(FindTransformInScene("PlayerArcaneRune"));
                 Assert.IsNotNull(FindTransformInScene("OpponentArcaneRune"));
             }

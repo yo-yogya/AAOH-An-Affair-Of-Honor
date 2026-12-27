@@ -379,6 +379,7 @@ namespace AAOH.UI.Editor
             mcSo.FindProperty("musicMixerGroup").objectReferenceValue = audioAssets.MusicGroup;
             mcSo.FindProperty("ambientMixerGroup").objectReferenceValue = audioAssets.AmbientGroup;
             mcSo.FindProperty("sfxMixerGroup").objectReferenceValue = audioAssets.SfxGroup;
+            mcSo.FindProperty("baseMusicVolume").floatValue = 0.86f;
             mcSo.FindProperty("mainMenuMusicClip").objectReferenceValue = menuMusic != null ? menuMusic : audioAssets.BattleMusicClip;
             mcSo.FindProperty("courtyardAmbientClip").objectReferenceValue = menuAmbient;
             mcSo.FindProperty("confirmSfxClip").objectReferenceValue = confirmSfx != null ? confirmSfx : audioAssets.BattleStartClip;
@@ -813,7 +814,7 @@ namespace AAOH.UI.Editor
             var medGo = CreateUiChild("OptionsStarCrest", modalRt, typeof(UnityEngine.UI.Image));
             var medRt = medGo.GetComponent<RectTransform>();
             medRt.anchorMin = new Vector2(0.5f, 1f); medRt.anchorMax = new Vector2(0.5f, 1f); medRt.pivot = new Vector2(0.5f, 0.5f);
-            medRt.anchoredPosition = new Vector2(0f, -2f); medRt.sizeDelta = new Vector2(54f, 44f);
+            medRt.anchoredPosition = new Vector2(0f, -2f); medRt.sizeDelta = new Vector2(100f, 64f);
             var medImg = medGo.GetComponent<UnityEngine.UI.Image>();
             medImg.sprite = chrome.StarCrestMedallion; medImg.preserveAspect = true; medImg.raycastTarget = false;
 
@@ -857,11 +858,11 @@ namespace AAOH.UI.Editor
             TMP_Text audioSecLbl = CreateTmpLabel("AudioSectionLabel", bodyRt, font, "AUDIO CHANNELS", 13f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
             audioSecLbl.gameObject.AddComponent<LayoutElement>().preferredHeight = 20f;
 
-            BuildAudioSliderRow("MusicVolumeRow", bodyRt, chrome, chrome.OrbIcon, font, "Music Volume", new Color(0.24f, 0.76f, 0.64f, 1f),
+            BuildAudioSliderRow("MusicVolumeRow", bodyRt, chrome, chrome.OrbIcon, font, "Music Volume", new Color(0.11f, 0.68f, 0.42f, 1f),
                 out musicSlider, out musicValTxt, out musicMuteBtn, out musicMuteTxt);
-            BuildAudioSliderRow("SfxVolumeRow", bodyRt, chrome, chrome.SwordsIcon, font, "UI & SFX Volume", new Color(0.32f, 0.68f, 0.94f, 1f),
+            BuildAudioSliderRow("SfxVolumeRow", bodyRt, chrome, chrome.SwordsIcon, font, "UI & SFX Volume", new Color(0.12f, 0.56f, 0.88f, 1f),
                 out sfxSlider, out sfxValTxt, out sfxMuteBtn, out sfxMuteTxt);
-            BuildAudioSliderRow("AmbientVolumeRow", bodyRt, chrome, chrome.CompassIcon, font, "Ambience Volume", new Color(0.88f, 0.66f, 0.30f, 1f),
+            BuildAudioSliderRow("AmbientVolumeRow", bodyRt, chrome, chrome.CompassIcon, font, "Ambience Volume", new Color(0.84f, 0.58f, 0.16f, 1f),
                 out ambSlider, out ambValTxt, out ambMuteBtn, out ambMuteTxt);
 
             TMP_Text visSecLbl = CreateTmpLabel("VisualSectionLabel", bodyRt, font, "DISPLAY & ACCESSIBILITY", 13f, FontStyles.Bold, GoldTextColor, TextAlignmentOptions.Left, false);
@@ -950,11 +951,13 @@ namespace AAOH.UI.Editor
 
             var handleAreaGo = CreateUiChild("HandleArea", sliderGo.transform);
             StretchFull(handleAreaGo.GetComponent<RectTransform>(), 8f);
-            var handleGo = CreateUiChild("Handle", handleAreaGo.transform, typeof(UnityEngine.UI.Image));
+            var haAreaGo = handleAreaGo;
+            var handleGo = CreateUiChild("Handle", haAreaGo.transform, typeof(UnityEngine.UI.Image));
             var hRt = handleGo.GetComponent<RectTransform>();
-            hRt.sizeDelta = new Vector2(28f, 32f);
+            hRt.sizeDelta = new Vector2(36f, 24f);
             var hImg = handleGo.GetComponent<UnityEngine.UI.Image>();
-            hImg.sprite = chrome.DiamondButtonFrame; hImg.type = UnityEngine.UI.Image.Type.Simple; hImg.preserveAspect = true;
+            hImg.sprite = chrome.StarCrestMedallion; hImg.type = UnityEngine.UI.Image.Type.Simple; hImg.preserveAspect = true;
+            hImg.color = Color.white;
             slider.targetGraphic = hImg;
             slider.handleRect = hRt;
 
@@ -962,9 +965,9 @@ namespace AAOH.UI.Editor
             var vLe = valTxt.gameObject.AddComponent<LayoutElement>();
             vLe.minWidth = 62f; vLe.preferredWidth = 68f; vLe.flexibleWidth = 0f;
 
-            muteBtn = BuildFlatButton("MuteBtn", rowGo.transform, chrome.TopBadgeBacking, font, "MUTE", 13f);
+            muteBtn = BuildFlatButton("MuteBtn", rowGo.transform, chrome.BtnRoyalSlate, font, "MUTE", 14f);
             var mLe = muteBtn.gameObject.AddComponent<LayoutElement>();
-            mLe.minWidth = 88f; mLe.preferredWidth = 92f; mLe.preferredHeight = 44f; mLe.flexibleWidth = 0f;
+            mLe.minWidth = 92f; mLe.preferredWidth = 96f; mLe.preferredHeight = 46f; mLe.flexibleWidth = 0f;
             muteTxt = muteBtn.GetComponentInChildren<TMP_Text>();
         }
 

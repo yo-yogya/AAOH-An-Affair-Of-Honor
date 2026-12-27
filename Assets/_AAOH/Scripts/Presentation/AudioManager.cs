@@ -22,7 +22,7 @@ namespace AAOH.Presentation
         [Min(2)] [SerializeField] private int sfxPoolSize = 8;
         [Range(0f, 1f)] [SerializeField] private float sfxVolume = 0.85f;
         [Range(0f, 1f)] [SerializeField] private float ambientVolume = 0.45f;
-        [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.35f;
+        [Range(0f, 1f)] [SerializeField] private float musicVolume = 0.78f;
 
         [Header("Fallback Combat Clips")]
         [SerializeField] private AudioClip combatMusicClip = null;

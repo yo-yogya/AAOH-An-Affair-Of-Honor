@@ -49,7 +49,7 @@ namespace AAOH.UI
         [SerializeField] private AudioClip courtyardAmbientClip = null;
         [SerializeField] private AudioClip confirmSfxClip = null;
         [SerializeField] private AudioClip selectSfxClip = null;
-        [Range(0f, 1f)] [SerializeField] private float baseMusicVolume = 0.56f;
+        [Range(0f, 1f)] [SerializeField] private float baseMusicVolume = 0.86f;
         [Range(0f, 1f)] [SerializeField] private float baseAmbientVolume = 0.16f;
         [Range(0f, 1f)] [SerializeField] private float baseSfxVolume = 0.85f;
 

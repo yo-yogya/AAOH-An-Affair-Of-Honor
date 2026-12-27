@@ -308,6 +308,7 @@ namespace AAOH.UI.Editor
             SetPrivateField(audioMgr, "sfxMixerGroup", audioAssets.SfxGroup);
             SetPrivateField(audioMgr, "ambientMixerGroup", audioAssets.AmbientGroup);
             SetPrivateField(audioMgr, "musicMixerGroup", audioAssets.MusicGroup);
+            SetPrivateField(audioMgr, "musicVolume", 0.78f);
             SetPrivateField(audioMgr, "combatMusicClip", audioAssets.BattleMusicClip);
             SetPrivateField(audioMgr, "battleStartClip", audioAssets.BattleStartClip);
             SetPrivateField(audioMgr, "defaultCastSfx", audioAssets.DefaultCastSfx);

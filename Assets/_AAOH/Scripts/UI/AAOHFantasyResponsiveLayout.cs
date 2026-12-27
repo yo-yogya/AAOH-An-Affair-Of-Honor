@@ -136,8 +136,8 @@ namespace AAOH.UI
                 ? Mathf.Min(1140f, currentSize.x * 0.80f)
                 : Mathf.Min(940f, currentSize.x - 36f);
             float battleModalHeight = isLandscape
-                ? Mathf.Min(580f, maxSafeModalHeight)
-                : Mathf.Min(620f, maxSafeModalHeight);
+                ? Mathf.Min(640f, maxSafeModalHeight)
+                : Mathf.Min(780f, maxSafeModalHeight);
             if (battleSettingsModalRect != null)
             {
                 battleSettingsModalRect.sizeDelta = new Vector2(battleModalWidth, battleModalHeight);

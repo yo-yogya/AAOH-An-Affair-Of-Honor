@@ -16,7 +16,7 @@ namespace AAOH.Presentation
         private AudioSource _source;
         private AudioClip _menuClip;
         private AudioMixerGroup _musicGroup;
-        private float _baseVolume = 0.56f;
+        private float _baseVolume = 0.86f;
         private bool _stoppedForBattle;
         private float _fade;
 
