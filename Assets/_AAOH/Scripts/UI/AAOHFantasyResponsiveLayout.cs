@@ -19,6 +19,7 @@ namespace AAOH.UI
         [SerializeField] private RectTransform setupTopBarRect = null;
         [SerializeField] private RectTransform setupSettingsModalRect = null;
         [SerializeField] private RectTransform battleSettingsModalRect = null;
+        [SerializeField] private RectTransform leaveConfirmModalRect = null;
         [SerializeField] private RectTransform quickSetupNavBarRect = null;
         [SerializeField] private RectTransform setupSpellDockRect = null;
         [SerializeField] private RectTransform bottomSpellDockRect = null;
@@ -132,15 +133,25 @@ namespace AAOH.UI
             }
 
             float battleModalWidth = isLandscape
-                ? Mathf.Min(1120f, currentSize.x * 0.78f)
-                : Mathf.Min(920f, currentSize.x - 40f);
+                ? Mathf.Min(1140f, currentSize.x * 0.80f)
+                : Mathf.Min(940f, currentSize.x - 36f);
             float battleModalHeight = isLandscape
-                ? Mathf.Min(680f, maxSafeModalHeight)
-                : Mathf.Min(960f, maxSafeModalHeight);
+                ? Mathf.Min(580f, maxSafeModalHeight)
+                : Mathf.Min(620f, maxSafeModalHeight);
             if (battleSettingsModalRect != null)
             {
                 battleSettingsModalRect.sizeDelta = new Vector2(battleModalWidth, battleModalHeight);
                 battleSettingsModalRect.anchoredPosition = new Vector2(0f, centerOffsetY);
+            }
+
+            float leaveModalWidth = isLandscape
+                ? Mathf.Min(580f, currentSize.x * 0.56f)
+                : Mathf.Min(680f, currentSize.x - 48f);
+            float leaveModalHeight = isLandscape ? 320f : 350f;
+            if (leaveConfirmModalRect != null)
+            {
+                leaveConfirmModalRect.sizeDelta = new Vector2(leaveModalWidth, leaveModalHeight);
+                leaveConfirmModalRect.anchoredPosition = new Vector2(0f, centerOffsetY);
             }
 
             // Selected spell card floats cleanly above quick nav strip without clipping
