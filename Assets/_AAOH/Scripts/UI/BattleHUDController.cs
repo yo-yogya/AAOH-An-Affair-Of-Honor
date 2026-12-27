@@ -783,8 +783,8 @@ namespace AAOH.UI
             if (pacingToggleButton != null && pacingToggleButton.targetGraphic is Image img)
             {
                 img.color = mode == CombatPacingMode.RealTime
-                    ? new Color(0.76f, 0.44f, 0.14f, 1f)
-                    : new Color(0.18f, 0.34f, 0.50f, 1f);
+                    ? new Color(1.0f, 0.84f, 0.60f, 1f)
+                    : new Color(0.86f, 0.94f, 1.0f, 1f);
             }
         }
 
