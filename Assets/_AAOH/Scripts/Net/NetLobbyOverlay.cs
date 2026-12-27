@@ -13,27 +13,19 @@ namespace AAOH.Net
     /// <summary>
     /// Code-only UGUI overlay on its own high-sorting Canvas providing:
     /// - "MULTIPLAYER" pill button while PreBattleSetupUI is visible
-    /// - LAN Host / Join modal reading local picks from setupUI.BuildMatchSetup()
+    /// - Dark-fantasy themed Online + LAN Host/Join modal with SafeArea & mobile scroll support
     /// - Waiting-for-rematch overlay with Leave button
     /// - Error / Disconnect / Out-of-sync notice banner
-    /// Zero scene or prefab edits required.
+    /// Zero scene or prefab edits required; loads shared runtime chrome from Resources/AAOH/UI/AAOHThemeChrome.
     /// </summary>
     public sealed class NetLobbyOverlay : MonoBehaviour
     {
-        private static readonly Color DarkPanelBg = new Color(15f / 255f, 22f / 255f, 32f / 255f, 0.94f);
-        private static readonly Color DimmerBg = new Color(0.01f, 0.02f, 0.04f, 0.78f);
+        private static readonly Color DimmerBg = new Color(0.02f, 0.04f, 0.07f, 0.72f);
         private static readonly Color InputBg = new Color(9f / 255f, 14f / 255f, 22f / 255f, 0.98f);
-        private static readonly Color SteelBorder = new Color(44f / 255f, 62f / 255f, 80f / 255f, 1f);
-        private static readonly Color GoldHeader = new Color(230f / 255f, 213f / 255f, 184f / 255f, 1f);
-        private static readonly Color GoldAccent = new Color(200f / 255f, 155f / 255f, 60f / 255f, 1f);
-        private static readonly Color CyanAccent = new Color(56f / 255f, 189f / 255f, 248f / 255f, 1f);
-        private static readonly Color MutedSlate = new Color(138f / 255f, 155f / 255f, 168f / 255f, 1f);
-        private static readonly Color TealBtn = new Color(0.16f, 0.42f, 0.72f, 1f);
-        private static readonly Color EmeraldBtn = new Color(0.10f, 0.50f, 0.42f, 1f);
-        private static readonly Color AmberBtn = new Color(0.60f, 0.34f, 0.12f, 1f);
-        private static readonly Color SlateBtn = new Color(0.14f, 0.21f, 0.30f, 1f);
-        private static readonly Color CrimsonBtn = new Color(61f / 255f, 21f / 255f, 26f / 255f, 1f);
-        private static readonly Color CrimsonRim = new Color(153f / 255f, 43f / 255f, 54f / 255f, 1f);
+        private static readonly Color GoldHeader = new Color(0.95f, 0.85f, 0.54f, 1f);
+        private static readonly Color GoldAccent = new Color(0.84f, 0.68f, 0.34f, 1f);
+        private static readonly Color GoldRuleColor = new Color(0.84f, 0.68f, 0.34f, 0.45f);
+        private static readonly Color MutedSlate = new Color(0.76f, 0.82f, 0.90f, 1f);
 
         private BattleSessionController _session;
         private PreBattleSetupUI _setupUI;
@@ -41,21 +33,37 @@ namespace AAOH.Net
         private NetMatchAuthority _authority;
 
         private Canvas _canvas;
+        private RectTransform _safeRt;
         private TMP_FontAsset _font;
+        private AAOHThemeChromeSO _themeChrome;
+
         private Sprite _whiteSprite;
         private Sprite _modalCardSprite;
+        private Sprite _crestSprite;
+        private Sprite _diamondBtnSprite;
+        private Sprite _topBadgeSprite;
         private Sprite _insetInputSprite;
-        private Sprite _bevelBtnSprite;
-        private Sprite _emeraldBtnSprite;
-        private Sprite _royalBlueBtnSprite;
-        private Sprite _crimsonBtnSprite;
+        private Sprite _hostBtnSprite;
+        private Sprite _joinBtnSprite;
         private Sprite _slateBtnSprite;
-        private Sprite _amberHatchedBtnSprite;
-        private Sprite _statusPillSprite;
+        private Sprite _backBtnSprite;
+        private Sprite _crownIconSprite;
+        private Sprite _swordsIconSprite;
         private Sprite _signalIconSprite;
 
+        private bool _ownsModalCardSprite;
+        private bool _ownsHostBtnSprite;
+        private bool _ownsJoinBtnSprite;
+        private bool _ownsSlateBtnSprite;
+        private bool _ownsBackBtnSprite;
+        private bool _ownsTopBadgeSprite;
+        private bool _ownsSignalIconSprite;
+
         private GameObject _entryBtnGo;
+        private RectTransform _entryBtnRt;
         private GameObject _lobbyRoot;
+        private RectTransform _lobbySafeWrapperRt;
+        private RectTransform _lobbyCardRt;
         private TMP_Text _picksSummaryText;
         private Button _hostOnlineBtn;
         private TMP_InputField _hostedCodeDisplay;
@@ -70,12 +78,13 @@ namespace AAOH.Net
         private Button _cancelBtn;
 
         private GameObject _rematchWaitRoot;
+        private RectTransform _rematchCardRt;
         private GameObject _noticeRoot;
+        private RectTransform _noticeRt;
         private TMP_Text _noticeText;
 
         private bool _lobbyOpen;
-
-        private bool _ownsSignalIconSprite;
+        private Vector2 _lastSafeSize = new Vector2(-1f, -1f);
 
         public void Initialize(
             BattleSessionController session,
@@ -89,8 +98,9 @@ namespace AAOH.Net
             _authority = authority;
 
             ResolveFont();
-            EnsureWhiteSprite();
+            EnsureThemeSprites();
             BuildUiHierarchy();
+            ApplyResponsiveLayout(force: true);
             AAOHMenuSfxController.BindHierarchyStatic(transform);
             if (_entryBtnGo != null && AAOHSceneLaunchArgs.IsSingleplayerSession)
             {
@@ -136,23 +146,27 @@ namespace AAOH.Net
             }
 
             ReleaseOwnedSprite(ref _whiteSprite);
-            ReleaseOwnedSprite(ref _modalCardSprite);
             ReleaseOwnedSprite(ref _insetInputSprite);
-            ReleaseOwnedSprite(ref _bevelBtnSprite);
-            ReleaseOwnedSprite(ref _emeraldBtnSprite);
-            ReleaseOwnedSprite(ref _royalBlueBtnSprite);
-            ReleaseOwnedSprite(ref _crimsonBtnSprite);
-            ReleaseOwnedSprite(ref _slateBtnSprite);
-            ReleaseOwnedSprite(ref _amberHatchedBtnSprite);
-            ReleaseOwnedSprite(ref _statusPillSprite);
-            if (_ownsSignalIconSprite)
-            {
-                ReleaseOwnedSprite(ref _signalIconSprite);
-            }
-            else
-            {
-                _signalIconSprite = null;
-            }
+            if (_ownsModalCardSprite) ReleaseOwnedSprite(ref _modalCardSprite);
+            if (_ownsHostBtnSprite) ReleaseOwnedSprite(ref _hostBtnSprite);
+            if (_ownsJoinBtnSprite) ReleaseOwnedSprite(ref _joinBtnSprite);
+            if (_ownsSlateBtnSprite) ReleaseOwnedSprite(ref _slateBtnSprite);
+            if (_ownsBackBtnSprite) ReleaseOwnedSprite(ref _backBtnSprite);
+            if (_ownsTopBadgeSprite) ReleaseOwnedSprite(ref _topBadgeSprite);
+            if (_ownsSignalIconSprite) ReleaseOwnedSprite(ref _signalIconSprite);
+
+            _themeChrome = null;
+            _crestSprite = null;
+            _diamondBtnSprite = null;
+            _crownIconSprite = null;
+            _swordsIconSprite = null;
+            _modalCardSprite = null;
+            _hostBtnSprite = null;
+            _joinBtnSprite = null;
+            _slateBtnSprite = null;
+            _backBtnSprite = null;
+            _topBadgeSprite = null;
+            _signalIconSprite = null;
         }
 
         private static void ReleaseOwnedSprite(ref Sprite sprite)
@@ -167,6 +181,7 @@ namespace AAOH.Net
 
         private void Start()
         {
+            ApplyResponsiveLayout(force: true);
             if (AAOHSceneLaunchArgs.ConsumeOpenMultiplayerLobby())
             {
                 OpenLobby();
@@ -175,6 +190,8 @@ namespace AAOH.Net
 
         private void Update()
         {
+            ApplyResponsiveLayout(force: false);
+
             if (_entryBtnGo == null || _setupUI == null) return;
 
             bool setupActive = _setupUI.gameObject.activeInHierarchy;
@@ -190,6 +207,7 @@ namespace AAOH.Net
         {
             _lobbyOpen = true;
             if (_lobbyRoot != null) _lobbyRoot.SetActive(true);
+            ApplyResponsiveLayout(force: true);
             HideNotice();
             RefreshPicksSummary();
             RefreshJoinCodeDisplay(_connection != null ? _connection.CurrentJoinCode : string.Empty);
@@ -224,6 +242,10 @@ namespace AAOH.Net
             if (_rematchWaitRoot != null && _rematchWaitRoot.activeSelf != show)
             {
                 _rematchWaitRoot.SetActive(show);
+                if (show)
+                {
+                    ApplyResponsiveLayout(force: true);
+                }
             }
         }
 
@@ -232,6 +254,7 @@ namespace AAOH.Net
             if (string.IsNullOrWhiteSpace(message)) return;
             if (_noticeRoot != null) _noticeRoot.SetActive(true);
             if (_noticeText != null) _noticeText.text = message;
+            ApplyResponsiveLayout(force: true);
         }
 
         public void HideNotice()
@@ -412,7 +435,7 @@ namespace AAOH.Net
         }
 
         // ------------------------------------------------------------------
-        // Code-Only UI Construction
+        // Code-Only UI Construction (Shared AAOH Dark-Fantasy Chrome)
         // ------------------------------------------------------------------
 
         private void ResolveFont()
@@ -430,7 +453,7 @@ namespace AAOH.Net
             _font = TMP_Settings.defaultFontAsset;
         }
 
-        private void EnsureWhiteSprite()
+        private void EnsureThemeSprites()
         {
             if (_whiteSprite != null) return;
             var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
@@ -444,64 +467,100 @@ namespace AAOH.Net
             tex.Apply(false, true);
             _whiteSprite = Sprite.Create(tex, new Rect(0, 0, 2, 2), new Vector2(0.5f, 0.5f));
 
-            _modalCardSprite = CreateChamferedModalSprite();
+            _themeChrome = Resources.Load<AAOHThemeChromeSO>(AAOHThemeChromeSO.ResourcesLoadPath);
+
             _insetInputSprite = CreateSlicedBevelSprite(
-                fillTop: new Color32(10, 15, 24, 248),
+                fillTop: new Color32(10, 15, 24, 250),
                 fillBottom: new Color32(7, 11, 18, 252),
-                rimColor: new Color32(44, 62, 80, 255),
-                innerGlow: new Color32(56, 189, 248, 26),
+                rimColor: new Color32(114, 82, 28, 210),
+                innerGlow: new Color32(200, 155, 60, 42),
                 chamfer: 6,
                 hatched: false);
-            _bevelBtnSprite = CreateSlicedBevelSprite(
-                fillTop: new Color32(248, 250, 255, 255),
-                fillBottom: new Color32(185, 195, 210, 255),
-                rimColor: new Color32(255, 255, 255, 255),
-                innerGlow: new Color32(255, 255, 255, 65),
-                chamfer: 6,
-                hatched: false);
-            _emeraldBtnSprite = CreateSlicedBevelSprite(
-                fillTop: new Color32(22, 112, 92, 255),
-                fillBottom: new Color32(12, 66, 56, 255),
-                rimColor: new Color32(56, 224, 178, 255),
-                innerGlow: new Color32(72, 240, 196, 95),
-                chamfer: 6,
-                hatched: false);
-            _royalBlueBtnSprite = CreateSlicedBevelSprite(
-                fillTop: new Color32(34, 92, 168, 255),
-                fillBottom: new Color32(18, 52, 108, 255),
-                rimColor: new Color32(56, 189, 248, 255),
-                innerGlow: new Color32(86, 206, 255, 95),
-                chamfer: 6,
-                hatched: false);
-            _crimsonBtnSprite = CreateSlicedBevelSprite(
-                fillTop: new Color32(68, 22, 28, 255),
-                fillBottom: new Color32(46, 14, 18, 255),
-                rimColor: new Color32(168, 48, 60, 255),
-                innerGlow: new Color32(220, 72, 82, 70),
-                chamfer: 6,
-                hatched: false);
-            _slateBtnSprite = CreateSlicedBevelSprite(
-                fillTop: new Color32(34, 48, 66, 255),
-                fillBottom: new Color32(20, 30, 44, 255),
-                rimColor: new Color32(92, 138, 176, 235),
-                innerGlow: new Color32(56, 189, 248, 55),
-                chamfer: 6,
-                hatched: false);
-            _amberHatchedBtnSprite = CreateSlicedBevelSprite(
-                fillTop: new Color32(158, 88, 30, 255),
-                fillBottom: new Color32(96, 48, 14, 255),
-                rimColor: new Color32(236, 168, 72, 255),
-                innerGlow: new Color32(255, 194, 96, 85),
-                chamfer: 6,
-                hatched: true);
-            _statusPillSprite = CreateSlicedBevelSprite(
-                fillTop: new Color32(18, 26, 38, 245),
-                fillBottom: new Color32(12, 18, 28, 245),
-                rimColor: new Color32(58, 78, 98, 230),
-                innerGlow: new Color32(56, 189, 248, 24),
-                chamfer: 10,
-                hatched: false);
-            Sprite fetchedSignal = Resources.Load<Sprite>("AAOH/UI/icon-signal");
+
+            if (_themeChrome != null && _themeChrome.obsidianPanelFrame != null)
+            {
+                _modalCardSprite = _themeChrome.obsidianPanelFrame;
+                _ownsModalCardSprite = false;
+            }
+            else
+            {
+                _modalCardSprite = CreateChamferedModalSprite();
+                _ownsModalCardSprite = true;
+            }
+
+            _crestSprite = _themeChrome != null ? _themeChrome.starCrestMedallion : null;
+            _diamondBtnSprite = _themeChrome != null ? _themeChrome.diamondButtonFrame : null;
+            _crownIconSprite = _themeChrome != null ? _themeChrome.crownDualIcon : null;
+            _swordsIconSprite = _themeChrome != null ? _themeChrome.swordsIcon : null;
+
+            if (_themeChrome != null && _themeChrome.btnRoyalPrimary != null)
+            {
+                _hostBtnSprite = _themeChrome.btnRoyalPrimary;
+                _ownsHostBtnSprite = false;
+            }
+            else
+            {
+                _hostBtnSprite = CreateSlicedBevelSprite(
+                    new Color32(28, 92, 82, 255), new Color32(15, 56, 52, 255),
+                    new Color32(200, 155, 60, 255), new Color32(118, 224, 192, 75), 6, false);
+                _ownsHostBtnSprite = true;
+            }
+
+            if (_themeChrome != null && _themeChrome.btnRoyalSecondary != null)
+            {
+                _joinBtnSprite = _themeChrome.btnRoyalSecondary;
+                _ownsJoinBtnSprite = false;
+            }
+            else
+            {
+                _joinBtnSprite = CreateSlicedBevelSprite(
+                    new Color32(98, 52, 22, 255), new Color32(64, 31, 13, 255),
+                    new Color32(200, 155, 60, 255), new Color32(240, 184, 96, 80), 6, false);
+                _ownsJoinBtnSprite = true;
+            }
+
+            if (_themeChrome != null && _themeChrome.btnRoyalSlate != null)
+            {
+                _slateBtnSprite = _themeChrome.btnRoyalSlate;
+                _ownsSlateBtnSprite = false;
+            }
+            else
+            {
+                _slateBtnSprite = CreateSlicedBevelSprite(
+                    new Color32(26, 37, 54, 255), new Color32(15, 22, 34, 255),
+                    new Color32(198, 164, 92, 240), new Color32(56, 189, 248, 40), 6, false);
+                _ownsSlateBtnSprite = true;
+            }
+
+            if (_themeChrome != null && _themeChrome.btnOrangeChamfer != null)
+            {
+                _backBtnSprite = _themeChrome.btnOrangeChamfer;
+                _ownsBackBtnSprite = false;
+            }
+            else
+            {
+                _backBtnSprite = CreateSlicedBevelSprite(
+                    new Color32(158, 88, 30, 255), new Color32(96, 48, 14, 255),
+                    new Color32(236, 168, 72, 255), new Color32(255, 194, 96, 85), 6, true);
+                _ownsBackBtnSprite = true;
+            }
+
+            if (_themeChrome != null && _themeChrome.topBadgeBacking != null)
+            {
+                _topBadgeSprite = _themeChrome.topBadgeBacking;
+                _ownsTopBadgeSprite = false;
+            }
+            else
+            {
+                _topBadgeSprite = CreateSlicedBevelSprite(
+                    new Color32(18, 26, 38, 245), new Color32(12, 18, 28, 245),
+                    new Color32(58, 78, 98, 230), new Color32(56, 189, 248, 24), 10, false);
+                _ownsTopBadgeSprite = true;
+            }
+
+            Sprite fetchedSignal = _themeChrome != null && _themeChrome.signalIcon != null
+                ? _themeChrome.signalIcon
+                : Resources.Load<Sprite>("AAOH/UI/icon-signal");
             if (fetchedSignal != null)
             {
                 _signalIconSprite = fetchedSignal;
@@ -523,11 +582,10 @@ namespace AAOH.Net
             tex.wrapMode = TextureWrapMode.Clamp;
 
             Color32 topBg = new Color32(20, 30, 44, 245);
-            Color32 botBg = new Color32(12, 18, 28, 248);
-            Color32 steel = new Color32(44, 62, 80, 255);
-            Color32 cyanRim = new Color32(56, 189, 248, 200);
+            Color32 botBg = new Color32(10, 15, 22, 248);
             Color32 gold = new Color32(200, 155, 60, 255);
-            Color32 goldHi = new Color32(235, 198, 112, 255);
+            Color32 goldHi = new Color32(230, 213, 184, 255);
+            Color32 groove = new Color32(7, 10, 16, 252);
 
             var pixels = new Color32[size * size];
             for (int y = 0; y < size; y++)
@@ -545,29 +603,9 @@ namespace AAOH.Net
                         continue;
                     }
 
-                    bool isOuterRim = dx <= 1 || dy <= 1 || cornerSum <= chamfer + 1;
-                    bool isInnerBevel = !isOuterRim && (dx == 2 || dy == 2 || cornerSum == chamfer + 2);
-                    bool isCornerBracket = (dx <= 11 && dy <= 4) || (dy <= 11 && dx <= 4);
-
-                    Color32 col = baseCol;
-                    if (isCornerBracket && (dx <= 2 || dy <= 2 || cornerSum <= chamfer + 3))
-                    {
-                        col = (dx == 0 || dy == 0) ? goldHi : gold;
-                    }
-                    else if (isOuterRim)
-                    {
-                        col = (y > size - 4) ? cyanRim : steel;
-                    }
-                    else if (isInnerBevel)
-                    {
-                        col = Color32.Lerp(baseCol, new Color32(56, 189, 248, 255), 0.28f);
-                    }
-                    else if (dx <= 6 || dy <= 6)
-                    {
-                        col = Color32.Lerp(baseCol, new Color32(56, 189, 248, 255), 0.08f);
-                    }
-
-                    pixels[y * size + x] = col;
+                    bool isOuter = dx == 0 || dy == 0 || cornerSum == chamfer;
+                    bool isGold = dx <= 2 || dy <= 2 || cornerSum <= chamfer + 2;
+                    pixels[y * size + x] = isOuter ? groove : (isGold ? Color32.Lerp(gold, goldHi, vt * 0.5f) : baseCol);
                 }
             }
 
@@ -649,11 +687,9 @@ namespace AAOH.Net
                     float absX = Mathf.Abs(dx);
                     bool draw = false;
 
-                    // Center dot + tower stem
                     if (dist <= 3.2f) draw = true;
                     if (y >= 11 && y <= 24 && absX <= 1.4f + (24 - y) * 0.12f) draw = true;
 
-                    // Side signal arcs
                     if (absX >= 3.0f && dy > -6.5f)
                     {
                         if (Mathf.Abs(dist - 8.2f) <= 1.25f || Mathf.Abs(dist - 13.8f) <= 1.25f)
@@ -688,129 +724,245 @@ namespace AAOH.Net
             RectTransform rootRt = canvasGo.GetComponent<RectTransform>();
 
             var safeGo = new GameObject("NetSafeArea", typeof(RectTransform), typeof(SafeAreaFitter));
-            RectTransform safeRt = safeGo.GetComponent<RectTransform>();
-            safeRt.SetParent(rootRt, false);
-            Stretch(safeRt, 0f, 0f, 1f, 1f);
+            _safeRt = safeGo.GetComponent<RectTransform>();
+            _safeRt.SetParent(rootRt, false);
+            Stretch(_safeRt, 0f, 0f, 1f, 1f);
 
-            // 1. Floating "MULTIPLAYER" Pill Button on Setup Screen (obsidian/gold matching SetupTopBar chrome)
+            // 1. Floating "MULTIPLAYER" Pill Button on Setup Screen
             Button entryBtn = CreateStyledButton(
                 "NetMultiplayerEntryBtn",
-                safeRt,
+                _safeRt,
                 "MULTIPLAYER",
                 _slateBtnSprite,
                 Color.white,
-                18f,
+                17f,
                 GoldHeader,
                 out _entryBtnGo);
-            RectTransform entryRt = _entryBtnGo.GetComponent<RectTransform>();
-            entryRt.anchorMin = new Vector2(1f, 1f);
-            entryRt.anchorMax = new Vector2(1f, 1f);
-            entryRt.pivot = new Vector2(1f, 1f);
-            entryRt.anchoredPosition = new Vector2(-18f, -124f);
-            entryRt.sizeDelta = new Vector2(216f, 52f);
-            Outline entryOutline = _entryBtnGo.AddComponent<Outline>();
-            entryOutline.effectColor = GoldAccent;
-            entryOutline.effectDistance = new Vector2(1.5f, -1.5f);
+            _entryBtnRt = _entryBtnGo.GetComponent<RectTransform>();
+            _entryBtnRt.anchorMin = new Vector2(1f, 1f);
+            _entryBtnRt.anchorMax = new Vector2(1f, 1f);
+            _entryBtnRt.pivot = new Vector2(1f, 1f);
+            _entryBtnRt.anchoredPosition = new Vector2(-18f, -118f);
+            _entryBtnRt.sizeDelta = new Vector2(214f, 52f);
             entryBtn.onClick.AddListener(OpenLobby);
 
-            // 2. Centered Online + LAN Lobby Panel
+            // 2. Centered Online + LAN Lobby Panel (Backdrop spans full screen; SafeArea wrapper prevents notch clipping)
             _lobbyRoot = CreatePanel("NetLobbyModalBackdrop", rootRt, DimmerBg, out RectTransform backdropRt);
             Stretch(backdropRt, 0f, 0f, 1f, 1f);
 
-            GameObject card = CreateStyledPanel("NetLobbyCard", backdropRt, _modalCardSprite, Color.white, out RectTransform cardRt);
-            cardRt.anchorMin = new Vector2(0.5f, 0.5f);
-            cardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            cardRt.pivot = new Vector2(0.5f, 0.5f);
-            cardRt.anchoredPosition = Vector2.zero;
-            cardRt.sizeDelta = new Vector2(920f, 0f);
+            var lobbySafeGo = new GameObject("NetLobbySafeWrapper", typeof(RectTransform), typeof(SafeAreaFitter));
+            _lobbySafeWrapperRt = lobbySafeGo.GetComponent<RectTransform>();
+            _lobbySafeWrapperRt.SetParent(backdropRt, false);
+            Stretch(_lobbySafeWrapperRt, 0f, 0f, 1f, 1f);
+
+            GameObject card = CreateStyledPanel("NetLobbyCard", _lobbySafeWrapperRt, _modalCardSprite, Color.white, out _lobbyCardRt);
+            _lobbyCardRt.anchorMin = new Vector2(0.5f, 0.5f);
+            _lobbyCardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            _lobbyCardRt.pivot = new Vector2(0.5f, 0.5f);
+            _lobbyCardRt.anchoredPosition = Vector2.zero;
+            _lobbyCardRt.sizeDelta = new Vector2(920f, 640f);
             Shadow cardShadow = card.AddComponent<Shadow>();
             cardShadow.effectColor = new Color(0f, 0f, 0f, 0.65f);
             cardShadow.effectDistance = new Vector2(0f, -10f);
-            var cardFitter = card.AddComponent<ContentSizeFitter>();
-            cardFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
-            cardFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var cardVlg = card.AddComponent<VerticalLayoutGroup>();
-            cardVlg.padding = new RectOffset(30, 30, 24, 24);
-            cardVlg.spacing = 14f;
-            cardVlg.childControlWidth = true;
-            cardVlg.childControlHeight = false;
-            cardVlg.childForceExpandWidth = true;
 
-            GameObject headerRow = CreateHorizontalRow("HeaderRow", cardRt, 50f, 12f);
-            TMP_Text title = CreateText("LobbyTitle", headerRow.transform, "MULTIPLAYER (1v1 TURN-BASED)", 25f, FontStyles.Bold, GoldHeader, TextAlignmentOptions.Left);
-            title.characterSpacing = 1.6f;
-            title.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
-            title.GetComponent<LayoutElement>().preferredHeight = 46f;
-            Button closeBtn = CreateStyledButton("LobbyCloseBtn", headerRow.transform, "CANCEL", _crimsonBtnSprite, Color.white, 17f, Color.white, out GameObject closeGo);
-            SetFixedSize(closeGo, 146f, 44f);
+            // Top Star Crest Medallion (matches BattleSettingsModal / SetupSettingsModal)
+            if (_crestSprite != null)
+            {
+                GameObject crest = CreateStyledPanel("LobbyCrest", _lobbyCardRt, _crestSprite, Color.white, out RectTransform cRt);
+                cRt.anchorMin = new Vector2(0.5f, 1f);
+                cRt.anchorMax = new Vector2(0.5f, 1f);
+                cRt.pivot = new Vector2(0.5f, 0.5f);
+                cRt.anchoredPosition = new Vector2(0f, -2f);
+                cRt.sizeDelta = new Vector2(98f, 62f);
+                crest.GetComponent<Image>().raycastTarget = false;
+            }
+
+            // Header Strip + Crown Icon + Diamond X Close Button + Gold Hairline Rule
+            var headerGo = new GameObject("HeaderRow", typeof(RectTransform));
+            RectTransform hdrRt = headerGo.GetComponent<RectTransform>();
+            hdrRt.SetParent(_lobbyCardRt, false);
+            hdrRt.anchorMin = new Vector2(0f, 1f);
+            hdrRt.anchorMax = new Vector2(1f, 1f);
+            hdrRt.pivot = new Vector2(0.5f, 1f);
+            hdrRt.offsetMin = new Vector2(26f, -72f);
+            hdrRt.offsetMax = new Vector2(-26f, -14f);
+
+            float titleLeftOffset = 0f;
+            if (_crownIconSprite != null)
+            {
+                GameObject iconGo = CreateStyledPanel("LobbyHeaderIcon", hdrRt, _crownIconSprite, Color.white, out RectTransform iconRt);
+                iconRt.anchorMin = new Vector2(0f, 0.5f);
+                iconRt.anchorMax = new Vector2(0f, 0.5f);
+                iconRt.pivot = new Vector2(0f, 0.5f);
+                iconRt.anchoredPosition = Vector2.zero;
+                iconRt.sizeDelta = new Vector2(28f, 28f);
+                var iconImg = iconGo.GetComponent<Image>();
+                iconImg.preserveAspect = true;
+                iconImg.raycastTarget = false;
+                titleLeftOffset = 38f;
+            }
+
+            TMP_Text title = CreateText("LobbyTitle", hdrRt, "MULTIPLAYER (1v1 TURN-BASED)", 24f, FontStyles.Bold, GoldHeader, TextAlignmentOptions.Left);
+            title.characterSpacing = 1.4f;
+            title.rectTransform.anchorMin = Vector2.zero;
+            title.rectTransform.anchorMax = new Vector2(0.86f, 1f);
+            title.rectTransform.offsetMin = new Vector2(titleLeftOffset, 0f);
+            title.rectTransform.offsetMax = Vector2.zero;
+            title.fontSizeMin = 15f;
+            title.fontSizeMax = 25f;
+
+            Sprite closeSprite = _diamondBtnSprite != null ? _diamondBtnSprite : _slateBtnSprite;
+            Button closeBtn = CreateStyledButton("LobbyCloseBtn", hdrRt, "X", closeSprite, Color.white, 20f, MutedSlate, out GameObject closeGo);
+            RectTransform closeRt = closeGo.GetComponent<RectTransform>();
+            closeRt.anchorMin = new Vector2(1f, 0.5f);
+            closeRt.anchorMax = new Vector2(1f, 0.5f);
+            closeRt.pivot = new Vector2(1f, 0.5f);
+            closeRt.anchoredPosition = Vector2.zero;
+            closeRt.sizeDelta = new Vector2(46f, 46f);
             closeBtn.onClick.AddListener(CloseLobbyAndCancel);
 
-            _picksSummaryText = CreateText("PicksSummaryText", cardRt, "Select Guild & Path on Setup screen first.", 18f, FontStyles.Normal, GoldHeader, TextAlignmentOptions.Center);
-            _picksSummaryText.gameObject.AddComponent<LayoutElement>().preferredHeight = 46f;
+            GameObject ruleGo = CreatePanel("LobbyHeaderGoldRule", _lobbyCardRt, GoldRuleColor, out RectTransform ruleRt);
+            ruleRt.anchorMin = new Vector2(0f, 1f);
+            ruleRt.anchorMax = new Vector2(1f, 1f);
+            ruleRt.pivot = new Vector2(0.5f, 1f);
+            ruleRt.offsetMin = new Vector2(26f, -76f);
+            ruleRt.offsetMax = new Vector2(-26f, -74f);
+            ruleGo.GetComponent<Image>().raycastTarget = false;
+
+            // Vertical Scrollable Body (fits cleanly without scroll on standard screens, scrolls on tiny/keyboard layouts)
+            var scrollGo = new GameObject("LobbyModalScroll", typeof(RectTransform), typeof(ScrollRect));
+            RectTransform sRt = scrollGo.GetComponent<RectTransform>();
+            sRt.SetParent(_lobbyCardRt, false);
+            sRt.anchorMin = Vector2.zero;
+            sRt.anchorMax = Vector2.one;
+            sRt.offsetMin = new Vector2(24f, 84f);
+            sRt.offsetMax = new Vector2(-24f, -80f);
+
+            var vpGo = new GameObject("Viewport", typeof(RectTransform), typeof(Image), typeof(RectMask2D));
+            RectTransform vpRt = vpGo.GetComponent<RectTransform>();
+            vpRt.SetParent(sRt, false);
+            Stretch(vpRt, 0f, 0f, 1f, 1f);
+            vpGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.004f);
+            vpGo.GetComponent<RectMask2D>().padding = new Vector4(0f, 2f, 0f, 2f);
+
+            var contentGo = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            RectTransform ctRt = contentGo.GetComponent<RectTransform>();
+            ctRt.SetParent(vpRt, false);
+            ctRt.anchorMin = new Vector2(0f, 1f);
+            ctRt.anchorMax = new Vector2(1f, 1f);
+            ctRt.pivot = new Vector2(0.5f, 1f);
+            ctRt.anchoredPosition = Vector2.zero;
+            ctRt.sizeDelta = Vector2.zero;
+
+            var ctVlg = contentGo.GetComponent<VerticalLayoutGroup>();
+            ctVlg.padding = new RectOffset(4, 4, 2, 4);
+            ctVlg.spacing = 7f;
+            ctVlg.childControlWidth = true;
+            ctVlg.childControlHeight = true;
+            ctVlg.childForceExpandWidth = true;
+            ctVlg.childForceExpandHeight = false;
+
+            var ctFitter = contentGo.GetComponent<ContentSizeFitter>();
+            ctFitter.horizontalFit = ContentSizeFitter.FitMode.Unconstrained;
+            ctFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var scroll = scrollGo.GetComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 42f;
+            scroll.viewport = vpRt;
+            scroll.content = ctRt;
+
+            // Selected Loadout Summary Card
+            GameObject picksCard = CreateStyledPanel("PicksSummaryCard", ctRt, _slateBtnSprite, Color.white, out RectTransform picksCardRt);
+            picksCard.AddComponent<LayoutElement>().preferredHeight = 64f;
+            var picksVlg = picksCard.AddComponent<VerticalLayoutGroup>();
+            picksVlg.padding = new RectOffset(18, 18, 9, 9);
+            picksVlg.childControlWidth = true;
+            picksVlg.childControlHeight = true;
+            picksVlg.childAlignment = TextAnchor.MiddleCenter;
+
+            _picksSummaryText = CreateText("PicksSummaryText", picksCardRt, "Select Guild & Path on Setup screen first.", 15f, FontStyles.Normal, Color.white, TextAlignmentOptions.Center);
+            _picksSummaryText.fontSizeMin = 11f;
+            _picksSummaryText.fontSizeMax = 15.5f;
 
             // ONLINE (Relay Join Code) Section
-            TMP_Text onlineHdr = CreateText("OnlineSectionLabel", cardRt, "ONLINE (RELAY JOIN CODE)", 15f, FontStyles.Bold, GoldAccent, TextAlignmentOptions.Left);
-            onlineHdr.characterSpacing = 1.8f;
-            onlineHdr.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
+            TMP_Text onlineHdr = CreateText("OnlineSectionLabel", ctRt, "ONLINE (RELAY JOIN CODE)", 14f, FontStyles.Bold, GoldAccent, TextAlignmentOptions.Left);
+            onlineHdr.characterSpacing = 1.6f;
+            onlineHdr.gameObject.AddComponent<LayoutElement>().preferredHeight = 20f;
 
-            GameObject onlineHostRow = CreateHorizontalRow("HostOnlineRow", cardRt, 58f, 10f);
-            _hostOnlineBtn = CreateStyledButton("HostOnlineBtn", onlineHostRow.transform, "HOST ONLINE", _emeraldBtnSprite, Color.white, 20f, Color.white, out GameObject hostOnlineGo);
-            hostOnlineGo.AddComponent<LayoutElement>().flexibleWidth = 1.15f;
-            hostOnlineGo.GetComponent<LayoutElement>().preferredHeight = 58f;
+            GameObject onlineHostRow = CreateHorizontalRow("HostOnlineRow", ctRt, 50f, 10f);
+            _hostOnlineBtn = CreateStyledButton("HostOnlineBtn", onlineHostRow.transform, "HOST ONLINE", _hostBtnSprite, Color.white, 18f, Color.white, out GameObject hostOnlineGo);
+            var hostOnlineLe = hostOnlineGo.AddComponent<LayoutElement>();
+            hostOnlineLe.minWidth = 140f;
+            hostOnlineLe.flexibleWidth = 1.15f;
+            hostOnlineLe.preferredHeight = 50f;
             AttachLeftButtonIcon(_hostOnlineBtn, _signalIconSprite);
             _hostOnlineBtn.onClick.AddListener(OnHostOnlineClicked);
 
-            _hostedCodeDisplay = CreateSessionCodeBox("HostedJoinCodeDisplay", onlineHostRow.transform, "Session Code", 58f);
+            _hostedCodeDisplay = CreateSessionCodeBox("HostedJoinCodeDisplay", onlineHostRow.transform, "Session Code", 50f);
             _hostedCodeDisplay.readOnly = true;
-            _hostedCodeDisplay.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.0f;
-            _hostedCodeDisplay.gameObject.GetComponent<LayoutElement>().preferredHeight = 58f;
+            var codeLe = _hostedCodeDisplay.gameObject.AddComponent<LayoutElement>();
+            codeLe.minWidth = 110f;
+            codeLe.flexibleWidth = 1.0f;
+            codeLe.preferredHeight = 50f;
 
-            _copyCodeBtn = CreateStyledButton("CopyJoinCodeBtn", onlineHostRow.transform, "COPY", _slateBtnSprite, Color.white, 18f, Color.white, out GameObject copyGo);
-            SetFixedSize(copyGo, 112f, 58f);
+            _copyCodeBtn = CreateStyledButton("CopyJoinCodeBtn", onlineHostRow.transform, "COPY", _slateBtnSprite, Color.white, 17f, GoldHeader, out GameObject copyGo);
+            SetFixedSize(copyGo, 104f, 50f);
             _copyCodeBtn.interactable = false;
             _copyCodeBtn.onClick.AddListener(OnCopyJoinCodeClicked);
 
-            GameObject onlineJoinRow = CreateHorizontalRow("JoinOnlineRow", cardRt, 58f, 10f);
-            _joinCodeInput = CreateInput("JoinCodeInput", onlineJoinRow.transform, "Enter Join Code", 58f);
+            GameObject onlineJoinRow = CreateHorizontalRow("JoinOnlineRow", ctRt, 50f, 10f);
+            _joinCodeInput = CreateInput("JoinCodeInput", onlineJoinRow.transform, "Enter Join Code", 50f);
             _joinCodeInput.characterLimit = 16;
+            _joinCodeInput.keyboardType = TouchScreenKeyboardType.ASCIICapable;
             _joinCodeInput.onValidateInput += ValidateUpperCaseInputChar;
             _joinCodeInput.onValueChanged.AddListener(HandleJoinCodeValueChanged);
             _joinCodeInput.onSubmit.AddListener(HandleJoinCodeSubmit);
-            _joinCodeInput.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.4f;
-            _joinCodeInput.gameObject.GetComponent<LayoutElement>().preferredHeight = 58f;
+            var joinCodeLe = _joinCodeInput.gameObject.AddComponent<LayoutElement>();
+            joinCodeLe.minWidth = 160f;
+            joinCodeLe.flexibleWidth = 1.4f;
+            joinCodeLe.preferredHeight = 50f;
 
-            _joinOnlineBtn = CreateStyledButton("JoinOnlineBtn", onlineJoinRow.transform, "JOIN ONLINE", _royalBlueBtnSprite, Color.white, 20f, Color.white, out GameObject joinOnlineGo);
-            SetFixedSize(joinOnlineGo, 224f, 58f);
+            _joinOnlineBtn = CreateStyledButton("JoinOnlineBtn", onlineJoinRow.transform, "JOIN ONLINE", _joinBtnSprite, Color.white, 18f, Color.white, out GameObject joinOnlineGo);
+            SetFixedSize(joinOnlineGo, 210f, 50f);
             _joinOnlineBtn.onClick.AddListener(OnJoinOnlineClicked);
 
             // LAN (Direct Wi-Fi) Section
-            TMP_Text lanHdr = CreateText("LanSectionLabel", cardRt, "LAN (DIRECT WI-FI)", 15f, FontStyles.Bold, GoldAccent, TextAlignmentOptions.Left);
-            lanHdr.characterSpacing = 1.8f;
-            lanHdr.gameObject.AddComponent<LayoutElement>().preferredHeight = 22f;
+            TMP_Text lanHdr = CreateText("LanSectionLabel", ctRt, "LAN (DIRECT WI-FI)", 14f, FontStyles.Bold, GoldAccent, TextAlignmentOptions.Left);
+            lanHdr.characterSpacing = 1.6f;
+            lanHdr.gameObject.AddComponent<LayoutElement>().preferredHeight = 20f;
 
-            GameObject hostRow = CreateHorizontalRow("HostLanRow", cardRt, 58f, 10f);
-            _hostLanBtn = CreateStyledButton("HostLanBtn", hostRow.transform, "HOST LAN", _emeraldBtnSprite, Color.white, 20f, Color.white, out GameObject hostBtnGo);
-            hostBtnGo.AddComponent<LayoutElement>().flexibleWidth = 1.4f;
-            hostBtnGo.GetComponent<LayoutElement>().preferredHeight = 58f;
+            GameObject hostRow = CreateHorizontalRow("HostLanRow", ctRt, 50f, 10f);
+            _hostLanBtn = CreateStyledButton("HostLanBtn", hostRow.transform, "HOST LAN", _hostBtnSprite, Color.white, 18f, Color.white, out GameObject hostBtnGo);
+            var hostLanLe = hostBtnGo.AddComponent<LayoutElement>();
+            hostLanLe.minWidth = 160f;
+            hostLanLe.flexibleWidth = 1.4f;
+            hostLanLe.preferredHeight = 50f;
             _hostLanBtn.onClick.AddListener(OnHostLanClicked);
 
-            _portInput = CreateInput("PortInput", hostRow.transform, "7777", 58f);
+            _portInput = CreateInput("PortInput", hostRow.transform, "7777", 50f);
             _portInput.text = NetConnection.DefaultLanPort.ToString();
             _portInput.contentType = TMP_InputField.ContentType.IntegerNumber;
-            SetFixedSize(_portInput.gameObject, 156f, 58f);
+            _portInput.keyboardType = TouchScreenKeyboardType.NumberPad;
+            SetFixedSize(_portInput.gameObject, 146f, 50f);
 
-            GameObject joinRow = CreateHorizontalRow("JoinLanRow", cardRt, 58f, 10f);
-            _ipInput = CreateInput("IpInput", joinRow.transform, "127.0.0.1", 58f);
+            GameObject joinRow = CreateHorizontalRow("JoinLanRow", ctRt, 50f, 10f);
+            _ipInput = CreateInput("IpInput", joinRow.transform, "127.0.0.1", 50f);
             _ipInput.text = "127.0.0.1";
-            _ipInput.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1.4f;
-            _ipInput.gameObject.GetComponent<LayoutElement>().preferredHeight = 58f;
+            _ipInput.keyboardType = TouchScreenKeyboardType.NumbersAndPunctuation;
+            var ipLe = _ipInput.gameObject.AddComponent<LayoutElement>();
+            ipLe.minWidth = 160f;
+            ipLe.flexibleWidth = 1.4f;
+            ipLe.preferredHeight = 50f;
 
-            _joinLanBtn = CreateStyledButton("JoinLanBtn", joinRow.transform, "JOIN LAN", _royalBlueBtnSprite, Color.white, 20f, Color.white, out GameObject joinBtnGo);
-            SetFixedSize(joinBtnGo, 224f, 58f);
+            _joinLanBtn = CreateStyledButton("JoinLanBtn", joinRow.transform, "JOIN LAN", _joinBtnSprite, Color.white, 18f, Color.white, out GameObject joinBtnGo);
+            SetFixedSize(joinBtnGo, 210f, 50f);
             _joinLanBtn.onClick.AddListener(OnJoinLanClicked);
 
-            // Status pill footer (compact centered pill matching mockup)
-            GameObject pillRow = CreateHorizontalRow("StatusPillRow", cardRt, 36f, 0f);
+            // Status Pill Row
+            GameObject pillRow = CreateHorizontalRow("StatusPillRow", ctRt, 34f, 0f);
             var pillRowHlg = pillRow.GetComponent<HorizontalLayoutGroup>();
             pillRowHlg.childAlignment = TextAnchor.MiddleCenter;
             pillRowHlg.childControlWidth = true;
@@ -822,10 +974,10 @@ namespace AAOH.Net
             leftSpacer.transform.SetParent(pillRow.transform, false);
             leftSpacer.GetComponent<LayoutElement>().flexibleWidth = 1f;
 
-            GameObject pill = CreateStyledPanel("StatusPill", pillRow.transform, _statusPillSprite, Color.white, out RectTransform pillRt);
-            pillRt.sizeDelta = new Vector2(128f, 34f);
+            GameObject pill = CreateStyledPanel("StatusPill", pillRow.transform, _topBadgeSprite, Color.white, out RectTransform pillRt);
+            pillRt.sizeDelta = new Vector2(136f, 34f);
             var pillLe = pill.AddComponent<LayoutElement>();
-            pillLe.minWidth = 112f;
+            pillLe.minWidth = 120f;
             pillLe.minHeight = 34f;
             pillLe.preferredHeight = 34f;
             pillLe.flexibleHeight = 0f;
@@ -837,66 +989,208 @@ namespace AAOH.Net
             pillHlg.childAlignment = TextAnchor.MiddleCenter;
             pillHlg.childControlWidth = true;
             pillHlg.childControlHeight = true;
-            _statusText = CreateText("StatusText", pillRt, "Offline", 16f, FontStyles.Normal, MutedSlate, TextAlignmentOptions.Center);
-            _statusText.enableAutoSizing = false;
+            _statusText = CreateText("StatusText", pillRt, "Offline", 15f, FontStyles.Bold, MutedSlate, TextAlignmentOptions.Center);
+            _statusText.enableAutoSizing = true;
+            _statusText.fontSizeMin = 12f;
+            _statusText.fontSizeMax = 15f;
             _statusText.textWrappingMode = TextWrappingModes.NoWrap;
 
             GameObject rightSpacer = new GameObject("RightSpacer", typeof(RectTransform), typeof(LayoutElement));
             rightSpacer.transform.SetParent(pillRow.transform, false);
             rightSpacer.GetComponent<LayoutElement>().flexibleWidth = 1f;
 
-            _cancelBtn = CreateStyledButton("LobbyCancelBtn", cardRt, "DISCONNECT / BACK", _amberHatchedBtnSprite, Color.white, 19f, Color.white, out GameObject cancelGo);
+            // Sticky Footer: DISCONNECT / BACK
+            var footerGo = new GameObject("LobbyModalFooter", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+            RectTransform footerRt = footerGo.GetComponent<RectTransform>();
+            footerRt.SetParent(_lobbyCardRt, false);
+            footerRt.anchorMin = new Vector2(0f, 0f);
+            footerRt.anchorMax = new Vector2(1f, 0f);
+            footerRt.pivot = new Vector2(0.5f, 0f);
+            footerRt.offsetMin = new Vector2(26f, 16f);
+            footerRt.offsetMax = new Vector2(-26f, 76f);
+            var footerHlg = footerGo.GetComponent<HorizontalLayoutGroup>();
+            footerHlg.childControlWidth = true;
+            footerHlg.childControlHeight = true;
+            footerHlg.childForceExpandWidth = true;
+
+            _cancelBtn = CreateStyledButton("LobbyCancelBtn", footerGo.transform, "DISCONNECT / BACK", _backBtnSprite, Color.white, 18f, Color.white, out GameObject cancelGo);
             cancelGo.AddComponent<LayoutElement>().preferredHeight = 56f;
             _cancelBtn.onClick.AddListener(CloseLobbyAndCancel);
 
             _lobbyRoot.SetActive(false);
 
-            // 3. Waiting for Opponent Rematch Overlay (§7)
+            // 3. Waiting for Opponent Rematch Overlay (same obsidian/gold theme inside SafeArea)
             _rematchWaitRoot = CreatePanel("NetRematchWaitingPanel", rootRt, DimmerBg, out RectTransform remBackRt);
             Stretch(remBackRt, 0f, 0f, 1f, 1f);
-            GameObject remCard = CreateStyledPanel("NetRematchCard", remBackRt, _modalCardSprite, Color.white, out RectTransform remCardRt);
-            remCardRt.anchorMin = new Vector2(0.5f, 0.5f);
-            remCardRt.anchorMax = new Vector2(0.5f, 0.5f);
-            remCardRt.pivot = new Vector2(0.5f, 0.5f);
-            remCardRt.anchoredPosition = Vector2.zero;
-            remCardRt.sizeDelta = new Vector2(720f, 0f);
-            var remFitter = remCard.AddComponent<ContentSizeFitter>();
-            remFitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-            var remVlg = remCard.AddComponent<VerticalLayoutGroup>();
-            remVlg.padding = new RectOffset(28, 28, 26, 26);
-            remVlg.spacing = 18f;
-            remVlg.childControlWidth = true;
-            remVlg.childControlHeight = false;
+            var remSafeGo = new GameObject("NetRematchSafeWrapper", typeof(RectTransform), typeof(SafeAreaFitter));
+            RectTransform remSafeRt = remSafeGo.GetComponent<RectTransform>();
+            remSafeRt.SetParent(remBackRt, false);
+            Stretch(remSafeRt, 0f, 0f, 1f, 1f);
 
-            TMP_Text remTxt = CreateText("WaitingText", remCardRt, "Waiting for opponent...", 26f, FontStyles.Bold, GoldHeader, TextAlignmentOptions.Center);
-            remTxt.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
+            GameObject remCard = CreateStyledPanel("NetRematchCard", remSafeRt, _modalCardSprite, Color.white, out _rematchCardRt);
+            _rematchCardRt.anchorMin = new Vector2(0.5f, 0.5f);
+            _rematchCardRt.anchorMax = new Vector2(0.5f, 0.5f);
+            _rematchCardRt.pivot = new Vector2(0.5f, 0.5f);
+            _rematchCardRt.anchoredPosition = Vector2.zero;
+            _rematchCardRt.sizeDelta = new Vector2(580f, 290f);
 
-            Button leaveRemBtn = CreateStyledButton("WaitingLeaveBtn", remCardRt, "LEAVE", _amberHatchedBtnSprite, Color.white, 22f, Color.white, out GameObject leaveRemGo);
-            leaveRemGo.AddComponent<LayoutElement>().preferredHeight = 64f;
+            if (_crestSprite != null)
+            {
+                GameObject remCrest = CreateStyledPanel("RematchCrest", _rematchCardRt, _crestSprite, Color.white, out RectTransform rcRt);
+                rcRt.anchorMin = new Vector2(0.5f, 1f);
+                rcRt.anchorMax = new Vector2(0.5f, 1f);
+                rcRt.pivot = new Vector2(0.5f, 0.5f);
+                rcRt.anchoredPosition = new Vector2(0f, -2f);
+                rcRt.sizeDelta = new Vector2(96f, 60f);
+                remCrest.GetComponent<Image>().raycastTarget = false;
+            }
+
+            var remHdrGo = new GameObject("RematchHeader", typeof(RectTransform));
+            RectTransform remHdrRt = remHdrGo.GetComponent<RectTransform>();
+            remHdrRt.SetParent(_rematchCardRt, false);
+            remHdrRt.anchorMin = new Vector2(0f, 1f);
+            remHdrRt.anchorMax = new Vector2(1f, 1f);
+            remHdrRt.pivot = new Vector2(0.5f, 1f);
+            remHdrRt.offsetMin = new Vector2(26f, -68f);
+            remHdrRt.offsetMax = new Vector2(-26f, -14f);
+
+            float remTitleLeft = 0f;
+            if (_swordsIconSprite != null)
+            {
+                GameObject remIcon = CreateStyledPanel("RematchHeaderIcon", remHdrRt, _swordsIconSprite, Color.white, out RectTransform riRt);
+                riRt.anchorMin = new Vector2(0f, 0.5f);
+                riRt.anchorMax = new Vector2(0f, 0.5f);
+                riRt.pivot = new Vector2(0f, 0.5f);
+                riRt.anchoredPosition = Vector2.zero;
+                riRt.sizeDelta = new Vector2(26f, 26f);
+                var riImg = remIcon.GetComponent<Image>();
+                riImg.preserveAspect = true;
+                riImg.raycastTarget = false;
+                remTitleLeft = 36f;
+            }
+
+            TMP_Text remTitle = CreateText("RematchModalTitle", remHdrRt, "REMATCH", 22f, FontStyles.Bold, GoldHeader, TextAlignmentOptions.Left);
+            remTitle.rectTransform.anchorMin = Vector2.zero;
+            remTitle.rectTransform.anchorMax = Vector2.one;
+            remTitle.rectTransform.offsetMin = new Vector2(remTitleLeft, 0f);
+            remTitle.rectTransform.offsetMax = Vector2.zero;
+
+            GameObject remRuleGo = CreatePanel("RematchHeaderGoldRule", _rematchCardRt, GoldRuleColor, out RectTransform remRuleRt);
+            remRuleRt.anchorMin = new Vector2(0f, 1f);
+            remRuleRt.anchorMax = new Vector2(1f, 1f);
+            remRuleRt.pivot = new Vector2(0.5f, 1f);
+            remRuleRt.offsetMin = new Vector2(26f, -72f);
+            remRuleRt.offsetMax = new Vector2(-26f, -70f);
+            remRuleGo.GetComponent<Image>().raycastTarget = false;
+
+            TMP_Text remTxt = CreateText("WaitingText", _rematchCardRt, "Waiting for opponent...", 22f, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
+            remTxt.rectTransform.anchorMin = Vector2.zero;
+            remTxt.rectTransform.anchorMax = Vector2.one;
+            remTxt.rectTransform.offsetMin = new Vector2(26f, 96f);
+            remTxt.rectTransform.offsetMax = new Vector2(-26f, -82f);
+
+            Button leaveRemBtn = CreateStyledButton("WaitingLeaveBtn", _rematchCardRt, "LEAVE", _backBtnSprite, Color.white, 19f, Color.white, out GameObject leaveRemGo);
+            RectTransform leaveRemRt = leaveRemGo.GetComponent<RectTransform>();
+            leaveRemRt.anchorMin = new Vector2(0f, 0f);
+            leaveRemRt.anchorMax = new Vector2(1f, 0f);
+            leaveRemRt.pivot = new Vector2(0.5f, 0f);
+            leaveRemRt.offsetMin = new Vector2(28f, 22f);
+            leaveRemRt.offsetMax = new Vector2(-28f, 82f);
             leaveRemBtn.onClick.AddListener(() => _authority?.LeaveMatch());
 
             _rematchWaitRoot.SetActive(false);
 
-            // 4. Error / Abort Notice Overlay
-            _noticeRoot = CreateStyledPanel("NetNoticePanel", safeRt, _modalCardSprite, Color.white, out RectTransform noticeRt);
-            noticeRt.anchorMin = new Vector2(0.5f, 1f);
-            noticeRt.anchorMax = new Vector2(0.5f, 1f);
-            noticeRt.pivot = new Vector2(0.5f, 1f);
-            noticeRt.anchoredPosition = new Vector2(0f, -132f);
-            noticeRt.sizeDelta = new Vector2(880f, 112f);
+            // 4. Error / Abort Notice Banner (inside SafeArea)
+            _noticeRoot = CreateStyledPanel("NetNoticePanel", _safeRt, _modalCardSprite, Color.white, out _noticeRt);
+            _noticeRt.anchorMin = new Vector2(0.5f, 1f);
+            _noticeRt.anchorMax = new Vector2(0.5f, 1f);
+            _noticeRt.pivot = new Vector2(0.5f, 1f);
+            _noticeRt.anchoredPosition = new Vector2(0f, -124f);
+            _noticeRt.sizeDelta = new Vector2(840f, 108f);
             var noticeHlg = _noticeRoot.AddComponent<HorizontalLayoutGroup>();
-            noticeHlg.padding = new RectOffset(20, 20, 12, 12);
+            noticeHlg.padding = new RectOffset(22, 22, 14, 14);
             noticeHlg.spacing = 12f;
+            noticeHlg.childAlignment = TextAnchor.MiddleCenter;
             noticeHlg.childControlWidth = true;
             noticeHlg.childControlHeight = true;
 
-            _noticeText = CreateText("NoticeText", noticeRt, string.Empty, 20f, FontStyles.Bold, new Color(1f, 0.45f, 0.40f, 1f), TextAlignmentOptions.Left);
+            _noticeText = CreateText("NoticeText", _noticeRt, string.Empty, 19f, FontStyles.Bold, new Color(1f, 0.52f, 0.44f, 1f), TextAlignmentOptions.Left);
             _noticeText.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1f;
 
-            Button okBtn = CreateStyledButton("NoticeOkBtn", noticeRt, "OK", _slateBtnSprite, Color.white, 18f, Color.white, out GameObject okGo);
-            SetFixedSize(okGo, 110f, 52f);
+            Button okBtn = CreateStyledButton("NoticeOkBtn", _noticeRt, "OK", _slateBtnSprite, Color.white, 17f, GoldHeader, out GameObject okGo);
+            SetFixedSize(okGo, 108f, 52f);
             okBtn.onClick.AddListener(HideNotice);
             _noticeRoot.SetActive(false);
+        }
+
+        private void ApplyResponsiveLayout(bool force)
+        {
+            if (_safeRt == null) return;
+
+            Vector2 safeSize = _safeRt.rect.size;
+            if (safeSize.x <= 1f || safeSize.y <= 1f)
+            {
+                safeSize = new Vector2(Mathf.Max(1, Screen.width), Mathf.Max(1, Screen.height));
+            }
+
+            if (!force &&
+                Mathf.Approximately(safeSize.x, _lastSafeSize.x) &&
+                Mathf.Approximately(safeSize.y, _lastSafeSize.y))
+            {
+                return;
+            }
+            _lastSafeSize = safeSize;
+
+            float safeW = safeSize.x;
+            float safeH = safeSize.y;
+            bool isLandscape = safeW >= safeH;
+
+            if (_entryBtnRt != null)
+            {
+                _entryBtnRt.anchoredPosition = isLandscape ? new Vector2(-18f, -118f) : new Vector2(-18f, -142f);
+                _entryBtnRt.sizeDelta = new Vector2(isLandscape ? 214f : 204f, 52f);
+            }
+
+            if (_lobbyCardRt != null)
+            {
+                float cardW = isLandscape
+                    ? Mathf.Clamp(safeW * 0.78f, 560f, 920f)
+                    : Mathf.Clamp(safeW - 44f, 320f, 920f);
+                float cardH = isLandscape
+                    ? Mathf.Clamp(safeH - 60f, 380f, 646f)
+                    : Mathf.Clamp(safeH - 110f, 440f, 660f);
+                _lobbyCardRt.sizeDelta = new Vector2(cardW, cardH);
+
+                // Keep horizontal action rows comfortably proportioned on narrow portrait phones
+                float actionBtnW = cardW < 760f ? 176f : 210f;
+                float copyW = cardW < 760f ? 92f : 108f;
+                float portW = cardW < 760f ? 122f : 146f;
+                SetPreferredWidth(_joinOnlineBtn != null ? _joinOnlineBtn.gameObject : null, actionBtnW);
+                SetPreferredWidth(_joinLanBtn != null ? _joinLanBtn.gameObject : null, actionBtnW);
+                SetPreferredWidth(_copyCodeBtn != null ? _copyCodeBtn.gameObject : null, copyW);
+                SetPreferredWidth(_portInput != null ? _portInput.gameObject : null, portW);
+            }
+
+            if (_rematchCardRt != null)
+            {
+                float remW = Mathf.Clamp(safeW - 48f, 320f, 580f);
+                _rematchCardRt.sizeDelta = new Vector2(remW, isLandscape ? 286f : 310f);
+            }
+
+            if (_noticeRt != null)
+            {
+                float noticeW = Mathf.Clamp(safeW - 40f, 320f, 840f);
+                _noticeRt.sizeDelta = new Vector2(noticeW, 108f);
+                _noticeRt.anchoredPosition = new Vector2(0f, isLandscape ? -118f : -144f);
+            }
+        }
+
+        private static void SetPreferredWidth(GameObject go, float width)
+        {
+            if (go != null && go.TryGetComponent(out LayoutElement le))
+            {
+                le.preferredWidth = width;
+            }
         }
 
         private GameObject CreatePanel(string name, Transform parent, Color color, out RectTransform rt)
@@ -918,8 +1212,9 @@ namespace AAOH.Net
             var hlg = go.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = spacing;
             hlg.childControlWidth = true;
-            hlg.childControlHeight = false;
+            hlg.childControlHeight = true;
             hlg.childForceExpandWidth = false;
+            hlg.childForceExpandHeight = true;
             hlg.childAlignment = TextAnchor.MiddleCenter;
             return go;
         }
@@ -940,21 +1235,6 @@ namespace AAOH.Net
             tmp.fontSizeMax = size;
             tmp.raycastTarget = false;
             return tmp;
-        }
-
-        private Button CreateButton(string name, Transform parent, string label, Color bgColor, float fontSize, out GameObject go)
-        {
-            go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-            go.transform.SetParent(parent, false);
-            var img = go.GetComponent<Image>();
-            img.sprite = _whiteSprite;
-            img.color = bgColor;
-            var btn = go.GetComponent<Button>();
-            btn.targetGraphic = img;
-
-            TMP_Text txt = CreateText(name + "_Text", go.transform, label, fontSize, FontStyles.Bold, Color.white, TextAlignmentOptions.Center);
-            Stretch(txt.rectTransform, 0.05f, 0.08f, 0.95f, 0.92f);
-            return btn;
         }
 
         private GameObject CreateStyledPanel(string name, Transform parent, Sprite sprite, Color color, out RectTransform rt)
@@ -995,8 +1275,8 @@ namespace AAOH.Net
             rt.anchorMin = new Vector2(0f, 0.5f);
             rt.anchorMax = new Vector2(0f, 0.5f);
             rt.pivot = new Vector2(0f, 0.5f);
-            rt.anchoredPosition = new Vector2(18f, 0f);
-            rt.sizeDelta = new Vector2(30f, 30f);
+            rt.anchoredPosition = new Vector2(34f, 0f);
+            rt.sizeDelta = new Vector2(22f, 22f);
             var img = iconGo.GetComponent<Image>();
             img.sprite = iconSprite;
             img.preserveAspect = true;
@@ -1005,7 +1285,7 @@ namespace AAOH.Net
             Transform textChild = btn.transform.Find(btn.name + "_Text");
             if (textChild is RectTransform trt)
             {
-                trt.offsetMin = new Vector2(36f, trt.offsetMin.y);
+                trt.offsetMin = new Vector2(50f, trt.offsetMin.y);
             }
         }
 
@@ -1019,7 +1299,7 @@ namespace AAOH.Net
             img.type = _insetInputSprite != null ? Image.Type.Sliced : Image.Type.Simple;
             img.color = Color.white;
 
-            TMP_Text caption = CreateText("SessionCodeCaption", go.transform, captionText, 13f, FontStyles.Normal, MutedSlate, TextAlignmentOptions.Left);
+            TMP_Text caption = CreateText("SessionCodeCaption", go.transform, captionText, 12f, FontStyles.Normal, MutedSlate, TextAlignmentOptions.Left);
             caption.rectTransform.anchorMin = new Vector2(0.06f, 0.54f);
             caption.rectTransform.anchorMax = new Vector2(0.94f, 0.92f);
             caption.rectTransform.offsetMin = Vector2.zero;
@@ -1063,10 +1343,10 @@ namespace AAOH.Net
             areaRt.SetParent(go.transform, false);
             Stretch(areaRt, 0.05f, 0.1f, 0.95f, 0.9f);
 
-            TMP_Text ph = CreateText("Placeholder", areaRt, placeholderText, 19f, FontStyles.Italic, MutedSlate, TextAlignmentOptions.Left);
+            TMP_Text ph = CreateText("Placeholder", areaRt, placeholderText, 18f, FontStyles.Italic, MutedSlate, TextAlignmentOptions.Left);
             Stretch(ph.rectTransform, 0f, 0f, 1f, 1f);
 
-            TMP_Text val = CreateText("Text", areaRt, string.Empty, 19f, FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
+            TMP_Text val = CreateText("Text", areaRt, string.Empty, 18f, FontStyles.Normal, Color.white, TextAlignmentOptions.Left);
             Stretch(val.rectTransform, 0f, 0f, 1f, 1f);
             val.enableAutoSizing = false;
 
@@ -1075,8 +1355,9 @@ namespace AAOH.Net
             input.textViewport = areaRt;
             input.textComponent = val;
             input.placeholder = ph;
+            input.shouldHideMobileInput = false;
             if (_font != null) input.fontAsset = _font;
-            input.pointSize = 19f;
+            input.pointSize = 18f;
             go.SetActive(true);
             return input;
         }
