@@ -8,7 +8,7 @@ namespace AAOH.UI
 {
     public sealed partial class AAOHSetupFantasyBridge
     {
-        PreviewDialGraphic _shutters, _banner;
+        ArenaShiftEffect _arenaShift;
         Button _previousOpponent, _nextOpponent;
         AudioManager _mixer;
         AudioClip _phaseSound, _gateSound;
@@ -16,7 +16,7 @@ namespace AAOH.UI
         Material _phase, _original;
         float _phaseTime, _gateTime;
         int _pendingStep;
-        const float CloseTime = .145f, OpenTime = .31f, PhaseDuration = .32f;
+        const float ChargeTime = .145f, DecayTime = .31f, PhaseDuration = .32f;
 
         void BuildPreviewControls()
         {
@@ -33,21 +33,7 @@ namespace AAOH.UI
             // Extend the small bottom chrome keys into the adjacent empty margin.
             quickPrevGuildButton.targetGraphic.raycastPadding = new Vector4(-16, -6, -8, -6);
             quickNextGuildButton.targetGraphic.raycastPadding = new Vector4(-16, -6, -8, -6);
-            _shutters = CreateGraphic("ArenaShutters");
-            _shutters.shutter = true;
-            _shutters.raycastTarget = false;
-            var rt = _shutters.rectTransform;
-            rt.anchorMin = Vector2.zero;
-            rt.anchorMax = Vector2.one;
-            rt.sizeDelta = new Vector2(420, 320);
-            _banner = CreateGraphic("DestinationBanner");
-            _banner.shutter = true;
-            _banner.raycastTarget = false;
-            _banner.rectTransform.SetParent(rt, false);
-            _banner.rectTransform.anchorMin = Vector2.zero;
-            _banner.rectTransform.anchorMax = Vector2.one;
-            _banner.rectTransform.sizeDelta = Vector2.zero;
-            _shutters.gameObject.SetActive(false);
+            _arenaShift = new ArenaShiftEffect();
             _mixer = FindAnyObjectByType<AudioManager>(FindObjectsInactive.Include);
             _phaseSound = Resources.Load<AudioClip>("AAOH/Audio/DuelistShift");
             _gateSound = Resources.Load<AudioClip>("AAOH/Audio/ArenaShift");
@@ -137,21 +123,18 @@ namespace AAOH.UI
 
         void RequestArena(int direction)
         {
-            if (_shutters == null || !isActiveAndEnabled)
+            if (_arenaShift == null || !isActiveAndEnabled)
             {
                 setupUI.CycleTerrain(direction);
                 return;
             }
             _mixer?.PlayOneShot(_gateSound, .88f, direction > 0 ? 1f : .93f);
             _pendingStep += direction;
-            _banner.artwork = setupUI.PreviewTerrain(_pendingStep)?.Thumbnail;
-            _banner.enabled = _banner.artwork != null;
-            _banner.SetMaterialDirty();
-            if (_gateTime > OpenTime) return;
-            if (_gateTime == 0) _banner.direction = _shutters.direction = direction;
-            // Reverse a partially open shutter on rapid taps.
-            _gateTime = OpenTime + CloseTime * (1 - _gateTime / OpenTime);
-            _shutters.gameObject.SetActive(true);
+            var destination = setupUI.PreviewTerrain(_pendingStep);
+            _arenaShift.Begin(direction, destination != null ? destination.AmbientColor : Color.white);
+            // Keep the current displacement on quick reversals. Coalesce taps before impact.
+            if (_gateTime <= DecayTime)
+                _gateTime = DecayTime + ChargeTime * (1 - _gateTime / DecayTime);
         }
 
         void CommitArena()
@@ -163,23 +146,21 @@ namespace AAOH.UI
 
         void LateUpdate()
         {
-            if (_shutters == null) return;
+            if (_arenaShift == null) return;
             // A cold terrain load can stall a frame. Keep the reveal visible after that hitch.
             float dt = Time.captureDeltaTime > 0 ? Time.captureDeltaTime : Mathf.Min(Time.unscaledDeltaTime, 1f / 30f);
             if (_gateTime > 0)
             {
                 _gateTime = Mathf.Max(0, _gateTime - dt);
-                if (_gateTime <= OpenTime && _pendingStep != 0)
+                if (_gateTime <= DecayTime && _pendingStep != 0)
                 {
-                    _gateTime = OpenTime;
+                    _gateTime = DecayTime;
                     CommitArena();
                 }
-                _shutters.progress = _gateTime > OpenTime
-                    ? 1 - (_gateTime - OpenTime) / CloseTime : _gateTime / OpenTime;
-                _banner.progress = _shutters.progress;
-                _banner.SetVerticesDirty();
-                _shutters.SetVerticesDirty();
-                if (_gateTime == 0) _shutters.gameObject.SetActive(false);
+                float strength = _gateTime > DecayTime
+                    ? 1 - (_gateTime - DecayTime) / ChargeTime : _gateTime / DecayTime;
+                if (_gateTime == 0) _arenaShift.Stop();
+                else _arenaShift.SetProgress(strength, 1 - _gateTime / (ChargeTime + DecayTime));
             }
             _phaseTime = Mathf.Max(0, _phaseTime - dt);
             float t = 1 - _phaseTime / PhaseDuration;
@@ -209,11 +190,12 @@ namespace AAOH.UI
             _pendingStep = 0;
             _gateTime = _phaseTime = 0;
             RestoreSprite();
-            if (_shutters != null) _shutters.gameObject.SetActive(false);
+            _arenaShift?.Stop();
         }
 
         void OnDestroy()
         {
+            _arenaShift?.Dispose();
             if (_phase != null) Destroy(_phase);
         }
     }

@@ -42,6 +42,10 @@ namespace AAOH.Tests.PlayMode
             var actor = Object.FindAnyObjectByType<SpriteOpponentStandInSource>().SpriteRenderer;
             var material = actor.sharedMaterial;
             var initial = setup.BuildMatchSetup();
+            var shift = Resources.Load<Shader>("AAOH/ArenaShift");
+            Assert.IsNotNull(shift);
+            Assert.IsTrue(shift.isSupported);
+            Assert.IsTrue(setup.transform.Find("ArenaShutters") == null);
             foreach (var key in new[] { "NextOpponent", "PreviousOpponent", "QuickNextGuildBtn", "QuickPrevGuildBtn" })
             {
                 CheckHitTarget(key);

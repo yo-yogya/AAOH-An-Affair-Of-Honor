@@ -3,7 +3,9 @@
     "rootNamespace": "AAOH.Presentation",
     "references": [
         "AAOH.Data",
-        "AAOH.Core"
+        "AAOH.Core",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

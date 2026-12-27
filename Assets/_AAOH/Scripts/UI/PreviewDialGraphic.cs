@@ -3,15 +3,10 @@ using UnityEngine.UI;
 
 namespace AAOH.UI
 {
-    // One mesh for each brass key, or for the interlocking arena shutters.
+    // One mesh for each brass opponent key.
     public sealed class PreviewDialGraphic : MaskableGraphic
     {
         public int direction;
-        public bool shutter;
-        public float progress;
-        public Sprite artwork;
-        public override Texture mainTexture => artwork != null ? artwork.texture : base.mainTexture;
-
         static readonly Color32 Ink = new(8, 12, 22, 246);
         static readonly Color32 Brass = new(177, 115, 54, 255);
         static readonly Color32 Gold = new(252, 208, 124, 255);
@@ -20,49 +15,6 @@ namespace AAOH.UI
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             mesh.Clear();
-            Rect rect = rectTransform.rect;
-            if (shutter)
-            {
-                const int count = 14;
-                float h = rect.height / count;
-                for (int i = 0; i < count; i++)
-                {
-                    float delay = Mathf.Abs(i - 6.5f) * .022f;
-                    float cover = Mathf.SmoothStep(0, 1, (progress - delay) / .85f);
-                    if (cover <= 0) continue;
-                    float sign = (i % 2 == 0 ? direction : -direction);
-                    float x = (cover - 1) * sign * rect.width;
-                    float y = rect.yMin + h * i;
-                    float edge = x + sign * rect.width * .5f;
-                    if (artwork != null)
-                    {
-                        // Crop the terrain banner to fill the screen without distorting it.
-                        Rect uv = artwork.rect;
-                        Vector2 size = uv.size * Mathf.Max(rect.width / uv.width, rect.height / uv.height);
-                        float u = rect.width / size.x;
-                        float v = rect.height / size.y;
-                        var tint = new Color32(255, 255, 255, (byte)(i % 2 == 0 ? 178 : 150));
-                        float lo = .5f + v * y / rect.height;
-                        float hi = lo + v / count;
-                        int first = mesh.currentVertCount;
-                        mesh.AddVert(new Vector2(x + rect.xMin,y), tint, new Vector2(.5f-u*.5f,lo));
-                        mesh.AddVert(new Vector2(x + rect.xMin,y+h), tint, new Vector2(.5f-u*.5f,hi));
-                        mesh.AddVert(new Vector2(x + rect.xMax,y+h), tint, new Vector2(.5f+u*.5f,hi));
-                        mesh.AddVert(new Vector2(x + rect.xMax,y), tint, new Vector2(.5f+u*.5f,lo));
-                        mesh.AddTriangle(first,first+1,first+2);
-                        mesh.AddTriangle(first,first+2,first+3);
-                        continue;
-                    }
-                    Quad(mesh, x + rect.xMin, y, x + rect.xMax, y + h + 1,
-                        i % 2 == 0 ? new Color32(15,24,39,255) : new Color32(20,31,48,255));
-                    Quad(mesh, edge - 5, y, edge + 5, y + h, Brass);
-                    Quad(mesh, edge - 2, y, edge + 2, y + h, Ivory);
-                    float trim = edge - sign * 16;
-                    Quad(mesh, trim - 1, y, trim + 1, y + h, Gold);
-                }
-                return;
-            }
-
             // Chamfered octagon with bronze shadow and a brighter top bevel.
             Plate(mesh, 48, -3, Ink, Ink);
             Plate(mesh, 46, 0, Gold, Brass);
