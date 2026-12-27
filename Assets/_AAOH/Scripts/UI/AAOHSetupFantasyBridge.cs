@@ -11,11 +11,11 @@ namespace AAOH.UI
     /// <summary>
     /// Synchronizes the AR-fantasy PreBattleSetup chrome:
     /// - Centered expandable Settings & Match Configuration Modal (covering middle of screen)
-    /// - Always-visible aspect-adaptive Guild showcase (Icon + Name) & Match Navigation strip (Start Battle / Settings)
+    /// - Always-visible aspect-adaptive arena selector & Match Navigation strip (Start Battle / Settings)
     /// - Top-Left Player Emblem Badge & live Stats / Affinities / Selected Spell detail card
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class AAOHSetupFantasyBridge : MonoBehaviour
+    public sealed partial class AAOHSetupFantasyBridge : MonoBehaviour
     {
         [Header("Core Setup Controller")]
         [SerializeField] private PreBattleSetupUI setupUI = null;
@@ -32,7 +32,7 @@ namespace AAOH.UI
         [SerializeField] private Button backdropCloseButton = null;
         [SerializeField] private bool startInspectorExpanded = false;
 
-        [Header("Always-Visible Quick Guild & Navigation Bar")]
+        [Header("Always-Visible Quick Arena & Navigation Bar")]
         [SerializeField] private Image quickGuildIconImage = null;
         [SerializeField] private TMP_Text quickGuildNameText = null;
         [SerializeField] private TMP_Text quickGuildTraitText = null;
@@ -120,6 +120,7 @@ namespace AAOH.UI
 
         private void Awake()
         {
+            BuildPreviewControls();
             SetInspectorExpanded(startInspectorExpanded);
             if (centerSpellCardRoot != null)
             {
@@ -144,11 +145,13 @@ namespace AAOH.UI
 
         private void OnDisable()
         {
+            ResetTransitions();
             UnbindListeners();
         }
 
         public void SetInspectorExpanded(bool expanded)
         {
+            if (expanded) CommitArena();
             _isInspectorExpanded = expanded;
             if (inspectorCardRoot != null && inspectorCardRoot.activeSelf != expanded)
             {
@@ -224,40 +227,9 @@ namespace AAOH.UI
                     topPlayerEmblemImage.enabled = hudCrest != null;
                 }
 
-                if (quickGuildIconImage != null)
-                {
-                    quickGuildIconImage.sprite = hudCrest;
-                    quickGuildIconImage.preserveAspect = true;
-                    quickGuildIconImage.enabled = hudCrest != null;
-                }
-
-                Color guildHeaderColor = playerGuild.GuildType == GuildType.Aqua
-                    ? new Color(56f / 255f, 189f / 255f, 248f / 255f, 1f)
-                    : Color.Lerp(playerGuild.AccentColor, Color.white, 0.35f);
-
-                if (quickGuildNameText != null)
-                {
-                    quickGuildNameText.text = playerGuild.GuildName.ToUpperInvariant();
-                    quickGuildNameText.color = guildHeaderColor;
-                }
-
-                if (quickGuildUnderlineImage != null)
-                {
-                    quickGuildUnderlineImage.color = guildHeaderColor;
-                }
-
-                if (quickGuildTraitText != null)
-                {
-                    string pathName = playerPath != null ? playerPath.DisplayName : "Balanced";
-                    int synergyPct = PreBattleSetupUI.EvaluateGuildTerrainSynergyPercent(playerGuild, terrain);
-                    string synergyTag = synergyPct > 0
-                        ? $"  •  <color=#38BDF8><b>ARENA +{synergyPct}%</b></color>"
-                        : synergyPct < 0
-                            ? $"  •  <color=#FF6259><b>ARENA {synergyPct}%</b></color>"
-                            : string.Empty;
-                    quickGuildTraitText.text = $"{pathName} • {playerGuild.PassiveTraitName}{synergyTag}";
-                }
             }
+
+            RefreshArenaStrip(terrain, playerGuild);
 
             string guildUpper = playerGuild != null ? playerGuild.GuildName.ToUpperInvariant() : "DUELIST";
             string pathUpper = playerPath != null ? playerPath.DisplayName.ToUpperInvariant() : "BALANCED";
@@ -489,13 +461,14 @@ namespace AAOH.UI
                 return;
             }
             _listenersBound = true;
+            if (setupUI != null) setupUI.OnSetupSelectionChanged += HandleSetupSelectorChanged;
 
             if (toggleInspectorButton != null) toggleInspectorButton.onClick.AddListener(ToggleInspectorExpanded);
             if (closeInspectorButton != null) closeInspectorButton.onClick.AddListener(HandleCloseInspectorClicked);
             if (backdropCloseButton != null) backdropCloseButton.onClick.AddListener(HandleCloseInspectorClicked);
             if (quickOpenSettingsButton != null) quickOpenSettingsButton.onClick.AddListener(ToggleInspectorExpanded);
-            if (quickPrevGuildButton != null) quickPrevGuildButton.onClick.AddListener(HandleQuickPrevGuild);
-            if (quickNextGuildButton != null) quickNextGuildButton.onClick.AddListener(HandleQuickNextGuild);
+            if (quickPrevGuildButton != null) quickPrevGuildButton.onClick.AddListener(HandleQuickPrevArena);
+            if (quickNextGuildButton != null) quickNextGuildButton.onClick.AddListener(HandleQuickNextArena);
             if (quickStartBattleButton != null) quickStartBattleButton.onClick.AddListener(HandleStartBattleClicked);
             if (modalStartBattleButton != null) modalStartBattleButton.onClick.AddListener(HandleStartBattleClicked);
             if (modalMainMenuButton != null) modalMainMenuButton.onClick.AddListener(HandleReturnToMainMenuClicked);
@@ -528,13 +501,14 @@ namespace AAOH.UI
                 return;
             }
             _listenersBound = false;
+            if (setupUI != null) setupUI.OnSetupSelectionChanged -= HandleSetupSelectorChanged;
 
             if (toggleInspectorButton != null) toggleInspectorButton.onClick.RemoveListener(ToggleInspectorExpanded);
             if (closeInspectorButton != null) closeInspectorButton.onClick.RemoveListener(HandleCloseInspectorClicked);
             if (backdropCloseButton != null) backdropCloseButton.onClick.RemoveListener(HandleCloseInspectorClicked);
             if (quickOpenSettingsButton != null) quickOpenSettingsButton.onClick.RemoveListener(ToggleInspectorExpanded);
-            if (quickPrevGuildButton != null) quickPrevGuildButton.onClick.RemoveListener(HandleQuickPrevGuild);
-            if (quickNextGuildButton != null) quickNextGuildButton.onClick.RemoveListener(HandleQuickNextGuild);
+            if (quickPrevGuildButton != null) quickPrevGuildButton.onClick.RemoveListener(HandleQuickPrevArena);
+            if (quickNextGuildButton != null) quickNextGuildButton.onClick.RemoveListener(HandleQuickNextArena);
             if (quickStartBattleButton != null) quickStartBattleButton.onClick.RemoveListener(HandleStartBattleClicked);
             if (modalStartBattleButton != null) modalStartBattleButton.onClick.RemoveListener(HandleStartBattleClicked);
             if (modalMainMenuButton != null) modalMainMenuButton.onClick.RemoveListener(HandleReturnToMainMenuClicked);
@@ -630,21 +604,19 @@ namespace AAOH.UI
             RefreshAllFromSetup(selectDefaultSpell: false);
         }
 
-        private void HandleQuickPrevGuild()
+        private void HandleQuickPrevArena()
         {
             if (setupUI != null)
             {
-                setupUI.CycleGuild(-1);
-                RefreshAllFromSetup(selectDefaultSpell: false);
+                RequestArena(-1);
             }
         }
 
-        private void HandleQuickNextGuild()
+        private void HandleQuickNextArena()
         {
             if (setupUI != null)
             {
-                setupUI.CycleGuild(1);
-                RefreshAllFromSetup(selectDefaultSpell: false);
+                RequestArena(1);
             }
         }
 
@@ -653,6 +625,8 @@ namespace AAOH.UI
             SetInspectorExpanded(false);
             if (setupUI != null)
             {
+                CommitArena();
+                ResetTransitions();
                 setupUI.ConfirmAndStartBattle();
             }
         }

@@ -156,6 +156,9 @@ namespace AAOH.UI
             RefreshLoadoutPreview();
         }
 
+        public TerrainSO PreviewTerrain(int delta) =>
+            terrains == null || terrains.Count == 0 ? null : terrains[WrapIndex(_terrainIndex + delta, terrains.Count)];
+
         public void CycleTerrain(int delta)
         {
             if (terrains == null || terrains.Count == 0) return;
@@ -234,11 +237,13 @@ namespace AAOH.UI
             return -1;
         }
 
-        public void CycleOpponentGuild()
+        public void CycleOpponentGuild() => StepOpponent(1, true);
+
+        public void StepOpponent(int delta, bool rotatePath = false)
         {
             if (guilds == null || guilds.Count == 0) return;
-            _opponentGuildIndex = WrapIndex(_opponentGuildIndex + 1, guilds.Count);
-            _selectedOpponentPath = (CombatPathType)(((int)_selectedOpponentPath + 1) % 3);
+            _opponentGuildIndex = WrapIndex(_opponentGuildIndex + delta, guilds.Count);
+            if (rotatePath) _selectedOpponentPath = (CombatPathType)(((int)_selectedOpponentPath + 1) % 3);
             RefreshOpponentDisplay();
             RefreshTerrainDisplay();
             OnSetupSelectionChanged?.Invoke();
